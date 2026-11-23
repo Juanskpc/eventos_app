@@ -1,0 +1,330 @@
+/**
+ * Los widgets del panel del organizador, escritos UNA vez.
+ *
+ * Hasta 2026-11-04 cada vista traía su propia copia de `.boton`, `.chip`, `.aviso`, `.vacio` y
+ * de los campos de formulario, con los hexadecimales a mano. Cinco copias que ya habían
+ * divergido: el botón chico medía 32 px en Competición y 34 en el resto, y el fondo de error era
+ * `#FEE2E2` en tres sitios y `#FEF2F2` en un cuarto.
+ *
+ * ## Por qué un `@use` y no una hoja global
+ *
+ * Porque el PORTAL público usa los mismos nombres de clase (`.boton`, `.chip`, `.campo`,
+ * `.vacio`) para cosas que no se parecen en nada — es un cartel, no un panel —. Una regla en
+ * `styles.scss` se los repintaría. Con `@use` desde el SCSS del componente, Angular encapsula el
+ * resultado y cada hoja se lleva solo lo suyo.
+ *
+ * Los colores salen todos de `--p-*` / `--color-*`. Aquí no hay ni un literal de marca.
+ */
+
+// ── Campos ──────────────────────────────────────────────────────────────
+//
+// Mixin y no clase: las plantillas estilan `input`/`select`/`textarea` por descendencia dentro
+// de su contenedor (`.rejilla label > input`), que es lo que ya estaba escrito. El mixin deja
+// que cada contenedor lo aplique sin repetir las nueve declaraciones.
+@mixin controles {
+  input, select, textarea {
+    width: 100%;
+    padding: 0 10px;
+    border: 1px solid var(--p-borde);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--p-tinta);
+    font: inherit;
+    font-size: 14px;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+  input, select { height: var(--alto-campo); }
+  textarea { padding: 10px; line-height: 1.5; resize: vertical; }
+
+  input:hover:not(:disabled), select:hover:not(:disabled), textarea:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: none;
+    border-color: var(--p-primario);
+    box-shadow: var(--focus-ring);
+  }
+  input:disabled, select:disabled, textarea:disabled {
+    background: var(--p-tenue);
+    color: var(--p-tinta-2);
+    cursor: not-allowed;
+  }
+  input[type="checkbox"], input[type="radio"] {
+    width: 18px; height: 18px; padding: 0;
+    accent-color: var(--p-primario);
+    cursor: pointer;
+  }
+}
+
+// ── Cabecera de la vista ────────────────────────────────────────────────
+.cabecera {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: var(--spacing-md); flex-wrap: wrap;
+  margin-bottom: var(--spacing-lg);
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em;
+    color: var(--p-tinta);
+  }
+}
+.cabecera__titulo { display: grid; gap: 4px; min-width: 0; }
+.cabecera__evento,
+.cabecera__meta { margin: 0; color: var(--p-tinta-2); font-size: var(--font-size-sm); }
+.cabecera__meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cabecera__acciones { display: flex; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap; }
+
+.migaja {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--p-tinta-2); font-size: 13px; font-weight: 600; text-decoration: none;
+
+  &:hover { color: var(--p-primario); }
+}
+
+// ── Botones ─────────────────────────────────────────────────────────────
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: var(--alto-campo); padding: 0 16px;
+  border: 1px solid var(--p-primario); border-radius: var(--radius-md);
+  background: var(--p-primario); color: var(--color-on-primary);
+  font: inherit; font-size: var(--font-size-sm); font-weight: 600; line-height: 1;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+
+  &:hover:not(:disabled) { background: var(--p-primario-hover); border-color: var(--p-primario-hover); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+.boton--fantasma {
+  background: var(--color-surface); color: var(--p-tinta); border-color: var(--p-borde);
+
+  &:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+    color: var(--p-primario);
+    border-color: var(--p-primario);
+  }
+}
+.boton--peligro {
+  background: var(--p-peligro); border-color: var(--p-peligro);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--p-peligro) 84%, #000);
+    border-color: color-mix(in srgb, var(--p-peligro) 84%, #000);
+  }
+}
+/* Una sola medida de botón chico en toda la app. */
+.boton--chico { min-height: 34px; padding: 0 12px; font-size: 13px; }
+
+.enlace {
+  padding: 0; border: 0; background: none;
+  color: var(--p-primario); font: inherit; font-size: 13px; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+  border-radius: var(--radius-sm);
+
+  &:hover { color: var(--p-primario-hover); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+}
+.enlace--peligro { color: var(--p-peligro); }
+
+/* Botón cuadrado de símbolo: subir, bajar, quitar. */
+.mini {
+  display: grid; place-items: center;
+  width: 32px; height: 32px;
+  border: 1px solid var(--p-borde); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--p-tinta-2);
+  font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+
+  &:hover:not(:disabled) { border-color: var(--p-primario); color: var(--p-primario); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  &:disabled { opacity: 0.35; cursor: not-allowed; }
+}
+.mini--quitar {
+  width: 34px; height: 34px; font-size: 18px;
+
+  &:hover:not(:disabled) { border-color: var(--p-peligro); color: var(--p-peligro); }
+}
+
+.selector {
+  height: 38px; max-width: 320px; padding: 0 10px;
+  border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--p-tinta); font: inherit; font-size: 14px;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+
+  &:hover { border-color: var(--color-border-strong); }
+  &:focus-visible { outline: none; border-color: var(--p-primario); box-shadow: var(--focus-ring); }
+}
+
+// ── Pastillas de estado ─────────────────────────────────────────────────
+//
+// El juego entero vive aquí porque el mismo estado aparece en tres vistas (un evento «en curso»
+// se ve en el tablero, en la ficha y en Participantes) y tenerlos repartidos garantizaba que uno
+// se quedara atrás. Regla fija de la casa: una pastilla SIEMPRE lleva su palabra, nunca solo el
+// color — rojo y ámbar se confunden con deuteranopia.
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: var(--radius-full);
+  background: var(--p-tenue-2); color: var(--p-tinta-2);
+  font-size: var(--font-size-xs); font-weight: 600; line-height: 1.45; white-space: nowrap;
+}
+.chip--borrador,
+.chip--solicitada,
+.chip--menor,
+.chip--revision,
+.chip--ojo { background: var(--color-warning-bg); color: var(--color-warning); }
+
+.chip--inscripcion_abierta,
+.chip--confirmada { background: var(--color-success-bg); color: var(--color-success); }
+
+.chip--publicado,
+.chip--en_curso,
+.chip--lista_espera,
+.chip--propia,
+.chip--estado { background: var(--p-primario-tenue); color: var(--p-primario); }
+
+.chip--cancelado,
+.chip--cancelada,
+.chip--rechazada { background: var(--color-error-bg); color: var(--color-error); }
+
+.chip--presente { background: var(--p-primario); color: var(--color-on-primary); }
+.chip--semilla { font-variant-numeric: tabular-nums; }
+
+// ── Avisos ──────────────────────────────────────────────────────────────
+.aviso {
+  margin: 0 0 var(--spacing-md);
+  padding: 11px 14px;
+  border: 1px solid transparent; border-radius: var(--radius-md);
+  font-size: var(--font-size-sm); line-height: 1.5;
+
+  ul { margin: 6px 0 0; padding-left: 20px; }
+  li { margin: 2px 0; }
+}
+.aviso--mal {
+  background: var(--color-error-bg);
+  border-color: color-mix(in srgb, var(--color-error) 22%, transparent);
+  color: var(--color-error);
+}
+.aviso--ojo {
+  background: var(--color-warning-bg);
+  border-color: color-mix(in srgb, var(--color-warning) 22%, transparent);
+  color: var(--color-warning);
+}
+.aviso--info {
+  background: var(--p-primario-tenue);
+  border-color: color-mix(in srgb, var(--color-primary) 20%, transparent);
+  color: var(--p-primario);
+}
+
+.nota { margin: var(--spacing-sm) 0 0; color: var(--p-tinta-2); font-size: 13px; line-height: 1.6; max-width: 74ch; }
+.nota--vacia {
+  padding: 14px; background: var(--p-tenue); border-radius: var(--radius-md); max-width: none;
+}
+
+// ── Bloques (las tarjetas de contenido) ─────────────────────────────────
+.bloque {
+  padding: var(--spacing-lg);
+  background: var(--p-panel);
+  border: 1px solid var(--p-borde);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+
+  h2 {
+    margin: 0 0 var(--spacing-md);
+    font-size: var(--font-size-lg); font-weight: 700; letter-spacing: -0.01em; color: var(--p-tinta);
+  }
+}
+.bloque__alto {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--spacing-md); flex-wrap: wrap;
+}
+.bloque__pie { display: flex; gap: var(--spacing-sm); flex-wrap: wrap; margin-top: var(--spacing-md); }
+
+/* Un `<details>`: el h2 vive dentro del `<summary>` y el margen solo existe al abrirlo. */
+.bloque--plegado {
+  summary {
+    cursor: pointer; list-style: revert;
+    h2 { display: inline; margin: 0; }
+    &:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+  }
+  &[open] summary { margin-bottom: var(--spacing-md); }
+}
+
+// ── Rejilla de formulario ───────────────────────────────────────────────
+/*
+ * `auto-fit` y no tres columnas fijas: la misma rejilla se usa dentro de un bloque que ocupa
+ * media pantalla y dentro de uno que ocupa el ancho entero, y con tres fijas los campos salían
+ * de 170 px en el primero y de medio metro en el segundo. Así cada bloque reparte según lo que
+ * mide. `.ancho-2` y `.ancho-3` siguen valiendo: span y `1 / -1` no dependen del número.
+ */
+.rejilla {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+
+  label { display: grid; gap: 6px; align-content: start; font-size: 13px; font-weight: 500; color: var(--p-tinta-2); }
+  @include controles;
+}
+.ancho-2 { grid-column: span 2; }
+.ancho-3 { grid-column: 1 / -1; }
+
+/* La casilla es la única etiqueta en línea: su texto ES la pregunta, no un rótulo. */
+.casilla {
+  display: flex !important; align-items: center; gap: 8px;
+  min-height: var(--alto-campo);
+  color: var(--p-tinta); font-size: var(--font-size-sm); font-weight: 500;
+
+  input { width: 18px; height: 18px; }
+}
+
+@media (max-width: 760px) {
+  .rejilla { grid-template-columns: 1fr; }
+  .ancho-2, .ancho-3 { grid-column: auto; }
+}
+
+// ── Vacío ───────────────────────────────────────────────────────────────
+.vacio {
+  display: grid; gap: var(--spacing-sm); justify-items: start;
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  background: var(--p-panel);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+
+  h2 { margin: 0; font-size: var(--font-size-lg); font-weight: 700; color: var(--p-tinta); }
+  p { margin: 0; color: var(--p-tinta-2); font-size: var(--font-size-sm); max-width: 56ch; line-height: 1.6; }
+}
+
+// ── El enlace que se copia (invitación, capitán) ────────────────────────
+//
+// Campo de solo lectura que se selecciona entero al enfocarlo: seleccionar a mano una URL de 90
+// caracteres con el trackpad es media pelea.
+.acceso {
+  display: grid; gap: var(--spacing-sm);
+  padding: 12px;
+  background: var(--p-primario-tenue);
+  border: 1px solid var(--p-primario-borde);
+  border-radius: var(--radius-md);
+}
+.acceso__que { margin: 0; font-size: 13px; color: var(--p-tinta); }
+.acceso__fila { display: flex; gap: var(--spacing-sm); flex-wrap: wrap; align-items: center; }
+.acceso__url {
+  flex: 1 1 320px; min-width: 0;
+  height: var(--alto-campo); padding: 0 10px;
+  border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--p-tinta);
+  font-family: var(--font-mono); font-size: 13px;
+
+  &:focus-visible { outline: none; border-color: var(--p-primario); box-shadow: var(--focus-ring); }
+}
+.acceso__ojo { margin: 0; font-size: var(--font-size-xs); color: var(--p-tinta-2); }
+
+// ── Tabla ───────────────────────────────────────────────────────────────
+.tabla__marco { overflow-x: auto; }
+.tabla {
+  width: 100%; border-collapse: collapse; font-size: var(--font-size-sm);
+
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--p-borde); text-align: left; }
+  th {
+    color: var(--p-tinta-2); font-size: var(--font-size-xs); font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+}

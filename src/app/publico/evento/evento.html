@@ -1,0 +1,723 @@
+@if (error()) {
+  <section class="vacio">
+    <h1>No encontramos ese evento</h1>
+    <p>Puede que el enlace esté mal escrito, o que el organizador todavía no lo haya publicado.</p>
+  </section>
+} @else if (evento(); as e) {
+
+<!-- ══ HÉROE — quién, cuándo y cuánto falta ═════════════════════════════
+  Tres cosas y nada más: el nombre, el reloj y el botón. Todo lo demás —modalidad, aforo, sitio,
+  check-in— bajó a la ficha técnica, que es donde se consulta. Antes estaba repartido por media
+  página y por eso el evento «no se entendía» de un vistazo.
+-->
+<section class="heroe" id="arriba" data-testid="portada">
+  <div class="heroe__dicho">
+    <span class="estado estado--{{ e.estado }}" data-testid="estado">{{ estadoEtiqueta() }}</span>
+
+    <h1 class="heroe__titulo">
+      @for (linea of tituloLineas(); track $index; let primero = $first) {
+        <span class="heroe__linea" [class.heroe__linea--acento]="primero">{{ linea }}</span>
+      }
+    </h1>
+
+    <p class="heroe__frase">
+      {{ e.juego || e.modalidad }}{{ e.tipo_participante === 'equipo' ? ', por equipos' : ', individual' }}.
+      @if (fechaTexto()) { {{ fechaTexto() }}, }
+      {{ donde() }}.
+    </p>
+
+    <!-- El reloj. A qué cuenta lo decide el estado; cuando no hay nada que contar, no se pinta. -->
+    @if (cuenta(); as k) {
+      <div class="reloj" data-testid="reloj" aria-live="off">
+        <p class="reloj__rotulo">{{ k.rotulo }}</p>
+        <time class="reloj__bloques" [attr.datetime]="k.hasta">
+          <span class="reloj__bloque"><b>{{ k.dias }}</b><i>d</i></span>
+          <span class="reloj__bloque"><b>{{ k.horas }}</b><i>h</i></span>
+          <span class="reloj__bloque"><b>{{ k.min }}</b><i>m</i></span>
+          <span class="reloj__bloque"><b>{{ k.seg }}</b><i>s</i></span>
+        </time>
+      </div>
+    }
+
+    @if (accion(); as a) {
+      <a class="boton boton--grande heroe__boton" [href]="a.ancla">{{ a.boton }}</a>
+    }
+
+    <p class="heroe__quien">Lo organiza <span class="marca">{{ e.organizador }}</span></p>
+  </div>
+
+  <figure class="heroe__cartel">
+    <img [src]="e.portada_url || 'img/portada-muestra.jpg'" width="1632" height="1232"
+         [alt]="'Portada de ' + e.nombre" decoding="async">
+  </figure>
+</section>
+
+<!-- ══ LA FRANJA — una sola cosa que hacer, la que toca ahora ═══════════ -->
+@if (accion(); as a) {
+  <section class="franja" [class.franja--fuerte]="a.fuerte" data-testid="accion">
+    <p class="franja__dicho">{{ a.dicho }}</p>
+    <a class="boton franja__boton" [href]="a.ancla">{{ a.boton }}</a>
+  </section>
+}
+
+<!-- ══ LOS SALTOS — índice pegajoso ══════════════════════════════════════
+  Son anclas, no pestañas. Unas pestañas esconderían la mitad de la página, y esta página se
+  comparte por WhatsApp y la lee un crawler que no pulsa nada: lo que no está en el documento no
+  existe. El orden es el mismo en que se van a encontrar al bajar.
+-->
+@if (saltos().length > 1) {
+  <nav class="saltos" data-testid="saltos" aria-label="Secciones del evento">
+    @for (s of saltos(); track s.ancla) {
+      <a class="saltos__a" [href]="s.ancla">{{ s.texto }}</a>
+    }
+  </nav>
+}
+
+<!--
+  EL CUERPO. El orden de las secciones lo decide el estado del evento (`orden()`), con `order` de
+  CSS: el documento conserva un orden natural para quien lo lea sin hoja de estilos.
+-->
+<div class="cuerpo">
+
+  <!-- ══ AVISOS ═════════════════════════════════════════════════════════ -->
+  @if (anuncios().length) {
+    <section class="avisos" [style.order]="orden('avisos')" aria-labelledby="avisos-h"
+             data-testid="avisos">
+      <h2 id="avisos-h">Avisos</h2>
+      @for (a of anuncios(); track a.titulo + a.fecha_creacion) {
+        <article class="aviso" [class.aviso--fijado]="a.fijado">
+          <h3>{{ a.titulo }}</h3>
+          @if (a.cuerpo) { <p>{{ a.cuerpo }}</p> }
+        </article>
+      }
+    </section>
+  }
+
+  <!-- ══ VISTA GENERAL — la ficha técnica ═══════════════════════════════ -->
+  @if (datos().length) {
+    <section class="vista" id="vista-general" [style.order]="orden('vista-general')"
+             aria-labelledby="vista-h" data-testid="vista-general">
+      <h2 class="seccion__titulo" id="vista-h">Vista general</h2>
+      <div class="vista__rejilla">
+        @for (d of datos(); track d.rotulo) {
+          <div class="dato">
+            <p class="dato__rotulo">{{ d.rotulo }}</p>
+            <p class="dato__valor">{{ d.valor }}</p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ══ EL PREMIO ══════════════════════════════════════════════════════ -->
+  @if (e.premios) {
+    <section class="premio" id="premios" [style.order]="orden('premios')"
+             aria-labelledby="premio-h" data-testid="premios">
+      <h2 class="seccion__titulo" id="premio-h">El premio</h2>
+      <p class="premio__texto">{{ e.premios }}</p>
+      @if (cupos(); as c) {
+        <p class="premio__pie">
+          {{ c.confirmados }} {{ c.confirmados === 1 ? 'inscrito' : 'inscritos' }}@if (c.maximo) {&nbsp;de {{ c.maximo }}}@if (c.con_checkin) {&nbsp;· {{ c.con_checkin }} ya pasaron lista}.
+        </p>
+      }
+    </section>
+  }
+
+  <!-- ══ EL CUADRO — el resultado impreso, columna por ronda ════════════ -->
+  @if (hayCuadro()) {
+    <section class="cuadro" id="cuadro" [style.order]="orden('cuadro')"
+             aria-labelledby="cuadro-h" data-testid="cuadro">
+      <div class="cuadro__cabeza">
+        <h2 class="seccion__titulo" id="cuadro-h">El cuadro</h2>
+      </div>
+
+      @for (fase of fases(); track fase.orden) {
+        <div class="fase" [class.fase--abierta]="fase.abierta">
+          <h3 class="fase__nombre">{{ fase.nombre }}</h3>
+          <p class="fase__resumen">{{ resumenFase(fase) }}</p>
+
+          <!-- El podio, solo con la fase terminada -->
+          @if (fase.podio.length) {
+            <ol class="podio">
+              @for (p of fase.podio; track p.puesto) {
+                <li class="podio__puesto" [class.podio__puesto--uno]="p.puesto === 1">
+                  <span class="podio__cifra">{{ p.puesto }}</span>
+                  <span class="podio__nombre">{{ p.nombre }}</span>
+                </li>
+              }
+            </ol>
+          }
+
+          <!-- La llave: una columna por ronda, cada una repartida por el alto para quedar a la
+               altura de las dos que la alimentan -->
+          @if (fase.formato === 'eliminacion_simple') {
+            <div class="rondas" data-testid="llave" role="group" [attr.aria-label]="'Cuadro de ' + fase.nombre">
+              @for (ronda of fase.rondas; track ronda.ronda + (ronda.llave || '')) {
+                <div class="ronda">
+                  <h4 class="ronda__nombre">{{ ronda.nombre }}</h4>
+                  <div class="ronda__partidos">
+                    @for (p of ronda.partidos; track p.ronda + '-' + p.orden_en_ronda + (p.llave || '')) {
+                      <article class="serie" [class.serie--bye]="esBye(p)"
+                               [class.serie--abierta]="!p.cerrado">
+                        <div class="lado" [class.lado--gana]="esGanador(p, 'a')"
+                             [class.lado--pierde]="p.ganador === 'b'"
+                             [class.lado--hueco]="!p.nombre_a">
+                          <span class="lado__nombre">{{ nombreLado(p, 'a') }}</span>
+                          @if (p.cerrado && !esBye(p)) {
+                            <span class="lado__marca">{{ p.marcador_a }}</span>
+                          }
+                        </div>
+                        @if (!esBye(p)) {
+                          <div class="lado" [class.lado--gana]="esGanador(p, 'b')"
+                               [class.lado--pierde]="p.ganador === 'a'"
+                               [class.lado--hueco]="!p.nombre_b">
+                            <span class="lado__nombre">{{ nombreLado(p, 'b') }}</span>
+                            @if (p.cerrado) {
+                              <span class="lado__marca">{{ p.marcador_b }}</span>
+                            }
+                          </div>
+                        }
+                        @if (notaPartido(p); as nota) {
+                          <p class="serie__nota">{{ nota }}</p>
+                        }
+                      </article>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- El suizo: manda la tabla, y las rondas se leen como resultados -->
+          @if (fase.formato === 'suizo') {
+            <div class="suizo">
+              <table class="tabla" data-testid="clasificacion">
+              <caption class="tabla__pie">{{ reglaDesempate(fase) }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="tabla__num">#</th>
+                  <th scope="col">Participante</th>
+                  <th scope="col" class="tabla__num">V</th>
+                  <th scope="col" class="tabla__num">E</th>
+                  <th scope="col" class="tabla__num">D</th>
+                  <th scope="col" class="tabla__num">Pts</th>
+                  @for (clave of desempatesDe(fase); track clave) {
+                    <th scope="col" class="tabla__num tabla__col-extra">
+                      {{ nombreDesempate(clave) }}
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of fase.clasificacion; track fila.nombre; let i = $index) {
+                  <tr [class.tabla__fila--clasifica]="fila.clasificado">
+                    <td class="tabla__num">{{ fila.posicion_final ?? i + 1 }}</td>
+                    <td class="tabla__nombre">{{ fila.nombre }}</td>
+                    <td class="tabla__num">{{ fila.victorias }}</td>
+                    <td class="tabla__num">{{ fila.empates }}</td>
+                    <td class="tabla__num">{{ fila.derrotas }}</td>
+                    <td class="tabla__num tabla__num--fuerte">{{ fila.puntos }}</td>
+                    @for (clave of desempatesDe(fase); track clave) {
+                      <td class="tabla__num tabla__col-extra">{{ fila.desempate[clave] ?? '—' }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+
+              <div class="jornadas">
+                @for (ronda of fase.rondas; track ronda.ronda) {
+                  <div class="jornada">
+                <h4 class="jornada__nombre">{{ ronda.nombre }}</h4>
+                <div class="jornada__partidos">
+                  @for (p of ronda.partidos; track p.ronda + '-' + p.orden_en_ronda) {
+                    <div class="cruce" [class.cruce--abierto]="!p.cerrado">
+                      <span class="cruce__lado" [class.cruce__lado--gana]="esGanador(p, 'a')">
+                        {{ nombreLado(p, 'a') }}
+                      </span>
+                      @if (esBye(p)) {
+                        <span class="cruce__marca">pasa directo</span>
+                      } @else {
+                        <span class="cruce__marca">
+                          @if (p.cerrado) {
+                            {{ p.marcador_a }}&#8202;–&#8202;{{ p.marcador_b }}
+                          } @else { vs }
+                        </span>
+                        <span class="cruce__lado cruce__lado--der"
+                              [class.cruce__lado--gana]="esGanador(p, 'b')">
+                          {{ nombreLado(p, 'b') }}
+                        </span>
+                      }
+                      @if (!esBye(p) && notaPartido(p); as nota) {
+                        <span class="cruce__nota">{{ nota }}</span>
+                      }
+                    </div>
+                  }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- ══ QUÉ ES — escalera de afirmaciones ══════════════════════════════ -->
+  @if (e.descripcion) {
+    <section class="intro" id="sobre" [style.order]="orden('sobre')" aria-labelledby="sobre-h"
+             data-testid="intro">
+      <h2 class="seccion__titulo" id="sobre-h">El torneo</h2>
+      <p class="escalera">
+        @for (linea of lineasIntro(); track $index) {
+          <span class="escalera__l">{{ linea }}</span>
+        }
+      </p>
+      <p class="intro__nota">
+        @if (e.tipo_participante === 'equipo' && e.jugadores_titulares) {
+          Equipos de {{ e.jugadores_titulares }}@if (e.jugadores_suplentes) { más {{ e.jugadores_suplentes }} suplentes }.
+        }
+        @if (e.checkin_minutos_antes) {
+          El check-in abre {{ e.checkin_minutos_antes }} minutos antes.
+        }
+        Lo organiza {{ e.organizador }}.
+      </p>
+      <div class="intro__fotos">
+        <img src="img/neon-vertical.jpg" width="1920" height="2560"
+             alt="Una calle estrecha de noche, cubierta de letreros de neón encendidos."
+             loading="lazy" decoding="async">
+        <img src="img/lan-party.jpg" width="1600" height="1200"
+             alt="Mesas largas con computadores y jugadores sentados hombro con hombro."
+             loading="lazy" decoding="async">
+      </div>
+    </section>
+  }
+
+  <!-- ══ AMBIENTE ═══════════════════════════════════════════════════════ -->
+  <section class="banda" [style.order]="orden('ambiente')" aria-label="El ambiente del evento"
+           data-testid="ambiente">
+    <img class="banda__foto" src="img/neon-horizontal.jpg" width="1920" height="1440"
+         alt="Una galería comercial de noche con letreros de neón a lado y lado."
+         loading="lazy" decoding="async">
+    @if (e.fecha_inicio) {
+      <p class="banda__pie">Empieza el {{ e.fecha_inicio | date: "d 'de' MMMM 'a las' h:mm a" }}, {{ donde() }}.</p>
+    }
+  </section>
+
+  <!-- ══ INSCRITOS — palabra gigante y filas ════════════════════════════ -->
+  <section class="inscritos" id="inscritos" [style.order]="orden('inscritos')"
+           data-testid="inscritos">
+    <h2 class="seccion__titulo">Inscritos</h2>
+    <p class="inscritos__nota">
+      @if (participantes().length) {
+        {{ participantes().length }} confirmados.
+        @if (cupos()?.en_espera) { {{ cupos()?.en_espera }} en lista de espera. }
+        @if (cupos()?.con_checkin) { {{ cupos()?.con_checkin }} ya pasaron lista. }
+      } @else {
+        Todavía no hay nadie confirmado. El primero que pida el cupo abre la lista.
+      }
+    </p>
+
+    @if (participantes().length) {
+      <div class="lista">
+        @for (p of participantes(); track p.nombre; let i = $index) {
+          <div class="fila" [class.fila--checkin]="p.con_checkin">
+            <span class="fila__pos">{{ p.siembra ?? i + 1 }}</span>
+            <span class="fila__nick">{{ p.nombre }}</span>
+            <span class="fila__marca">{{ p.con_checkin ? 'listo' : '—' }}</span>
+          </div>
+        }
+        @if (inscripcion()?.abierta && libres()) {
+          <a class="fila fila--libre" href="#inscripcion">
+            <span class="fila__pos">{{ cupos()?.siguiente_puesto }}</span>
+            <span class="fila__nick">Libre</span>
+            <span class="fila__marca">pedir</span>
+          </a>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ══ INSCRIPCIÓN — lo único que esta página escribe ═════════════════
+    Dos columnas: a la izquierda el reclamo con los cupos que quedan, a la derecha **el
+    formulario**. Dónde cae dentro de la página lo decide el estado: con cupo abierto es lo
+    primero que se ve después de la franja; lleno o cerrado, baja.
+  -->
+  <section class="inscribirse" id="inscripcion" [style.order]="orden('inscripcion')"
+           aria-labelledby="inscribirse-h" data-testid="inscripcion">
+    <div class="inscribirse__dicho">
+      <h2 class="seccion__titulo inscribirse__titulo" id="inscribirse-h">
+        {{ acuse() ? 'Ya está' : (formularioAbierto() ? tituloFormulario() : 'Inscripciones') }}
+      </h2>
+      @if (formularioAbierto()) {
+        <p class="inscribirse__pasa">{{ quePasaAlEnviar() }}</p>
+      }
+      @if (cupos(); as c) {
+        <p class="inscribirse__cifra">
+          <strong>{{ libres() }}</strong><span>{{ textoCupo() }}</span>
+        </p>
+        @if (c.en_espera) {
+          <p class="inscribirse__cola">{{ c.en_espera }} en lista de espera.</p>
+        }
+      }
+      @if (cuentaAtras(); as falta) {
+        <p class="inscribirse__cola">
+          Cierra en <time [attr.datetime]="e.inscripcion_hasta">{{ falta }}</time>.
+        </p>
+      }
+      <p class="inscribirse__letra">
+        Lo que escribas lo ve {{ e.organizador }}, que organiza el torneo. En esta página solo
+        aparece tu {{ esEquipo() ? 'nombre de equipo' : 'nick' }}.
+      </p>
+    </div>
+
+    <div class="inscribirse__caja">
+
+      @if (acuse(); as a) {
+        <!-- EL ACUSE sustituye al formulario: dejarlo puesto invita a mandarlo otra vez. -->
+        <div class="acuse" [class.acuse--dentro]="a.en_cupo" aria-live="polite" data-testid="acuse">
+          @if (a.puesto !== null) {
+            <p class="acuse__cifra">
+              <span class="acuse__num">{{ a.en_cupo ? '#' + a.puesto : a.puesto }}</span>
+              <span class="acuse__que">{{ a.en_cupo ? 'tu puesto' : 'en la cola' }}</span>
+            </p>
+          }
+          <h2 class="acuse__titulo">
+            {{ a.en_cupo ? 'Estás dentro' : (a.estado === 'lista_espera' ? 'En lista de espera' : 'Recibido') }}
+          </h2>
+          <p class="acuse__texto">{{ a.mensaje }}</p>
+          @if (!a.roster_completo) {
+            <p class="acuse__pendiente">
+              Te falta completar el roster. Escríbele al organizador con los nombres que faltan
+              antes de que empiece.
+            </p>
+          }
+          <p class="acuse__nota">
+            Guarda este enlace: la llave y los horarios se publican en esta misma página.
+          </p>
+        </div>
+
+      } @else if (!formularioAbierto()) {
+        <!-- CERRADO. El motivo con su fecha: «abren el viernes» y «cerraron» no son lo mismo. -->
+        <div class="inscribirse__cerrado">
+          <p class="inscribirse__motivo">{{ motivoCierre() || 'Las inscripciones están cerradas.' }}</p>
+          <p class="inscribirse__dato">
+            Cuando el organizador las vuelva a abrir, el formulario aparece aquí.
+          </p>
+        </div>
+
+      } @else {
+        @if (vieneInvitado() && !inscripcion()?.abierta) {
+          <p class="invitado">
+            Vienes con una invitación del organizador, así que puedes inscribirte aunque las
+            inscripciones no estén abiertas para todos.
+          </p>
+        }
+
+        <!-- `novalidate`: los mensajes del navegador salen en su idioma y con su estilo, y aquí los
+             errores vienen del backend, que es el que conoce el formulario. -->
+        <form class="form" data-testid="form-inscripcion" novalidate
+              (submit)="$event.preventDefault(); enviar()">
+
+          <div class="campo">
+            <label class="campo__et" for="f-nombre">
+              {{ esEquipo() ? 'Nombre del equipo' : 'Tu nombre de jugador' }}
+            </label>
+            <input class="campo__dato" id="f-nombre" name="nombre" type="text" maxlength="80"
+                   autocomplete="off" required
+                   [class.campo__dato--mal]="errorDe('nombre')"
+                   [value]="nombre()" (input)="escribirNombre($any($event.target).value)">
+            @if (errorDe('nombre'); as mal) { <p class="campo__mal">{{ mal }}</p> }
+          </div>
+
+          <div class="campo">
+            <label class="campo__et" for="f-tel">
+              {{ esEquipo() ? 'Tu móvil, el del capitán' : 'Tu móvil' }}
+            </label>
+            <input class="campo__dato" id="f-tel" name="telefono" type="tel" inputmode="tel"
+                   maxlength="25" autocomplete="tel" required
+                   [class.campo__dato--mal]="errorDe('telefono')"
+                   [value]="telefono()" (input)="escribirTelefono($any($event.target).value)">
+            <p class="campo__ayuda">Con esto entrarás a ver y reportar tu partido. No se publica.</p>
+            @if (errorDe('telefono'); as mal) { <p class="campo__mal">{{ mal }}</p> }
+          </div>
+
+          <div class="campo">
+            <label class="campo__et" for="f-mail">Correo <span class="campo__opt">(opcional)</span></label>
+            <input class="campo__dato" id="f-mail" name="email" type="email" maxlength="120"
+                   autocomplete="email"
+                   [value]="email()" (input)="escribirEmail($any($event.target).value)">
+          </div>
+
+          <!-- Lo que este torneo pregunta una vez. Sale de `evento_campo`: añadir un juego nuevo no
+               toca esta plantilla. -->
+          @for (c of camposInscripcion(); track c.clave) {
+            <div class="campo" [class.campo--casilla]="c.tipo === 'casilla'">
+              @if (c.tipo === 'casilla') {
+                <label class="casilla">
+                  <input class="casilla__caja" type="checkbox" [name]="c.clave"
+                         [checked]="marcado(c.clave)"
+                         (change)="escribir(c.clave, $any($event.target).checked)">
+                  <span class="casilla__et">{{ c.etiqueta }}@if (c.obligatorio) {<span class="campo__req" aria-hidden="true">*</span>}</span>
+                </label>
+              } @else {
+                <label class="campo__et" [for]="'f-' + c.clave">
+                  {{ c.etiqueta }}@if (c.obligatorio) {<span class="campo__req" aria-hidden="true">*</span>}
+                </label>
+                @if (c.tipo === 'seleccion') {
+                  <select class="campo__dato" [id]="'f-' + c.clave" [name]="c.clave"
+                          [class.campo__dato--mal]="errorDe(c.clave, null)"
+                          (change)="escribir(c.clave, $any($event.target).value)">
+                    <option value="">Elige…</option>
+                    @for (o of c.opciones; track o) {
+                      <option [value]="o" [selected]="valorCampo(c.clave) === o">{{ o }}</option>
+                    }
+                  </select>
+                } @else {
+                  <input class="campo__dato" [id]="'f-' + c.clave" [name]="c.clave"
+                         [type]="c.tipo === 'numero' ? 'number' : (c.tipo === 'email' ? 'email' : 'text')"
+                         maxlength="200"
+                         [class.campo__dato--mal]="errorDe(c.clave, null)"
+                         [value]="valorCampo(c.clave)"
+                         (input)="escribir(c.clave, $any($event.target).value)">
+                }
+              }
+              @if (c.ayuda) { <p class="campo__ayuda">{{ c.ayuda }}</p> }
+              @if (errorDe(c.clave, null); as mal) { <p class="campo__mal">{{ mal }}</p> }
+            </div>
+          }
+
+          <!-- EL ROSTER. Nace con tantas filas como titulares pida el torneo: un equipo de cinco
+               tiene que ver cinco huecos para saber que hacen falta cinco nombres. -->
+          @if (esEquipo()) {
+            <fieldset class="roster">
+              <legend class="roster__titulo">
+                Tu equipo
+                @if (e.jugadores_titulares) {
+                  <span class="roster__tope">
+                    {{ e.jugadores_titulares }} titulares@if (e.jugadores_suplentes; as s) { y hasta {{ s }} {{ s === 1 ? 'suplente' : 'suplentes' }}}
+                  </span>
+                }
+              </legend>
+
+              @for (j of jugadores(); track $index; let i = $index) {
+                <div class="jugador" [class.jugador--capitan]="i === 0">
+                  <p class="jugador__puesto">{{ puestoJugador(i) }}</p>
+                  <div class="jugador__campos">
+                    <input class="campo__dato jugador__nick" type="text" maxlength="80" autocomplete="off"
+                           [attr.aria-label]="puestoJugador(i) + ': nombre'"
+                           [placeholder]="i === 0 ? 'Tu nick' : 'Nick del jugador'"
+                           [value]="j.nombre" (input)="escribirJugador(i, $any($event.target).value)">
+                    @for (c of camposJugador(); track c.clave) {
+                      @if (c.tipo === 'seleccion') {
+                        <select class="campo__dato" [attr.aria-label]="puestoJugador(i) + ': ' + c.etiqueta"
+                                (change)="escribirDatoJugador(i, c.clave, $any($event.target).value)">
+                          <option value="">{{ c.etiqueta }}…</option>
+                          @for (o of c.opciones; track o) {
+                            <option [value]="o" [selected]="valorJugador(i, c.clave) === o">{{ o }}</option>
+                          }
+                        </select>
+                      } @else {
+                        <input class="campo__dato" type="text" maxlength="200" autocomplete="off"
+                               [attr.aria-label]="puestoJugador(i) + ': ' + c.etiqueta"
+                               [placeholder]="c.etiqueta + (c.obligatorio ? ' *' : '')"
+                               [value]="valorJugador(i, c.clave)"
+                               (input)="escribirDatoJugador(i, c.clave, $any($event.target).value)">
+                      }
+                    }
+                  </div>
+                  <!-- El capitán no se quita, pero su hueco se reserva: sin él, su fila de campos
+                       sería más ancha que las demás y el panel perdería su borde derecho. -->
+                  @if (i > 0) {
+                    <button class="jugador__quitar" type="button" (click)="quitarJugador(i)"
+                            [attr.aria-label]="'Quitar ' + puestoJugador(i)">×</button>
+                  } @else {
+                    <span class="jugador__hueco" aria-hidden="true"></span>
+                  }
+                </div>
+              }
+
+              @if (puedeAnadirJugador()) {
+                <button class="roster__mas" type="button" (click)="anadirJugador()">
+                  + Añadir jugador
+                </button>
+              }
+              <p class="campo__ayuda">
+                Puedes inscribirte con el equipo a medias y completar los nombres después.
+              </p>
+            </fieldset>
+          }
+
+          <!-- EL CONSENTIMIENTO. Lo último antes del botón, y no en letra pequeña: es lo que
+               convierte un formulario en una autorización (Ley 1581, art. 9). -->
+          @if (consentimiento(); as c) {
+            <fieldset class="permiso">
+              <legend class="permiso__titulo">Antes de mandarlo</legend>
+
+              @if (preguntaEdad()) {
+                <!-- Solo se pregunta la edad si el torneo admite menores. A quien no los admite no
+                     le hace falta el dato, y recogerlo sería recoger por recoger. -->
+                <p class="permiso__pregunta" id="edad-h">¿Eres mayor de 18 años?</p>
+                <div class="eleccion" role="group" aria-labelledby="edad-h">
+                  <button type="button" class="eleccion__btn"
+                          [class.eleccion__btn--puesta]="esMenor() === false"
+                          [attr.aria-pressed]="esMenor() === false"
+                          (click)="declararEdad(false)">Sí, soy mayor</button>
+                  <button type="button" class="eleccion__btn"
+                          [class.eleccion__btn--puesta]="esMenor() === true"
+                          [attr.aria-pressed]="esMenor() === true"
+                          (click)="declararEdad(true)">No, soy menor</button>
+                </div>
+                @if (errorDe('es_menor', null); as mal) { <p class="campo__mal">{{ mal }}</p> }
+              } @else {
+                <div class="campo campo--casilla">
+                  <label class="casilla">
+                    <input class="casilla__caja" type="checkbox" name="mayor_de_edad"
+                           [checked]="mayorDeEdad()"
+                           (change)="marcarMayor($any($event.target).checked)">
+                    <span class="casilla__et">
+                      Declaro que soy mayor de 18 años.<span class="campo__req" aria-hidden="true">*</span>
+                    </span>
+                  </label>
+                  @if (errorDe('mayor_de_edad', null); as mal) { <p class="campo__mal">{{ mal }}</p> }
+                </div>
+              }
+
+              @if (pideAcudiente()) {
+                <!-- El representante legal. Art. 7 de la Ley 1581 y art. 12 del Decreto 1377: sin
+                     él, los datos de un menor no se pueden tratar. -->
+                <p class="permiso__nota">
+                  Necesitamos los datos de tu papá, mamá o acudiente: es quien autoriza y a quien
+                  llamamos si pasa algo el día del torneo.
+                </p>
+                <div class="campo">
+                  <label class="campo__et" for="f-acu-nombre">Nombre de tu acudiente</label>
+                  <input class="campo__dato" id="f-acu-nombre" name="acudiente_nombre" type="text"
+                         maxlength="120" autocomplete="off"
+                         [class.campo__dato--mal]="errorDe('acudiente_nombre', null)"
+                         [value]="acudienteNombre()"
+                         (input)="escribirAcudiente('nombre', $any($event.target).value)">
+                  @if (errorDe('acudiente_nombre', null); as mal) { <p class="campo__mal">{{ mal }}</p> }
+                </div>
+                <div class="campo">
+                  <label class="campo__et" for="f-acu-tel">Su móvil</label>
+                  <input class="campo__dato" id="f-acu-tel" name="acudiente_telefono" type="tel"
+                         inputmode="tel" maxlength="25"
+                         [class.campo__dato--mal]="errorDe('acudiente_telefono', null)"
+                         [value]="acudienteTelefono()"
+                         (input)="escribirAcudiente('telefono', $any($event.target).value)">
+                  @if (errorDe('acudiente_telefono', null); as mal) { <p class="campo__mal">{{ mal }}</p> }
+                </div>
+              }
+
+              <div class="campo campo--casilla">
+                <label class="casilla">
+                  <input class="casilla__caja" type="checkbox" name="autoriza"
+                         [checked]="autoriza()"
+                         (change)="marcarAutoriza($any($event.target).checked)">
+                  <!-- El texto lo manda el backend con su versión, y la versión se guarda con la
+                       autorización: es lo que deja contestar «qué aceptó» meses después. -->
+                  <span class="casilla__et">
+                    {{ textoAutorizacion() }}<span class="campo__req" aria-hidden="true">*</span>
+                  </span>
+                </label>
+                @if (errorDe('autoriza', null); as mal) { <p class="campo__mal">{{ mal }}</p> }
+              </div>
+
+              @if (c.politica_url) {
+                <p class="permiso__nota">
+                  <a [href]="c.politica_url" target="_blank" rel="noopener noreferrer">
+                    Cómo trata tus datos {{ e.organizador }}
+                  </a>
+                </p>
+              }
+            </fieldset>
+          }
+
+          @if (errorEnvio(); as mal) {
+            <p class="form__error" role="alert">{{ mal }}</p>
+          }
+
+          <button class="boton boton--grande form__enviar" type="submit" [disabled]="enviando()">
+            {{ enviando() ? 'Mandando…' : (esEquipo() ? 'Inscribir al equipo' : 'Pedir mi cupo') }}
+          </button>
+
+        </form>
+      }
+    </div>
+  </section>
+
+  <!-- ══ REGLAMENTO ═════════════════════════════════════════════════════ -->
+  @if (e.reglamento) {
+    <section class="reglas" id="reglas" [style.order]="orden('reglas')"
+             aria-labelledby="reglas-h" data-testid="reglas">
+      <h2 class="seccion__titulo" id="reglas-h">Las reglas</h2>
+      <p class="reglas__texto">{{ e.reglamento }}</p>
+    </section>
+  }
+
+  <!-- ══ PATROCINADORES — la lista impresa ══════════════════════════════ -->
+  @if (patrocinadores().length) {
+    <section class="gracias" [style.order]="orden('patrocinadores')" aria-labelledby="gracias-h"
+             data-testid="patrocinadores">
+      <div class="tarjeta">
+        <h2 class="tarjeta__titulo" id="gracias-h">Quienes lo hacen posible</h2>
+        <img class="tarjeta__foto" src="img/teclado.jpg" width="1920" height="1280"
+             alt="Un teclado mecánico con las teclas retroiluminadas." loading="lazy" decoding="async">
+        <p class="tarjeta__nombres">
+          @for (p of patrocinadores(); track p.nombre; let ultimo = $last) {
+            @if (p.enlace_url) {
+              <a [href]="p.enlace_url" rel="noopener">{{ p.nombre }}</a>
+            } @else { {{ p.nombre }} }@if (!ultimo) {<span class="tarjeta__sep">&nbsp;·&nbsp;</span>}
+          }
+        </p>
+        <p class="tarjeta__pie">Y {{ e.organizador }}, que lo organiza.</p>
+      </div>
+    </section>
+  }
+
+</div>
+
+<!-- ══ CIERRE — la pregunta en los dos bordes ════════════════════════════ -->
+<section class="cierre" data-testid="cierre">
+  <h2 class="cierre__arriba">¿Juegas</h2>
+  <div class="cierre__centro">
+    @if (inscripcion()?.abierta) {
+      <a class="boton boton--grande" href="#inscripcion">Pedir mi cupo</a>
+      <span class="cierre__o">o</span>
+    }
+    <a class="boton boton--grande boton--hueco" href="#inscritos">Ver a los inscritos</a>
+  </div>
+  <h2 class="cierre__abajo">o miras?</h2>
+</section>
+
+<!-- ══ PIE — la marca construida en bloques ══════════════════════════════ -->
+<footer class="pie" data-testid="pie">
+  <p class="bloques" aria-label="EscalApp">
+    @for (letra of ['E','s','c','a','l','A','p','p']; track $index) {
+      <span class="bloques__l" [style.--alto]="(60 + ($index * 37) % 41) + '%'">{{ letra }}</span>
+    }
+  </p>
+  <div class="pie__rejilla">
+    <div class="pie__enlaces">
+      <h2>El evento</h2>
+      @if (inscripcion()?.abierta) { <a href="#inscripcion">Inscribirse</a> }
+      <a href="#inscritos">Inscritos</a>
+      @if (e.reglamento) { <a href="#reglas">Reglas</a> }
+    </div>
+    <div class="pie__contacto">
+      <h2>EscalApp</h2>
+      <p>Esta página la hizo {{ e.organizador }} con EscalApp.</p>
+    </div>
+  </div>
+  <p class="pie__creditos">
+    Fotografías de muestra vía Wikimedia Commons: «Winter 2004 DreamHack LAN Party» de
+    Toffelginkgo (CC BY-SA 3.0) · «Osaka Neon» de lumoplank (CC0) · «LAN party in France in 2003»
+    de Syced (CC0) · «Lingbao JIGUANSHI Mechanical Gaming Keyboard» de Morn (CC BY-SA 4.0).
+  </p>
+</footer>
+
+} @else {
+  <section class="vacio"><p>Cargando el evento…</p></section>
+}

@@ -1,0 +1,571 @@
+@if (cargando() && !ficha()) {
+  <p class="vacio">Cargando…</p>
+} @else if (!ficha()) {
+  <div class="vacio">
+    <h2>No encontramos este evento</h2>
+    <p>Puede que lo hayas eliminado, o que pertenezca a otro organizador.</p>
+    <a class="enlace" routerLink="/dashboard">Volver a Eventos</a>
+  </div>
+} @else if (ficha(); as ev) {
+
+  <header class="cabecera">
+    <div class="cabecera__titulo">
+      <a class="migaja" routerLink="/dashboard">← Eventos</a>
+      <h1>{{ form().nombre || ev.nombre }}</h1>
+      <p class="cabecera__meta">
+        <span class="chip chip--{{ ev.estado }}">{{ etiquetaEstado(ev.estado) }}</span>
+        <span>{{ dentro() }} inscrit@if (dentro() === 1) {o} @else {os}</span>
+        @if (ev.es_publico) {
+          · <a class="enlace" [href]="urlPublica()" target="_blank" rel="noopener">{{ ev.slug }}</a>
+        } @else {
+          · <span class="cabecera__slug">/{{ ev.slug }}</span>
+        }
+      </p>
+    </div>
+
+    <div class="cabecera__acciones">
+      @for (accion of accionesPosibles(); track accion.estado) {
+        <button class="boton"
+                [class.boton--fantasma]="accion.estado === 'cancelado' || accion.estado === 'borrador' || accion.estado === 'archivado'"
+                type="button" [disabled]="guardando()" (click)="mover(accion.estado)">
+          {{ textoAccion(accion.estado) }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (error(); as e) { <p class="aviso aviso--mal">{{ e }}</p> }
+
+  <!-- Lo que impide publicar. Lo decide el backend; aquí solo se lee. -->
+  @if (ev.estado === 'borrador' && faltaParaPublicar().length) {
+    <div class="aviso aviso--ojo">
+      <strong>Para publicar falta:</strong>
+      <ul>
+        @for (f of faltaParaPublicar(); track f) { <li>{{ f }}</li> }
+      </ul>
+    </div>
+  }
+
+  @if (!puedeEditar()) {
+    <p class="aviso aviso--info">
+      Tu rol puede ver la ficha pero no cambiarla. Quien administre el evento puede darte el
+      permiso en «Personal».
+    </p>
+  }
+
+  <form class="ficha" (submit)="$event.preventDefault(); guardar()">
+
+    <!-- ── Qué es y cuándo ─────────────────────────────────────────── -->
+    <section class="bloque">
+      <h2>Qué es y cuándo</h2>
+
+      <div class="rejilla">
+        <label class="ancho-2">
+          <span>Nombre</span>
+          <input type="text" name="nombre" maxlength="140" required
+                 [disabled]="!puedeEditar()"
+                 [ngModel]="form().nombre" (ngModelChange)="campo('nombre', $event)">
+        </label>
+
+        <label>
+          <span>Juego</span>
+          <select name="id_juego" [disabled]="!puedeEditar()"
+                  [ngModel]="form().id_juego" (ngModelChange)="campo('id_juego', $event)">
+            <option value="" [selected]="form().id_juego === ''">Otro / sin juego</option>
+            @for (j of juegos(); track j.id_juego) {
+              <option [value]="j.id_juego" [selected]="esJuego(j.id_juego)">
+                {{ j.nombre }}
+              </option>
+            }
+          </select>
+        </label>
+
+        @if (!form().id_juego) {
+          <label>
+            <span>¿Cuál?</span>
+            <input type="text" name="juego_otro" maxlength="80" placeholder="Ajedrez, FIFA, trivia…"
+                   [disabled]="!puedeEditar()"
+                   [ngModel]="form().juego_otro" (ngModelChange)="campo('juego_otro', $event)">
+          </label>
+        }
+
+        <label>
+          <span>Empieza</span>
+          <input type="datetime-local" name="fecha_inicio" [disabled]="!puedeEditar()"
+                 [ngModel]="form().fecha_inicio" (ngModelChange)="campo('fecha_inicio', $event)">
+        </label>
+        <label>
+          <span>Termina (opcional)</span>
+          <input type="datetime-local" name="fecha_fin" [disabled]="!puedeEditar()"
+                 [ngModel]="form().fecha_fin" (ngModelChange)="campo('fecha_fin', $event)">
+        </label>
+
+        <label>
+          <span>Dónde se juega</span>
+          <select name="presencia" [disabled]="!puedeEditar()"
+                  [ngModel]="form().presencia" (ngModelChange)="campo('presencia', $event)">
+            <option value="virtual" [selected]="form().presencia === 'virtual'">En línea</option>
+            <option value="presencial" [selected]="form().presencia === 'presencial'">Presencial</option>
+            <option value="mixto" [selected]="form().presencia === 'mixto'">Las dos cosas</option>
+          </select>
+        </label>
+
+        @if (form().presencia !== 'presencial') {
+          <label class="ancho-2">
+            <span>Enlace o sala</span>
+            <input type="text" name="enlace_virtual" maxlength="300"
+                   placeholder="https://discord.gg/…" [disabled]="!puedeEditar()"
+                   [ngModel]="form().enlace_virtual" (ngModelChange)="campo('enlace_virtual', $event)">
+          </label>
+        }
+        @if (form().presencia !== 'virtual') {
+          <label>
+            <span>Lugar</span>
+            <input type="text" name="lugar" maxlength="160" [disabled]="!puedeEditar()"
+                   [ngModel]="form().lugar" (ngModelChange)="campo('lugar', $event)">
+          </label>
+          <label>
+            <span>Ciudad</span>
+            <input type="text" name="ciudad" maxlength="80" [disabled]="!puedeEditar()"
+                   [ngModel]="form().ciudad" (ngModelChange)="campo('ciudad', $event)">
+          </label>
+        }
+      </div>
+
+      <p class="nota">Las horas son las de Bogotá, tal como las verá quien se inscriba.</p>
+    </section>
+
+    <!-- ── Cómo se entra ───────────────────────────────────────────── -->
+    <section class="bloque">
+      <h2>Cómo se entra</h2>
+
+      <div class="rejilla">
+        <label>
+          <span>Participan</span>
+          <select name="tipo_participante" [disabled]="!puedeEditar() || dentro() > 0"
+                  [ngModel]="form().tipo_participante"
+                  (ngModelChange)="campo('tipo_participante', $event)">
+            <option value="individual" [selected]="form().tipo_participante === 'individual'">
+              Jugadores sueltos
+            </option>
+            <option value="equipo" [selected]="form().tipo_participante === 'equipo'">
+              Equipos
+            </option>
+          </select>
+        </label>
+
+        @if (form().tipo_participante === 'equipo') {
+          <label>
+            <span>Titulares por equipo</span>
+            <input type="number" name="jugadores_titulares" min="1" max="50" inputmode="numeric"
+                   [disabled]="!puedeEditar()"
+                   [ngModel]="form().jugadores_titulares"
+                   (ngModelChange)="campo('jugadores_titulares', $event)">
+          </label>
+          <label>
+            <span>Suplentes</span>
+            <input type="number" name="jugadores_suplentes" min="0" max="50" inputmode="numeric"
+                   [disabled]="!puedeEditar()"
+                   [ngModel]="form().jugadores_suplentes"
+                   (ngModelChange)="campo('jugadores_suplentes', $event)">
+          </label>
+        }
+
+        <label>
+          <span>Cupo máximo</span>
+          <input type="number" name="cupo_maximo" min="2" inputmode="numeric"
+                 placeholder="Sin tope" [disabled]="!puedeEditar()"
+                 [ngModel]="form().cupo_maximo" (ngModelChange)="campo('cupo_maximo', $event)">
+        </label>
+
+        <label>
+          <span>Inscripciones desde</span>
+          <input type="datetime-local" name="inscripcion_desde" [disabled]="!puedeEditar()"
+                 [ngModel]="form().inscripcion_desde"
+                 (ngModelChange)="campo('inscripcion_desde', $event)">
+        </label>
+        <label>
+          <span>Inscripciones hasta</span>
+          <input type="datetime-local" name="inscripcion_hasta" [disabled]="!puedeEditar()"
+                 [ngModel]="form().inscripcion_hasta"
+                 (ngModelChange)="campo('inscripcion_hasta', $event)">
+        </label>
+
+        <label>
+          <span>Check-in: minutos antes</span>
+          <input type="number" name="checkin_minutos_antes" min="5" max="1440" inputmode="numeric"
+                 placeholder="Sin check-in" [disabled]="!puedeEditar()"
+                 [ngModel]="form().checkin_minutos_antes"
+                 (ngModelChange)="campo('checkin_minutos_antes', $event)">
+        </label>
+
+        <label class="casilla ancho-2">
+          <input type="checkbox" name="permite_lista_espera" [disabled]="!puedeEditar()"
+                 [ngModel]="form().permite_lista_espera"
+                 (ngModelChange)="campo('permite_lista_espera', $event)">
+          <span>Con lista de espera cuando se llene el cupo</span>
+        </label>
+
+        <label class="casilla ancho-3">
+          <input type="checkbox" name="inscripcion_aprobacion" [disabled]="!puedeEditar()"
+                 [ngModel]="form().inscripcion_aprobacion"
+                 (ngModelChange)="campo('inscripcion_aprobacion', $event)">
+          <span>Revisar cada inscripción antes de darle el cupo</span>
+        </label>
+
+        <label class="casilla ancho-3">
+          <input type="checkbox" name="admite_menores" [disabled]="!puedeEditar()"
+                 [ngModel]="form().admite_menores"
+                 (ngModelChange)="campo('admite_menores', $event)">
+          <span>Este torneo admite menores de 18 años</span>
+        </label>
+
+        @if (form().admite_menores) {
+          <label class="ancho-3">
+            <span>Tu política de tratamiento de datos (enlace)</span>
+            <input type="url" name="politica_url" maxlength="300" [disabled]="!puedeEditar()"
+                   placeholder="https://… (opcional)"
+                   [ngModel]="form().politica_url"
+                   (ngModelChange)="campo('politica_url', $event)">
+          </label>
+        }
+      </div>
+
+      @if (dentro() > 0) {
+        <p class="nota">
+          Ya hay {{ dentro() }} inscrito@if (dentro() !== 1) {s}, así que no se puede cambiar entre
+          jugadores sueltos y equipos: los que hay quedarían mal formados.
+        </p>
+      }
+      <!--
+        El aviso de menores NO es letra pequeña ni un tooltip: es la obligación que el organizador
+        asume al encender ese interruptor, y él es el Responsable del tratamiento, no EscalApp.
+      -->
+      @if (form().admite_menores) {
+        <p class="aviso aviso--ojo">
+          <strong>Con esto encendido, la inscripción le pregunta la edad a cada participante</strong>
+          y a los menores les pide el nombre y el teléfono de su acudiente, más su autorización
+          expresa, que queda registrada con la fecha. Lo exige el artículo 7 de la Ley 1581 y el 12
+          del Decreto 1377: los datos de un menor no se pueden tratar sin su representante legal.
+          Tú eres el Responsable de esos datos.
+        </p>
+      } @else {
+        <p class="nota">
+          Apagado, la inscripción pide declarar que se es mayor de 18 y no se recoge ningún dato
+          de menores. Enciéndelo solo si tu torneo es para colegios o para menores de edad.
+        </p>
+      }
+
+      <p class="nota">
+        @if (form().inscripcion_aprobacion) {
+          Con la revisión encendida, todo el que se inscriba desde la página queda «solicitado» y
+          tú decides. Ten en cuenta que <strong>todavía no se le avisa a nadie</strong>: quien se
+          inscriba no sabrá que entró hasta que vuelva a abrir la página.
+        } @else {
+          Quien se inscriba desde la página queda dentro en el acto mientras haya cupo, y en la
+          lista de espera cuando no lo haya. Tú puedes cancelar o rechazar después.
+        }
+      </p>
+      <p class="nota">
+        Vaciar el check-in es apagarlo. Con él puesto, la ventana abre esos minutos antes del
+        inicio, pero el staff puede pasar lista igual si el torneo empieza tarde.
+      </p>
+    </section>
+
+    <!-- ── Invitar equipos ─────────────────────────────────────────── -->
+    <details class="bloque bloque--plegado">
+      <summary><h2>Invitar equipos</h2></summary>
+
+      <p class="nota">
+        Un enlace para mandarles a los que quieres dentro. Con él se pueden inscribir
+        <strong>aunque las inscripciones no estén abiertas</strong> —antes de abrir, o después de
+        cerrar para reemplazar a alguien que se cayó—. Lo que <strong>no</strong> hace es saltarse
+        el cupo: si está lleno, el invitado entra a la lista de espera como todos.
+      </p>
+
+      @if (invitacion(); as url) {
+        <div class="acceso">
+          <div class="acceso__fila">
+            <input class="acceso__url" type="text" readonly [value]="url"
+                   (focus)="$any($event.target).select()" aria-label="Enlace de invitación">
+            <button class="boton boton--chico" type="button" (click)="copiarInvitacion()">
+              {{ invitacionCopiada() ? 'Copiado' : 'Copiar' }}
+            </button>
+          </div>
+          <p class="acceso__ojo">
+            Se enseña una sola vez. Es el mismo para todos los que invites: si se te va de las
+            manos, genera otro y el anterior deja de servir.
+          </p>
+        </div>
+      }
+
+      <div class="campos__pie">
+        <button type="button" class="boton" [disabled]="!puedeEditar() || emitiendo()"
+                (click)="invitar()">
+          {{ invitacion() ? 'Generar otro enlace' : 'Generar enlace de invitación' }}
+        </button>
+        @if (invitacion()) {
+          <button type="button" class="boton boton--fantasma" [disabled]="emitiendo()"
+                  (click)="retirarInvitacion()">Retirar la invitación</button>
+        }
+      </div>
+    </details>
+
+    <!-- ── El formulario de inscripción ────────────────────────────── -->
+    <!--
+      Se guarda por su cuenta, con su propio botón: es otra ruta del API y la lista entera viaja
+      de una vez. Mezclarlo con «Guardar cambios» de la ficha obligaría a mandar las dos cosas
+      siempre, y un error en una dejaría la otra a medias.
+    -->
+    <details class="bloque bloque--plegado" [open]="campos().length > 0">
+      <summary><h2>Lo que se le pregunta al inscribirse</h2></summary>
+
+      <p class="nota">
+        Esto es lo que ve quien abre la página pública y pide su cupo. El nombre, el teléfono y el
+        correo ya se piden siempre: aquí va lo del torneo — el Riot ID, la universidad, la talla de
+        la camiseta.
+      </p>
+
+      @if (campos().length === 0) {
+        <p class="nota nota--vacia">
+          Sin campos, el formulario pide solo el nombre y el teléfono. Para un torneo de LoL,
+          eso deja al organizador buscando los Riot ID por WhatsApp.
+        </p>
+      }
+
+      <div class="campos">
+        @for (c of campos(); track $index; let i = $index; let primero = $first; let ultimo = $last) {
+          <div class="campoed">
+            <div class="campoed__orden">
+              <button type="button" class="mini" [disabled]="primero || !puedeEditar()"
+                      (click)="moverCampo(i, -1)" aria-label="Subir">↑</button>
+              <button type="button" class="mini" [disabled]="ultimo || !puedeEditar()"
+                      (click)="moverCampo(i, 1)" aria-label="Bajar">↓</button>
+            </div>
+
+            <div class="campoed__cuerpo rejilla">
+              <label>
+                <span>Lo que se pregunta</span>
+                <input type="text" maxlength="80" [disabled]="!puedeEditar()"
+                       placeholder="Riot ID" [ngModel]="c.etiqueta" [name]="'et' + i"
+                       (ngModelChange)="etiquetaDeCampo(i, $event)">
+              </label>
+
+              <label>
+                <span>Tipo</span>
+                <select [disabled]="!puedeEditar()" [ngModel]="c.tipo" [name]="'tipo' + i"
+                        (ngModelChange)="editarCampo(i, 'tipo', $event)">
+                  @for (tipo of tiposDeCampo; track tipo.valor) {
+                    <option [value]="tipo.valor" [selected]="c.tipo === tipo.valor">{{ tipo.etiqueta }}</option>
+                  }
+                </select>
+              </label>
+
+              @if (c.tipo === 'seleccion') {
+                <label class="ancho-2">
+                  <span>Opciones, separadas por coma</span>
+                  <input type="text" maxlength="400" [disabled]="!puedeEditar()"
+                         placeholder="Top, Jungla, Medio, ADC, Soporte"
+                         [ngModel]="opcionesTexto(c)" [name]="'op' + i"
+                         (ngModelChange)="editarOpciones(i, $event)">
+                </label>
+              }
+
+              <label class="ancho-2">
+                <span>Ayuda bajo el campo</span>
+                <input type="text" maxlength="160" [disabled]="!puedeEditar()"
+                       placeholder="Una pista corta, si hace falta"
+                       [ngModel]="c.ayuda" [name]="'ay' + i"
+                       (ngModelChange)="editarCampo(i, 'ayuda', $event || null)">
+              </label>
+
+              <label class="casilla">
+                <input type="checkbox" [disabled]="!puedeEditar()" [ngModel]="c.obligatorio"
+                       [name]="'ob' + i" (ngModelChange)="editarCampo(i, 'obligatorio', $event)">
+                <span>Obligatorio</span>
+              </label>
+
+              @if (admitePorJugador()) {
+                <label class="casilla">
+                  <input type="checkbox" [disabled]="!puedeEditar() || c.tipo === 'casilla'"
+                         [ngModel]="c.por_jugador" [name]="'pj' + i"
+                         (ngModelChange)="editarCampo(i, 'por_jugador', $event)">
+                  <span>Una vez por cada jugador</span>
+                </label>
+              }
+
+              <p class="campoed__clave">clave: <code>{{ c.clave || '—' }}</code></p>
+            </div>
+
+            <button type="button" class="mini mini--quitar" [disabled]="!puedeEditar()"
+                    (click)="quitarCampo(i)" [attr.aria-label]="'Quitar ' + (c.etiqueta || 'campo')">×</button>
+          </div>
+        }
+      </div>
+
+      @if (campos().length) {
+        <p class="nota">
+          La «clave» es el nombre con el que se guarda cada respuesta, y sale de la pregunta al
+          crearla. No cambia después aunque reescribas la pregunta: así las respuestas de quienes
+          ya se inscribieron siguen enseñándose. Para cambiarla, quita el campo y créalo de nuevo.
+        </p>
+      }
+      @if (errorCampos(); as mal) { <p class="aviso aviso--mal">{{ mal }}</p> }
+      @for (aviso of avisosCampos(); track aviso) { <p class="aviso aviso--ojo">{{ aviso }}</p> }
+
+      <div class="campos__pie">
+        <button type="button" class="boton boton--fantasma" [disabled]="!puedeEditar()"
+                (click)="anadirCampo()">+ Añadir una pregunta</button>
+        <button type="button" class="boton" [disabled]="!camposSucios() || guardandoCampos()"
+                (click)="guardarCampos()">
+          {{ guardandoCampos() ? 'Guardando…' : 'Guardar el formulario' }}
+        </button>
+      </div>
+    </details>
+
+    <!-- ── Lo que se lee en la página ──────────────────────────────── -->
+    <details class="bloque bloque--plegado" [open]="!!(form().descripcion || form().premios || form().reglamento)">
+      <summary><h2>Lo que se lee en la página</h2></summary>
+
+      <div class="rejilla">
+        <label class="ancho-3">
+          <span>De qué va</span>
+          <textarea name="descripcion" rows="3" maxlength="8000" [disabled]="!puedeEditar()"
+                    [ngModel]="form().descripcion"
+                    (ngModelChange)="campo('descripcion', $event)"></textarea>
+        </label>
+        <label class="ancho-3">
+          <span>Premios</span>
+          <textarea name="premios" rows="2" maxlength="8000" [disabled]="!puedeEditar()"
+                    [ngModel]="form().premios" (ngModelChange)="campo('premios', $event)"></textarea>
+        </label>
+        <label class="ancho-3">
+          <span>Reglamento</span>
+          <textarea name="reglamento" rows="6" maxlength="20000" [disabled]="!puedeEditar()"
+                    [ngModel]="form().reglamento"
+                    (ngModelChange)="campo('reglamento', $event)"></textarea>
+        </label>
+      </div>
+    </details>
+
+    <!-- ── La página pública ───────────────────────────────────────── -->
+    <details class="bloque bloque--plegado">
+      <summary><h2>La página pública</h2></summary>
+
+      <div class="rejilla">
+        <label>
+          <span>Quién la ve</span>
+          <select name="visibilidad" [disabled]="!puedeEditar()"
+                  [ngModel]="form().visibilidad" (ngModelChange)="campo('visibilidad', $event)">
+            <option value="publico" [selected]="form().visibilidad === 'publico'">Cualquiera</option>
+            <option value="enlace" [selected]="form().visibilidad === 'enlace'">Solo con el enlace</option>
+            <option value="privado" [selected]="form().visibilidad === 'privado'">Nadie: es interno</option>
+          </select>
+        </label>
+
+        <label>
+          <span>Plantilla</span>
+          <select name="plantilla" [disabled]="!puedeEditar()"
+                  [ngModel]="form().plantilla" (ngModelChange)="campo('plantilla', $event)">
+            @for (p of plantillas; track p.clave) {
+              <option [value]="p.clave" [selected]="form().plantilla === p.clave">{{ p.nombre }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          <span>Portada (URL)</span>
+          <input type="text" name="portada_url" maxlength="300" [disabled]="!puedeEditar()"
+                 [ngModel]="form().portada_url" (ngModelChange)="campo('portada_url', $event)">
+        </label>
+        <label>
+          <span>Logo (URL)</span>
+          <input type="text" name="logo_url" maxlength="300" [disabled]="!puedeEditar()"
+                 [ngModel]="form().logo_url" (ngModelChange)="campo('logo_url', $event)">
+        </label>
+
+        <label class="ancho-3">
+          <span>Lo que se lee al compartir el enlace</span>
+          <input type="text" name="og_descripcion" maxlength="200"
+                 placeholder="Si lo dejas vacío se usa la descripción"
+                 [disabled]="!puedeEditar()"
+                 [ngModel]="form().og_descripcion"
+                 (ngModelChange)="campo('og_descripcion', $event)">
+        </label>
+      </div>
+
+      <p class="nota">
+        La dirección pública es <strong>/{{ ev.slug }}</strong>.
+        @if (ev.estado === 'borrador') {
+          Sigue el nombre mientras el evento es un borrador; al publicarlo se congela, porque el
+          enlace ya compartido por WhatsApp es lo que trae gente.
+        } @else {
+          Está congelada desde que se publicó: cambiarla rompería los enlaces ya compartidos.
+        }
+      </p>
+    </details>
+
+    <!-- ── Resultados ──────────────────────────────────────────────── -->
+    <details class="bloque bloque--plegado">
+      <summary><h2>Resultados</h2></summary>
+
+      <div class="rejilla">
+        <label>
+          <span>Quién reporta</span>
+          <select name="reporta_resultado" [disabled]="!puedeEditar()"
+                  [ngModel]="form().reporta_resultado"
+                  (ngModelChange)="campo('reporta_resultado', $event)">
+            <option value="participante" [selected]="form().reporta_resultado === 'participante'">
+              Los participantes, y el rival confirma
+            </option>
+            <option value="staff" [selected]="form().reporta_resultado === 'staff'">
+              Solo el staff
+            </option>
+          </select>
+        </label>
+
+        @if (form().reporta_resultado === 'participante') {
+          <label>
+            <span>Minutos para confirmar</span>
+            <input type="number" name="minutos_confirmacion" min="15" max="1440" inputmode="numeric"
+                   [disabled]="!puedeEditar()"
+                   [ngModel]="form().minutos_confirmacion"
+                   (ngModelChange)="campo('minutos_confirmacion', $event)">
+          </label>
+        }
+      </div>
+
+      <p class="nota">
+        Pasado ese tiempo sin que el rival diga nada, el resultado se da por bueno. Sin ese cierre,
+        un torneo se detiene porque alguien se fue a cenar.
+      </p>
+    </details>
+
+    @if (puedeEditar()) {
+      <div class="pie">
+        <button class="boton" type="submit" [disabled]="guardando() || !sucio()">
+          {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
+        @if (sucio()) {
+          <span class="pie__estado">Hay cambios sin guardar</span>
+        } @else if (guardado()) {
+          <span class="pie__estado pie__estado--ok">Guardado</span>
+        }
+
+        <!-- Eliminar solo donde el backend lo permite: borrador y sin nadie dentro. -->
+        @if (puedeEliminar() && ev.estado === 'borrador' && dentro() === 0) {
+          <span class="pie__separador"></span>
+          @if (borrando()) {
+            <button class="boton boton--peligro" type="button" [disabled]="guardando()"
+                    (click)="eliminar()">Sí, eliminar el evento</button>
+            <button class="enlace" type="button" (click)="borrando.set(false)">No</button>
+          } @else {
+            <button class="enlace enlace--peligro" type="button" (click)="borrando.set(true)">
+              Eliminar el evento
+            </button>
+          }
+        }
+      </div>
+    }
+  </form>
+}

@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copa Nocturna · Torneo de League of Legends · EscalApp</title>
+<meta name="description" content="Torneo de League of Legends individual, 16 cupos. Sábado 5 de diciembre, 7:00 p. m., en línea. Pide tu cupo por WhatsApp.">
+
+<!-- Lo que ve WhatsApp cuando alguien reenvía el enlace. En la app real lo inyecta el backend
+     por slug: el crawler de Meta no ejecuta JavaScript. Ver docs/eventos/02-arquitectura.md §5. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Copa Nocturna · 16 cupos · 5 de diciembre">
+<meta property="og:description" content="Torneo de League of Legends individual. Quedan 7 cupos. Pide el tuyo por WhatsApp.">
+<meta property="og:image" content="assets/winter-2004-dreamhack-lan-party.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=general-sans@400,500,600,700&f%5B%5D=clash-display@600,700&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<a class="saltar" href="#inscripcion">Saltar a la inscripción</a>
+
+<!-- Barra fija: aparece pasada la portada y toma la tinta del capítulo que tiene debajo. -->
+<header class="barra" id="barra" data-tinta="clara" hidden>
+  <a class="barra__marca" href="#portada">EscalApp</a>
+  <nav class="barra__nav" aria-label="Secciones del torneo">
+    <a href="#inscritos">Inscritos</a>
+    <a href="#como">Cómo entrar</a>
+    <a href="#reglas">Reglas</a>
+  </nav>
+  <a class="boton boton--chico" href="#inscripcion">Pedir mi cupo</a>
+</header>
+
+<main>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     PORTADA — campo de color, dos tintas. La foto entra recortada por abajo
+     a la derecha, inclinada, y nunca pisa el título.
+     ══════════════════════════════════════════════════════════════════════ -->
+<section class="portada capitulo" id="portada" data-tinta="clara">
+  <div class="portada__dicho">
+    <h1 class="portada__titulo">
+      <span class="portada__linea portada__linea--acento">Copa</span>
+      <span class="portada__linea">Nocturna</span>
+    </h1>
+    <!-- Va aquí, pegada al título, y no al pie de la pantalla: es la frase que
+         contesta qué es esto, cuándo y dónde. -->
+    <p class="portada__pie">
+      Torneo de League of Legends, individual. Sábado 5 de diciembre,
+      7:00 p.&nbsp;m., en línea.
+    </p>
+  </div>
+
+  <div class="portada__cierre">
+    <!-- Lo vivo: los cupos bajan, la cuenta atrás corre y el visitante ve qué número
+         le tocaría. Sin JavaScript se queda en los valores de abajo, que son ciertos. -->
+    <aside class="cupo" aria-live="polite">
+      <p class="cupo__cifra"><strong id="cupos-libres">7</strong><span>de 16 cupos</span></p>
+      <p class="cupo__cierre">Cierra en <time id="cuenta" datetime="2026-12-04T23:59:00-05:00">37 días</time></p>
+      <p class="cupo__tuyo">Si pides ahora serías el <strong id="tu-numero">#10</strong></p>
+    </aside>
+    <a class="boton" href="#inscripcion">Pedir mi cupo</a>
+    <p class="portada__quien">Lo organiza <span class="marca">EscalApp</span></p>
+  </div>
+
+  <figure class="portada__foto">
+    <img src="assets/winter-2004-dreamhack-lan-party.jpg" width="1632" height="1232"
+         alt="Un pabellón a oscuras lleno de cientos de monitores encendidos, cada uno con una persona delante, en una LAN party de 2004."
+         decoding="async" id="foto-portada">
+  </figure>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     QUÉ ES — escalera de afirmaciones sobre campo lima
+     ══════════════════════════════════════════════════════════════════════ -->
+<section class="intro capitulo" id="intro" data-tinta="oscura">
+  <p class="escalera">
+    <span class="escalera__l">Una noche.</span>
+    <span class="escalera__l">Dieciséis jugadores.</span>
+    <span class="escalera__l">Queda uno.</span>
+  </p>
+  <p class="intro__nota">
+    Cinco rondas, sin cuota de inscripción. Se juega en Discord y se sigue
+    desde aquí: la llave se va llenando sola según se reportan los resultados.
+    Lo organiza EscalApp.
+  </p>
+  <div class="intro__fotos">
+    <img src="assets/osaka-neon-osakaneon6677.jpg" width="1920" height="2560"
+         alt="Una calle estrecha de noche, cubierta de letreros de neón encendidos de lado a lado."
+         loading="lazy" decoding="async">
+    <img src="assets/lan-party-in-france-in-2003.jpg" width="1600" height="1200"
+         alt="Mesas largas con computadores y jugadores sentados hombro con hombro en una LAN party."
+         loading="lazy" decoding="async">
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     LAS CIFRAS — tres fichas escalonadas que no se alinean
+     ══════════════════════════════════════════════════════════════════════ -->
+<section class="cifras capitulo" id="cifras" data-tinta="clara">
+  <h2 class="cifras__titulo">Los números</h2>
+  <div class="cifras__rejilla">
+    <div class="ficha ficha--alta">
+      <p class="ficha__cifra">$600.000</p>
+      <p class="ficha__pie">repartidos entre los tres primeros</p>
+    </div>
+    <div class="ficha ficha--media">
+      <p class="ficha__cifra">16</p>
+      <p class="ficha__pie">cupos, ni uno más</p>
+    </div>
+    <div class="ficha ficha--baja">
+      <p class="ficha__cifra">5</p>
+      <p class="ficha__pie">rondas, al mejor de tres desde semifinales</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     BANDA DE FOTO — una imagen sangrando por dos bordes y su barra de pie
+     ══════════════════════════════════════════════════════════════════════ -->
+<section class="banda capitulo" data-tinta="clara" aria-label="El ambiente del torneo">
+  <img class="banda__foto" src="assets/osaka-neon-osakaneon6674.jpg" width="1920" height="1440"
+       alt="Una galería comercial cubierta, de noche, con letreros de neón encendidos a lado y lado."
+       loading="lazy" decoding="async">
+  <p class="banda__pie">Se juega de noche porque es cuando la gente puede. La primera partida sale a las 7:00 en punto.</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     INSCRITOS — palabra gigante y barras que se abren
+     ══════════════════════════════════════════════════════════════════════ -->
+<section class="inscritos capitulo" id="inscritos" data-tinta="clara">
+  <h2 class="inscritos__titulo">Inscritos</h2>
+  <p class="inscritos__nota">Nueve confirmados. El orden es el de la última ronda jugada en el abierto de octubre.</p>
+
+  <div class="lista">
+    <details class="fila" open>
+      <summary><span class="fila__pos">1</span><span class="fila__nick">Chamo</span><span class="fila__marca">7–1</span></summary>
+      <div class="fila__panel">
+        <p class="fila__linea"><span>Partidas ganadas</span><span class="num gana">7</span></p>
+        <p class="fila__linea"><span>Partidas perdidas</span><span class="num pierde">1</span></p>
+        <p class="fila__linea"><span>Mejor racha</span><span class="num">5 seguidas</span></p>
+        <div class="barra-vd" role="img" aria-label="7 victorias y 1 derrota">
+          <span class="barra-vd__gana" style="flex:7"></span><span class="barra-vd__pierde" style="flex:1"></span>
+        </div>
+      </div>
+    </details>
+    <details class="fila">
+      <summary><span class="fila__pos">2</span><span class="fila__nick">Mandarina</span><span class="fila__marca">6–2</span></summary>
+      <div class="fila__panel">
+        <p class="fila__linea"><span>Partidas ganadas</span><span class="num gana">6</span></p>
+        <p class="fila__linea"><span>Partidas perdidas</span><span class="num pierde">2</span></p>
+        <p class="fila__linea"><span>Mejor racha</span><span class="num">4 seguidas</span></p>
+        <div class="barra-vd" role="img" aria-label="6 victorias y 2 derrotas">
+          <span class="barra-vd__gana" style="flex:6"></span><span class="barra-vd__pierde" style="flex:2"></span>
+        </div>
+      </div>
+    </details>
+    <details class="fila">
+      <summary><span class="fila__pos">3</span><span class="fila__nick">elTuerto</span><span class="fila__marca">6–3</span></summary>
+      <div class="fila__panel">
+        <p class="fila__linea"><span>Partidas ganadas</span><span class="num gana">6</span></p>
+        <p class="fila__linea"><span>Partidas perdidas</span><span class="num pierde">3</span></p>
+        <p class="fila__linea"><span>Mejor racha</span><span class="num">3 seguidas</span></p>
+        <div class="barra-vd" role="img" aria-label="6 victorias y 3 derrotas">
+          <span class="barra-vd__gana" style="flex:6"></span><span class="barra-vd__pierde" style="flex:3"></span>
+        </div>
+      </div>
+    </details>
+    <details class="fila">
+      <summary><span class="fila__pos">4</span><span class="fila__nick">Sofi</span><span class="fila__marca">5–3</span></summary>
+      <div class="fila__panel">
+        <p class="fila__linea"><span>Partidas ganadas</span><span class="num gana">5</span></p>
+        <p class="fila__linea"><span>Partidas perdidas</span><span class="num pierde">3</span></p>
+        <p class="fila__linea"><span>Mejor racha</span><span class="num">3 seguidas</span></p>
+        <div class="barra-vd" role="img" aria-label="5 victorias y 3 derrotas">
+          <span class="barra-vd__gana" style="flex:5"></span><span class="barra-vd__pierde" style="flex:3"></span>
+        </div>
+      </div>
+    </details>
+    <details class="fila">
+      <summary><span class="fila__pos">5</span><span class="fila__nick">Kuru</span><span class="fila__marca">5–4</span></summary>
+      <div class="fila__panel">
+        <p class="fila__linea"><span>Partidas ganadas</span><span class="num gana">5</span></p>
+        <p class="fila__linea"><span>Partidas perdidas</span><span class="num pierde">4</span></p>
+        <p class="fila__linea"><span>Mejor racha</span><span class="num">2 seguidas</span></p>
+        <div class="barra-vd" role="img" aria-label="5 victorias y 4 derrotas">
+          <span class="barra-vd__gana" style="flex:5"></span><span class="barra-vd__pierde" style="flex:4"></span>
+        </div>
+      </div>
+    </details>
+    <details class="fila">
+      <summary><span class="fila__pos">6</span><span class="fila__nick">Pacho9</span><span class="fila__marca">4–4</span></summary>
+      <div class="fila__panel">
+        <p class="fila__linea"><span>Partidas ganadas</span><span class="num gana">4</span></p>
+        <p class="fila__linea"><span>Partidas perdidas</span><span class="num pierde">4</span></p>
+        <p class="fila__linea"><span>Mejor racha</span><span class="num">2 seguidas</span></p>
+        <div class="barra-vd" role="img" aria-label="4 victorias y 4 derrotas">
+          <span class="barra-vd__gana" style="flex:4"></span><span class="barra-vd__pierde" style="flex:4"></span>
+        </div>
+      </div>
+    </details>
+    <details class="fila">
+      <summary><span class="fila__pos">7</span><span class="fila__nick">Luna</span><span class="fila__marca">4–5</span></summary>
+      <div class="fila__panel">
+        <p class="fila__linea"><span>Partidas ganadas</span><span class="num gana">4</span></p>
+        <p class="fila__linea"><span>Partidas perdidas</span><span class="num pierde">5</span></p>
+        <p class="fila__linea"><span>Mejor racha</span><span class="num">2 seguidas</span></p>
+        <div class="barra-vd" role="img" aria-label="4 victorias y 5 derrotas">
+          <span class="barra-vd__gana" style="flex:4"></span><span class="barra-vd__pierde" style="flex:5"></span>
+        </div>
+      </div>
+    </details>
+    <details class="fila">
+      <summary><span class="fila__pos">8</span><span class="fila__nick">Berraco</span><span class="fila__marca">3–5</span></summary>
+      <div class="fila__panel">
+        <p class="fila__linea"><span>Partidas ganadas</span><span class="num gana">3</span></p>
+        <p class="fila__linea"><span>Partidas perdidas</span><span class="num pierde">5</span></p>
+        <p class="fila__linea"><span>Mejor racha</span><span class="num">2 seguidas</span></p>
+        <div class="barra-vd" role="img" aria-label="3 victorias y 5 derrotas">
+          <span class="barra-vd__gana" style="flex:3"></span><span class="barra-vd__pierde" style="flex:5"></span>
+        </div>
+      </div>
+    </details>
+    <details class="fila">
+      <summary><span class="fila__pos">9</span><span class="fila__nick">Tatiana</span><span class="fila__marca">2–6</span></summary>
+      <div class="fila__panel">
+        <p class="fila__linea"><span>Partidas ganadas</span><span class="num gana">2</span></p>
+        <p class="fila__linea"><span>Partidas perdidas</span><span class="num pierde">6</span></p>
+        <p class="fila__linea"><span>Mejor racha</span><span class="num">1 sola</span></p>
+        <div class="barra-vd" role="img" aria-label="2 victorias y 6 derrotas">
+          <span class="barra-vd__gana" style="flex:2"></span><span class="barra-vd__pierde" style="flex:6"></span>
+        </div>
+      </div>
+    </details>
+    <details class="fila fila--libre">
+      <summary><span class="fila__pos">10</span><span class="fila__nick">Libre</span><span class="fila__marca">—</span></summary>
+      <div class="fila__panel">
+        <p class="fila__linea"><span>Este puesto es el tuyo si lo pides ahora.</span></p>
+        <p><a class="boton" href="#inscripcion">Pedir mi cupo</a></p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     CÓMO ENTRAR — líneas que bajan en escalera, sobre papel
+     ══════════════════════════════════════════════════════════════════════ -->
+<section class="como capitulo" id="como" data-tinta="oscura">
+  <ol class="pasos">
+    <li class="paso">
+      <p class="paso__linea">Escribes al WhatsApp.</p>
+      <p class="paso__nota">El mismo número del asistente de EscalApp. Te pide tu nick y tu servidor, nada más.</p>
+    </li>
+    <li class="paso">
+      <p class="paso__linea">Te confirmamos el cupo.</p>
+      <p class="paso__nota">Si quedan cupos entras de una. Si no, quedas en lista de espera y te avisamos si alguien suelta.</p>
+    </li>
+    <li class="paso">
+      <p class="paso__linea">Haces check-in a las 6:30.</p>
+      <p class="paso__nota">Media hora antes. Quien no haga check-in pierde el puesto: la llave se arma con quien está.</p>
+    </li>
+    <li class="paso">
+      <p class="paso__linea">Juegas hasta que quede uno.</p>
+      <p class="paso__nota">Cinco rondas. Tres derrotas y quedas fuera. Los resultados se publican aquí según se juegan.</p>
+    </li>
+  </ol>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     PATROCINADORES — la lista impresa, como el programa de un teatro
+     ══════════════════════════════════════════════════════════════════════ -->
+<section class="gracias capitulo" data-tinta="clara" aria-labelledby="gracias-h">
+  <div class="tarjeta">
+    <h2 class="tarjeta__titulo" id="gracias-h">Quienes ponen los premios</h2>
+    <img class="tarjeta__foto" src="assets/lingbao-jiguanshi-mechanical-gaming-keyboard.jpg"
+         width="1920" height="1280"
+         alt="Un teclado mecánico con las teclas retroiluminadas, visto en diagonal sobre fondo oscuro."
+         loading="lazy" decoding="async">
+    <p class="tarjeta__nombres">
+      Café Los Alpes&nbsp;· Tecnoprint&nbsp;· Sala Zeta&nbsp;· Distribuidora El Roble<br>
+      Pizzería La Cuadra&nbsp;· Óptica Mirador&nbsp;· Taller Dos Ruedas
+    </p>
+    <p class="tarjeta__pie">Y EscalApp, que pone la plataforma.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     REGLAS — una banda por pregunta
+     ══════════════════════════════════════════════════════════════════════ -->
+<section id="reglas" aria-labelledby="reglas-h">
+  <div class="banda-p banda-p--titulo capitulo" data-tinta="oscura">
+    <h2 id="reglas-h">Lo que preguntan</h2>
+  </div>
+  <div class="banda-p capitulo" data-tinta="clara">
+    <h3>¿Cuánto cuesta entrar?</h3>
+    <p>Nada. El torneo lo paga quien pone los premios, y la plataforma la pone EscalApp. No hay inscripción, no hay cuota, no se pide tarjeta en ningún momento.</p>
+  </div>
+  <div class="banda-p banda-p--alt capitulo" data-tinta="clara">
+    <h3>¿Qué pasa si no llego a las 6:30?</h3>
+    <p>Pierdes el puesto. Media hora antes abrimos el check-in y con quien esté se arma la llave; si tu rival tampoco aparece, el partido lo resuelve el juez. Es la única regla dura de la noche y existe porque una llave con huecos daña el torneo de todos.</p>
+  </div>
+  <div class="banda-p capitulo" data-tinta="clara">
+    <h3>¿Puedo entrar con mi cuenta nueva?</h3>
+    <p>Sí, pero el nick con el que te inscribes es con el que juegas. Si apareces con otra cuenta el juez te la pide y, si no cuadra, quedas fuera.</p>
+  </div>
+  <div class="banda-p banda-p--alt capitulo" data-tinta="clara">
+    <h3>¿Cómo se reportan los resultados?</h3>
+    <p>Lo reporta el ganador y lo confirma el rival. Si los dos reportan cosas distintas, el partido queda en disputa y lo decide el juez con la captura. Nunca gana el último que escribe.</p>
+  </div>
+  <div class="banda-p capitulo" data-tinta="clara">
+    <h3>¿Y si soy menor de edad?</h3>
+    <p>Puedes jugar con permiso de tu acudiente. Te lo pedimos por escrito al confirmar el cupo, y no publicamos tu número de teléfono en ninguna parte de esta página.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     CIERRE — la pregunta en los dos bordes
+     ══════════════════════════════════════════════════════════════════════ -->
+<section class="cierre capitulo" id="inscripcion" data-tinta="clara">
+  <h2 class="cierre__arriba">¿Juegas</h2>
+  <div class="cierre__centro">
+    <a class="boton boton--grande" href="https://wa.me/573000000000?text=Hola%2C%20quiero%20mi%20cupo%20en%20la%20Copa%20Nocturna">Pedir mi cupo</a>
+    <span class="cierre__o">o</span>
+    <a class="boton boton--grande boton--hueco" href="#inscritos">Ver a los inscritos</a>
+  </div>
+  <p class="cierre__nota">Las dos cosas empiezan en el mismo WhatsApp. Responde el asistente, no un formulario.</p>
+  <h2 class="cierre__abajo">o miras?</h2>
+</section>
+
+</main>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     PIE — la marca construida en bloques
+     ══════════════════════════════════════════════════════════════════════ -->
+<footer class="pie capitulo" data-tinta="oscura">
+  <p class="bloques" aria-label="EscalApp">
+    <span class="bloques__l" style="--alto:100%">E</span><span class="bloques__l" style="--alto:72%">s</span><span class="bloques__l" style="--alto:88%">c</span><span class="bloques__l" style="--alto:64%">a</span><span class="bloques__l" style="--alto:96%">l</span><span class="bloques__l" style="--alto:70%">A</span><span class="bloques__l" style="--alto:84%">p</span><span class="bloques__l" style="--alto:60%">p</span>
+  </p>
+  <div class="pie__rejilla">
+    <div class="pie__enlaces">
+      <h2>El torneo</h2>
+      <a href="#inscritos">Inscritos</a>
+      <a href="#como">Cómo entrar</a>
+      <a href="#reglas">Reglas</a>
+    </div>
+    <div class="pie__enlaces">
+      <h2>EscalApp</h2>
+      <a href="https://escalapp.cloud">Qué hacemos</a>
+      <a href="https://escalapp.cloud/restaurantes">Para restaurantes</a>
+      <a href="https://escalapp.cloud/reservas">Para citas y reservas</a>
+    </div>
+    <div class="pie__contacto">
+      <h2>Escríbenos</h2>
+      <p>WhatsApp +57 300 000 0000<br>hola@escalapp.cloud</p>
+    </div>
+  </div>
+  <p class="pie__creditos">
+    Fotografías, por orden de aparición:
+    «Winter 2004 DreamHack LAN Party» de Toffelginkgo, CC BY-SA 3.0 ·
+    «Osaka Neon — OsakaNeon6677» de lumoplank, CC0 ·
+    «LAN party in France in 2003» de Syced, CC0 ·
+    «Osaka Neon — OsakaNeon6674» de lumoplank, CC0 ·
+    «Lingbao JIGUANSHI Mechanical Gaming Keyboard» de Morn, CC BY-SA 4.0.
+    Todas vía Wikimedia Commons.
+  </p>
+  <div class="pie__final">
+    <p>Copa Nocturna 2026 · Hecho con EscalApp</p>
+    <a class="boton boton--chico boton--oscuro" href="#inscripcion">Pedir mi cupo</a>
+  </div>
+</footer>
+
+<script src="pagina.js"></script>
+</body>
+</html>

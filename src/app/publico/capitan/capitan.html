@@ -1,0 +1,247 @@
+@if (cargando()) {
+  <section class="vacio"><p>Abriendo tu espacio…</p></section>
+
+} @else if (sinSesion()) {
+  <!--
+    Sin sesión no se pide nada: no hay formulario de entrada, ni teléfono, ni código. La única
+    forma de entrar es el enlace, así que lo honesto es decir exactamente eso.
+  -->
+  <section class="vacio">
+    <h1>Tu espacio de capitán</h1>
+    <p>
+      Se entra con el enlace que te mandó el organizador. Búscalo en la conversación donde te
+      inscribiste y vuelve a pulsarlo.
+    </p>
+    <p class="vacio__pie">Si lo perdiste, pídele otro: el anterior deja de servir.</p>
+  </section>
+
+} @else if (error(); as e) {
+  <section class="vacio">
+    <h1>No pudimos abrirlo</h1>
+    <p>{{ e }}</p>
+  </section>
+
+} @else if (espacio(); as esp) {
+
+<!-- ══ CABECERA — quién eres y en qué torneo ═════════════════════════════ -->
+<header class="cabeza">
+  <p class="cabeza__torneo">{{ esp.evento.nombre }}</p>
+  <h1 class="cabeza__yo">{{ esp.yo.nombre }}</h1>
+  <p class="cabeza__linea">
+    <span class="chip chip--{{ esp.yo.estado }}">{{ esp.yo.estado === 'confirmada' ? 'Dentro' : (esp.yo.estado === 'lista_espera' ? 'En lista de espera' : 'Pendiente de revisión') }}</span>
+    @if (esp.yo.siembra) { <span class="cabeza__dato">Cabeza de serie #{{ esp.yo.siembra }}</span> }
+    @if (esp.yo.con_checkin) { <span class="cabeza__dato">Ya pasaste lista</span> }
+  </p>
+  @if (esp.yo.motivo) {
+    <p class="cabeza__motivo">{{ esp.yo.motivo }}</p>
+  }
+</header>
+
+@if (aviso(); as a) { <p class="aviso" role="status">{{ a }}</p> }
+@if (error(); as e) { <p class="aviso aviso--mal" role="alert">{{ e }}</p> }
+
+<!-- ══ TUS PARTIDOS — lo que se viene a hacer ════════════════════════════ -->
+<section class="partidos" aria-labelledby="partidos-h">
+  <h2 class="titulo" id="partidos-h">
+    Tus partidos
+    @if (pendientes()) { <span class="titulo__cuenta">{{ pendientes() }} por responder</span> }
+  </h2>
+
+  @if (!partidos().length) {
+    <p class="nota">
+      Todavía no hay cuadro. Cuando el organizador lo sortee, tus partidos aparecen aquí con la
+      hora y con quién juegas.
+    </p>
+  }
+
+  @for (p of partidos(); track p.id_partido) {
+    <article class="partido"
+             [class.partido--toca]="p.puede_confirmar || p.puede_reportar"
+             [class.partido--cerrado]="p.cerrado">
+      <div class="partido__alto">
+        <span class="partido__ronda">{{ p.fase }} · {{ p.nombre_ronda }}</span>
+        <span class="partido__chip">{{ estadoChip(p) }}</span>
+      </div>
+
+      <p class="partido__contra">
+        <span class="partido__yo">Tú</span>
+        <span class="partido__marca" [class.partido__marca--gana]="p.gane">{{ p.mi_marcador }}</span>
+        <span class="partido__guion">–</span>
+        <span class="partido__marca" [class.partido__marca--gana]="p.perdi">{{ p.su_marcador }}</span>
+        <span class="partido__rival">{{ p.rival }}</span>
+      </p>
+
+      <p class="partido__que">{{ quePasa(p) }}</p>
+
+      <p class="partido__cuando">
+        @if (cuando(p); as c) { <span>{{ c }}</span> }
+        @if (p.estacion) { <span>{{ p.estacion }}</span> }
+        @if (p.mejor_de > 1) { <span>Al mejor de {{ p.mejor_de }}</span> }
+      </p>
+
+      <!-- EL LOBBY. Es lo único que el capitán ve y la página pública no.
+           `noreferrer` para que el servidor del lobby no reciba de dónde viene. -->
+      @if (p.enlace && !p.cerrado) {
+        <a class="boton boton--hueco partido__lobby" [href]="p.enlace"
+           target="_blank" rel="noopener noreferrer">Entrar a la sala</a>
+      }
+
+      <!-- CONFIRMAR: la pregunta es concreta, con el marcador dentro. -->
+      @if (p.puede_confirmar && p.reporte_del_rival; as r) {
+        <div class="decidir">
+          <p class="decidir__que">
+            {{ p.rival }} dice que
+            {{ r.mi_marcador > r.su_marcador ? 'ganaste' : (r.mi_marcador < r.su_marcador ? 'perdiste' : 'empataron') }}
+            <strong>{{ r.mi_marcador }}–{{ r.su_marcador }}</strong>. ¿Es así?
+          </p>
+          <div class="decidir__botones">
+            <button class="boton" type="button" [disabled]="trabajando() !== null"
+                    (click)="responder(p, true)">Sí, así fue</button>
+            <button class="boton boton--hueco" type="button" [disabled]="trabajando() !== null"
+                    (click)="responder(p, false)">No fue así</button>
+          </div>
+          @if (p.confirmacion && !p.confirmacion.vencida) {
+            <p class="decidir__plazo">
+              Te quedan {{ p.confirmacion.minutos_restantes }} min para responder.
+            </p>
+          }
+        </div>
+      }
+
+      <!-- REPORTAR: dos cifras y un botón. -->
+      @if (p.puede_reportar) {
+        @if (reportando() === p.id_partido) {
+          <form class="marcador" (submit)="$event.preventDefault(); enviarReporte(p)">
+            <div class="marcador__lado">
+              <span class="marcador__quien">Tú</span>
+              <div class="paso">
+                <button class="paso__btn" type="button" (click)="sumar('mio', -1, p)"
+                        aria-label="Menos">−</button>
+                <output class="paso__cifra">{{ mio() }}</output>
+                <button class="paso__btn" type="button" (click)="sumar('mio', 1, p)"
+                        aria-label="Más">+</button>
+              </div>
+            </div>
+            <div class="marcador__lado">
+              <span class="marcador__quien">{{ p.rival }}</span>
+              <div class="paso">
+                <button class="paso__btn" type="button" (click)="sumar('suyo', -1, p)"
+                        aria-label="Menos">−</button>
+                <output class="paso__cifra">{{ suyo() }}</output>
+                <button class="paso__btn" type="button" (click)="sumar('suyo', 1, p)"
+                        aria-label="Más">+</button>
+              </div>
+            </div>
+            <div class="marcador__botones">
+              <button class="boton" type="submit" [disabled]="trabajando() !== null">
+                {{ trabajando() === p.id_partido ? 'Enviando…' : 'Enviar resultado' }}
+              </button>
+              <button class="boton boton--hueco" type="button" (click)="cerrarReporte()">Dejarlo</button>
+            </div>
+            <p class="marcador__ojo">
+              Lo tiene que confirmar {{ p.rival }}. Si dice otra cosa, lo mira el organizador.
+            </p>
+          </form>
+        } @else {
+          <!-- Ya reportado, el botón CORRIGE: reportar otra vez reemplaza el propio reporte y el
+               plazo de confirmación vuelve a empezar. Llamarlo «escribir» invitaría a creer que
+               no se mandó. -->
+          <button class="boton" [class.boton--hueco]="p.espera_al_rival" type="button"
+                  (click)="abrirReporte(p)">
+            {{ p.espera_al_rival ? 'Corregir el resultado' : 'Escribir el resultado' }}
+          </button>
+        }
+      }
+    </article>
+  }
+</section>
+
+<!-- ══ TU INSCRIPCIÓN ════════════════════════════════════════════════════ -->
+<section class="ficha" aria-labelledby="ficha-h">
+  <h2 class="titulo" id="ficha-h">Tu inscripción</h2>
+
+  <div class="ficha__caja">
+    @if (misRespuestas().length) {
+      <dl class="datos">
+        @for (r of misRespuestas(); track r.etiqueta) {
+          <div class="datos__par">
+            <dt>{{ r.etiqueta }}</dt>
+            <dd>{{ r.valor }}</dd>
+          </div>
+        }
+      </dl>
+    }
+
+    @if (esp.evento.tipo_participante === 'equipo') {
+      <h3 class="ficha__sub">Tu equipo</h3>
+      @if (!esp.yo.roster_completo) {
+        <p class="ficha__ojo">
+          Te faltan jugadores por registrar. Escríbele al organizador con los nombres antes de que
+          empiece.
+        </p>
+      }
+      <ul class="roster">
+        @for (m of esp.yo.miembros; track m.nombre + $index) {
+          <li class="roster__fila">
+            <span class="roster__nombre">
+              {{ m.nombre }}
+              @if (m.es_capitan) { <span class="roster__marca">capitán</span> }
+              @if (m.es_suplente) { <span class="roster__marca">suplente</span> }
+            </span>
+            @for (c of camposDeJugador(); track c.clave) {
+              @if (valorDe(m.datos, c.clave); as v) {
+                <span class="roster__dato">{{ v }}</span>
+              }
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    <p class="ficha__nota">
+      ¿Algo mal? Esto solo lo cambia el organizador: escríbele y él lo corrige.
+    </p>
+  </div>
+</section>
+
+<!-- ══ EL TORNEO ═════════════════════════════════════════════════════════ -->
+<section class="torneo" aria-labelledby="torneo-h">
+  <h2 class="titulo" id="torneo-h">El torneo</h2>
+  <div class="ficha__caja">
+    <dl class="datos">
+      @if (cuandoEmpieza()) {
+        <div class="datos__par"><dt>Empieza</dt><dd>{{ cuandoEmpieza() }}</dd></div>
+      }
+      <div class="datos__par"><dt>Dónde</dt><dd>{{ donde() }}</dd></div>
+      @if (esp.checkin.pide) {
+        <div class="datos__par">
+          <dt>Check-in</dt>
+          <dd>{{ esp.yo.con_checkin ? 'Ya pasaste lista' : 'Pásalo con el staff al llegar' }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (esp.evento.enlace_virtual) {
+      <a class="boton boton--hueco" [href]="esp.evento.enlace_virtual"
+         target="_blank" rel="noopener noreferrer">Abrir el Discord del torneo</a>
+    }
+    @if (esp.evento.es_publico) {
+      <a class="enlace" [href]="'/e/' + esp.evento.slug">Ver la página del torneo</a>
+    }
+    @if (esp.evento.reglamento) {
+      <details class="reglas">
+        <summary>Las reglas</summary>
+        <p>{{ esp.evento.reglamento }}</p>
+      </details>
+    }
+  </div>
+</section>
+
+<footer class="pie">
+  <p>Tu espacio de capitán · {{ esp.evento.nombre }}</p>
+  <p class="pie__ojo">
+    Este enlace es tuyo: con él se reportan tus resultados. No lo reenvíes.
+  </p>
+</footer>
+
+}

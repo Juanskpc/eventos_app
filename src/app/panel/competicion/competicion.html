@@ -1,0 +1,561 @@
+<header class="cabecera">
+  <div class="cabecera__titulo">
+    <h1>Competición</h1>
+    @if (eventos().length > 1) {
+      <select class="selector" [ngModel]="idEvento()"
+              (ngModelChange)="cambiarEvento($event)" name="evento"
+              aria-label="Evento">
+        @for (e of eventos(); track e.id_evento) {
+          <option [value]="e.id_evento" [selected]="e.id_evento === idEvento()">{{ e.nombre }}</option>
+        }
+      </select>
+    } @else if (evento(); as ev) {
+      <p class="cabecera__evento">{{ ev.nombre }}</p>
+    }
+  </div>
+
+  @if (evento() && puedeGenerar()) {
+    <div class="cabecera__acciones">
+      <!-- Cancelar no es la acción principal: cuando el botón dice eso, deja de pesar. -->
+      <button class="boton" type="button" [class.boton--fantasma]="nueva()"
+              (click)="nueva() ? cerrarNueva() : abrirNueva()">
+        {{ nueva() ? 'Cancelar' : 'Nueva fase' }}
+      </button>
+    </div>
+  }
+</header>
+
+@if (cargando() && !lista()) {
+  <p class="vacio">Cargando…</p>
+} @else if (!eventos().length) {
+  <div class="vacio">
+    <h2>Todavía no hay ningún evento</h2>
+    <p>La competición es de un evento concreto. Crea uno en «Eventos» y vuelve aquí.</p>
+  </div>
+} @else if (evento(); as ev) {
+
+  <!-- Con un marcador abierto el error se pinta DENTRO de la tarjeta del partido: un cuadro de 16
+       mide varias pantallas y un aviso arriba del todo no lo ve nadie. -->
+  @if (error(); as e) {
+    @if (!editando() && !incidencia()) {
+      <p class="aviso aviso--error" role="alert">{{ e }}</p>
+    }
+  }
+  @if (avisos().length) {
+    <div class="aviso" role="status">
+      <ul class="aviso__lista">
+        @for (a of avisos(); track a) { <li>{{ a }}</li> }
+      </ul>
+      <button class="enlace" type="button" (click)="cerrarAvisos()">Entendido</button>
+    </div>
+  }
+
+  <!-- Las fases de un torneo son una SECUENCIA, no opciones: van numeradas y en orden. -->
+  @if (fases().length) {
+    <nav class="pestanas" aria-label="Fases">
+      @for (f of fases(); track f.id_fase) {
+        <button class="pestana" type="button"
+                [class.pestana--activa]="f.id_fase === fase()?.id_fase"
+                (click)="abrirFase(f.id_fase)">
+          <span class="pestana__orden">{{ f.orden }}</span>
+          <span class="pestana__nombre">{{ f.nombre }}</span>
+          <span class="pestana__pulso">{{ pulso(f) }}</span>
+        </button>
+      }
+    </nav>
+  }
+
+  <!-- ── Fase nueva ─────────────────────────────────────────────────── -->
+  @if (nueva(); as n) {
+    <section class="tarjeta">
+      <h2 class="tarjeta__titulo">Fase {{ n.orden }}</h2>
+      <p class="tarjeta__nota">
+        Un torneo no tiene un formato: tiene una secuencia de fases, y cada una el suyo. Lo normal
+        es una sola; un grupo que clasifica a una eliminatoria son dos.
+      </p>
+      <ng-container [ngTemplateOutlet]="formulario"
+                    [ngTemplateOutletContext]="{ f: n, destino: 'nueva' }" />
+      <div class="tarjeta__pie">
+        <button class="boton" type="button" [disabled]="trabajando()" (click)="crearFase()">
+          Crear fase
+        </button>
+        <button class="boton boton--fantasma" type="button" (click)="cerrarNueva()">Cancelar</button>
+      </div>
+    </section>
+  }
+
+  @if (!fases().length && !nueva()) {
+    <div class="vacio">
+      <h2>Este evento todavía no tiene competición</h2>
+      <p>
+        Crea una fase, elige el formato y sortea. Hasta que no sortees no se escribe ningún partido,
+        así que puedes cambiar de idea todas las veces que quieras.
+      </p>
+      @if (!ev.puede_generar) {
+        <p class="vacio__falta">
+          Para sortear hace falta cerrar las inscripciones del evento: quien se inscriba después del
+          sorteo no estaría en el cuadro.
+        </p>
+      }
+    </div>
+  }
+
+  <!-- ── La fase abierta ───────────────────────────────────────────── -->
+  @if (detalle(); as d) {
+    <section class="fase">
+      <div class="fase__cabecera">
+        <div>
+          <h2 class="fase__nombre">{{ d.fase.nombre }}</h2>
+          <ul class="chips">
+            <li class="chip chip--estado" [class.chip--revision]="d.fase.estado === 'requiere_revision'">
+              {{ etiquetaEstadoFase(d.fase.estado) }}
+            </li>
+            <li class="chip">{{ etiquetaFormato(d.fase.formato) }}</li>
+            <li class="chip">Mejor de {{ d.fase.mejor_de }}</li>
+            @if (d.fase.formato === 'suizo' && d.fase.rondas) {
+              <li class="chip">{{ d.fase.rondas }} rondas</li>
+            }
+            @if (d.fase.tercer_puesto) { <li class="chip">Con tercer puesto</li> }
+            @if (d.fase.clasifican) { <li class="chip">Clasifican {{ d.fase.clasifican }}</li> }
+            <li class="chip">{{ etiquetaSiembra(d.fase.siembra) }}</li>
+            @if (d.fase.semilla) {
+              <!-- La semilla se enseña a propósito: es la prueba de que el sorteo se puede repetir. -->
+              <li class="chip chip--semilla" title="La semilla del sorteo. Con ella se puede reproducir.">
+                Semilla {{ d.fase.semilla }}
+              </li>
+            }
+          </ul>
+        </div>
+
+        @if (puedeGenerar()) {
+          <div class="fase__acciones">
+            @if (d.acciones.generar.puede) {
+              <button class="boton" type="button"
+                      [disabled]="trabajando() || configSucia()"
+                      [title]="configSucia() ? 'Guarda la configuración antes de sortear' : ''"
+                      (click)="generar(false)">
+                Sortear y generar
+              </button>
+            }
+            @if (d.acciones.siguiente_ronda.visible && d.acciones.siguiente_ronda.puede) {
+              <button class="boton" type="button" [disabled]="trabajando()" (click)="siguienteRonda()">
+                Emparejar ronda {{ d.acciones.ronda_maxima + 1 }}
+              </button>
+            }
+            @if (d.acciones.reiniciar.puede) {
+              <button class="boton boton--fantasma" type="button"
+                      (click)="pedirConfirmacion('reiniciar')">Volver a sortear</button>
+            }
+            <button class="enlace enlace--peligro" type="button"
+                    (click)="pedirConfirmacion('eliminar')">Eliminar fase</button>
+          </div>
+        }
+      </div>
+
+      <!-- Por qué no se puede, en lenguaje de persona y dicho por el backend. -->
+      @if (!generada() && d.acciones.generar.falta.length) {
+        <p class="falta">
+          Para sortear falta
+          @for (f of d.acciones.generar.falta; track f; let last = $last) {
+            <strong>{{ f }}</strong>@if (!last) {<span>, </span>}
+          }.
+        </p>
+      }
+      @if (d.acciones.siguiente_ronda.visible && !d.acciones.siguiente_ronda.puede
+           && d.acciones.siguiente_ronda.falta.length && generada()) {
+        <p class="falta">
+          Para emparejar la ronda siguiente falta
+          @for (f of d.acciones.siguiente_ronda.falta; track f; let last = $last) {
+            <strong>{{ f }}</strong>@if (!last) {<span>, </span>}
+          }.
+        </p>
+      }
+      @if (d.fase.estado === 'requiere_revision') {
+        <p class="falta falta--revision">
+          Se corrigió un resultado que ya se había usado. El sistema <strong>no re-empareja solo</strong>:
+          revisa los partidos reabiertos y ciérralos a mano antes de seguir.
+        </p>
+      }
+      @if (d.acciones.partidos_en_disputa) {
+        <p class="falta falta--revision">
+          {{ d.acciones.partidos_en_disputa }} partido(s) en disputa: los dos reportaron cosas
+          distintas y el avance está bloqueado hasta que decidas.
+        </p>
+      }
+
+      <!-- Mientras no haya partidos, la configuración se puede cambiar entera. -->
+      @if (config(); as c) {
+        <div class="fase__config">
+          <ng-container [ngTemplateOutlet]="formulario"
+                        [ngTemplateOutletContext]="{ f: c, destino: 'config' }" />
+          <div class="tarjeta__pie">
+            <button class="boton" type="button" [class.boton--fantasma]="!configSucia()"
+                    [disabled]="trabajando()" (click)="guardarConfig()">Guardar configuración</button>
+            @if (configSucia()) {
+              <p class="tarjeta__sucio">Hay cambios sin guardar: sortea después de guardarlos.</p>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Lo destructivo, preguntado donde se pulsó. -->
+      @if (confirmando() === 'reiniciar') {
+        <div class="confirmar">
+          <p>
+            Volver a sortear <strong>borra los {{ d.acciones.reiniciar.partidos_a_borrar }} partidos
+            de esta fase</strong>, con sus resultados, y crea un cuadro distinto.
+          </p>
+          <div class="confirmar__acciones">
+            <button class="boton boton--peligro" type="button" [disabled]="trabajando()"
+                    (click)="reiniciar()">Sí, borrar y volver a sortear</button>
+            <button class="boton boton--fantasma" type="button"
+                    (click)="cancelarConfirmacion()">No</button>
+          </div>
+        </div>
+      }
+      @if (confirmando() === 'eliminar') {
+        <div class="confirmar">
+          <p>Eliminar la fase «{{ d.fase.nombre }}» borra su cuadro y sus resultados.</p>
+          <div class="confirmar__acciones">
+            <button class="boton boton--peligro" type="button" [disabled]="trabajando()"
+                    (click)="eliminarFase()">Sí, eliminar la fase</button>
+            <button class="boton boton--fantasma" type="button"
+                    (click)="cancelarConfirmacion()">No</button>
+          </div>
+        </div>
+      }
+    </section>
+
+    @if (generada()) {
+      <!-- ── La tabla ───────────────────────────────────────────────── -->
+      <!-- En el suizo la tabla ES el torneo, así que va primero. En una llave manda el cuadro y la
+           clasificación es el resumen, así que va después. -->
+      @if (!esLlave()) {
+        <ng-container [ngTemplateOutlet]="tabla" />
+      }
+
+      <!-- ── Los partidos ───────────────────────────────────────────── -->
+      <div class="rondas" [class.rondas--cuadro]="esLlave()">
+        @for (r of rondas(); track r.ronda + (r.llave ?? '')) {
+          <section class="ronda">
+            <h3 class="ronda__titulo">{{ r.nombre }}</h3>
+            <div class="ronda__partidos">
+              @for (p of r.partidos; track p.id_partido) {
+                <article class="partido" [class.partido--cerrado]="p.cerrado"
+                         [class.partido--disputa]="p.estado === 'en_disputa'"
+                         [class.partido--bye]="p.estado === 'bye'">
+                  <div class="partido__lados">
+                    <div class="lado" [class.lado--gana]="esGanador(p, 'a')"
+                         [class.lado--hueco]="!p.id_participante_a">
+                      <span class="lado__nombre">{{ nombreLado(p, 'a') }}</span>
+                      @if (p.cerrado && p.estado !== 'bye') {
+                        <span class="lado__marcador">{{ p.marcador_a }}</span>
+                      }
+                    </div>
+                    @if (p.estado === 'bye') {
+                      <p class="partido__bye">Pasa directo: no tuvo rival</p>
+                    } @else {
+                      <div class="lado" [class.lado--gana]="esGanador(p, 'b')"
+                           [class.lado--hueco]="!p.id_participante_b">
+                        <span class="lado__nombre">{{ nombreLado(p, 'b') }}</span>
+                        @if (p.cerrado) { <span class="lado__marcador">{{ p.marcador_b }}</span> }
+                      </div>
+                    }
+                  </div>
+
+                  <div class="partido__pie">
+                    <span class="estado" [attr.data-estado]="p.estado">{{ etiquetaEstado(p) }}</span>
+                    @if (p.mejor_de > 1) { <span class="partido__bo">Bo{{ p.mejor_de }}</span> }
+                    @if (p.programado_en) {
+                      <span class="partido__hora">{{ p.programado_en | date: 'd MMM HH:mm' }}</span>
+                    }
+                    @if (p.confirmacion && !p.cerrado) {
+                      <!-- El plazo lo calcula el backend; aquí solo se enseña. -->
+                      <span class="partido__plazo" [class.partido__plazo--vencido]="p.confirmacion.vencida">
+                        @if (p.confirmacion.vencida) {
+                          Sin confirmar, plazo vencido
+                        } @else {
+                          Esperando confirmación · {{ p.confirmacion.minutos_restantes }} min
+                        }
+                      </span>
+                    }
+                  </div>
+
+                  @if (p.nota_staff) { <p class="partido__nota">{{ p.nota_staff }}</p> }
+
+                  <!-- Las acciones del staff -->
+                  @if (editando()?.id === p.id_partido) {
+                    <div class="marcador">
+                      <p class="marcador__titulo">
+                        {{ editando()?.modo === 'correccion' ? 'Corregir el resultado' : 'Partidas ganadas' }}
+                      </p>
+                      <div class="marcador__campos">
+                        <label>
+                          <span>{{ nombreLado(p, 'a') }}</span>
+                          <input type="number" min="0" max="9" name="ma"
+                                 [ngModel]="marcador().a" (ngModelChange)="campoMarcador('a', $event)" />
+                        </label>
+                        <label>
+                          <span>{{ nombreLado(p, 'b') }}</span>
+                          <input type="number" min="0" max="9" name="mb"
+                                 [ngModel]="marcador().b" (ngModelChange)="campoMarcador('b', $event)" />
+                        </label>
+                      </div>
+                      @if (editando()?.modo === 'correccion') {
+                        <label class="marcador__motivo">
+                          <span>Motivo</span>
+                          <input type="text" name="motivo" maxlength="300"
+                                 placeholder="Qué pasó: es lo que se le enseña a quien reclame"
+                                 [ngModel]="marcador().motivo"
+                                 (ngModelChange)="campoMarcador('motivo', $event)" />
+                        </label>
+                      }
+                      @if (error(); as e) {
+                        <p class="marcador__error" role="alert">{{ e }}</p>
+                      }
+                      <div class="marcador__acciones">
+                        <button class="boton boton--chico" type="button" [disabled]="trabajando()"
+                                (click)="guardarMarcador()">Guardar</button>
+                        <button class="enlace" type="button" (click)="cerrarMarcador()">
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  } @else if (incidencia()?.id === p.id_partido) {
+                    <div class="marcador">
+                      @if (incidencia()?.tipo === 'walkover') {
+                        <p class="marcador__titulo">Quién avanza por walkover</p>
+                        <div class="marcador__lados">
+                          <button class="boton boton--chico" type="button"
+                                  [class.boton--fantasma]="incidencia()?.lado !== 'a'"
+                                  (click)="campoIncidencia('lado', 'a')">{{ nombreLado(p, 'a') }}</button>
+                          <button class="boton boton--chico" type="button"
+                                  [class.boton--fantasma]="incidencia()?.lado !== 'b'"
+                                  (click)="campoIncidencia('lado', 'b')">{{ nombreLado(p, 'b') }}</button>
+                        </div>
+                        <p class="marcador__nota">
+                          Se cierra 0-0: no se inventa un 1-0 que nadie jugó.
+                        </p>
+                      } @else {
+                        <p class="marcador__titulo">No se presentó ninguno</p>
+                        <p class="marcador__nota">
+                          No avanza nadie y el hueco de la ronda siguiente se queda vacío: lo
+                          resuelves tú.
+                        </p>
+                      }
+                      <label class="marcador__motivo">
+                        <span>Motivo</span>
+                        <input type="text" name="motivoInc" maxlength="300"
+                               [ngModel]="incidencia()?.motivo"
+                               (ngModelChange)="campoIncidencia('motivo', $event)" />
+                      </label>
+                      @if (error(); as e) {
+                        <p class="marcador__error" role="alert">{{ e }}</p>
+                      }
+                      <div class="marcador__acciones">
+                        <button class="boton boton--chico" type="button" [disabled]="trabajando()"
+                                (click)="guardarIncidencia()">Registrar</button>
+                        <button class="enlace" type="button" (click)="cerrarIncidencia()">Cancelar</button>
+                      </div>
+                    </div>
+                  } @else {
+                    <div class="partido__acciones">
+                      @if (sePuedeReportar(p)) {
+                        <button class="boton boton--chico" type="button"
+                                (click)="abrirMarcador(p, 'reporte')">Resultado</button>
+                        @if (p.confirmacion) {
+                          <button class="enlace" type="button" (click)="cerrarReporte(p, true)">
+                            Cerrar con lo reportado
+                          </button>
+                        }
+                        <button class="enlace" type="button"
+                                (click)="abrirIncidencia(p, 'walkover')">Walkover</button>
+                        <button class="enlace" type="button"
+                                (click)="abrirIncidencia(p, 'doble_ausencia')">No se presentaron</button>
+                      } @else if (sePuedeCorregir(p)) {
+                        <button class="enlace" type="button"
+                                (click)="abrirMarcador(p, 'correccion')">Corregir</button>
+                      }
+                    </div>
+                  }
+                </article>
+              }
+            </div>
+          </section>
+        }
+      </div>
+
+      @if (esLlave()) {
+        <ng-container [ngTemplateOutlet]="tabla" />
+      }
+    }
+  }
+}
+
+<!-- ══ El formulario de una fase, compartido por «nueva» y «configurar» ══ -->
+<ng-template #formulario let-f="f" let-destino="destino">
+  <div class="campos">
+    <label class="campo">
+      <span>Formato</span>
+      <select [ngModel]="f.formato" name="formato"
+              (ngModelChange)="destino === 'nueva' ? campoNueva('formato', $event) : campoConfig('formato', $event)">
+        @for (fo of lista()?.formatos ?? []; track fo) {
+          <option [value]="fo" [selected]="fo === f.formato">{{ etiquetaFormato(fo) }}</option>
+        }
+      </select>
+      <small>
+        @if (f.formato === 'suizo') {
+          Nadie se elimina: se juega contra quien va como tú y manda la tabla.
+        } @else {
+          Se pierde y se va a casa. Con participantes que no son potencia de dos, los mejores
+          sembrados pasan directo la primera ronda.
+        }
+      </small>
+    </label>
+
+    <label class="campo">
+      <span>Nombre</span>
+      <input type="text" maxlength="60" name="nombreFase" placeholder="Eliminatoria"
+             [ngModel]="f.nombre"
+             (ngModelChange)="destino === 'nueva' ? campoNueva('nombre', $event) : campoConfig('nombre', $event)" />
+    </label>
+
+    <label class="campo campo--corto">
+      <span>Mejor de</span>
+      <select [ngModel]="f.mejor_de" name="mejorDe"
+              (ngModelChange)="destino === 'nueva' ? campoNueva('mejor_de', $event) : campoConfig('mejor_de', $event)">
+        @for (n of ['1', '3', '5', '7']; track n) {
+          <option [value]="n" [selected]="n === f.mejor_de">Bo{{ n }}</option>
+        }
+      </select>
+      <!-- Solo impares, y no es un capricho: en un Bo2 el 1-1 es empate y no habría quién pase. -->
+      <small>Cuántas partidas hay que ganar. Siempre impar.</small>
+    </label>
+
+    @if (f.formato === 'suizo') {
+      <label class="campo campo--corto">
+        <span>Rondas</span>
+        <input type="number" min="1" max="30" name="rondas" placeholder="auto"
+               [ngModel]="f.rondas"
+               (ngModelChange)="destino === 'nueva' ? campoNueva('rondas', $event) : campoConfig('rondas', $event)" />
+        <small>En blanco: las que hagan falta para que el primero sea creíble.</small>
+      </label>
+    } @else {
+      <label class="campo campo--interruptor">
+        <input type="checkbox" name="tercero" [ngModel]="f.tercer_puesto"
+               (ngModelChange)="destino === 'nueva' ? campoNueva('tercer_puesto', $event) : campoConfig('tercer_puesto', $event)" />
+        <span>Partido por el tercer puesto</span>
+        <small>Cuelga de las semifinales, así que se decide antes de sortear.</small>
+      </label>
+    }
+
+    <label class="campo campo--corto">
+      <span>Clasifican</span>
+      <input type="number" min="1" max="1024" name="clasifican" placeholder="todos"
+             [ngModel]="f.clasifican"
+             (ngModelChange)="destino === 'nueva' ? campoNueva('clasifican', $event) : campoConfig('clasifican', $event)" />
+      <small>Cuántos pasan a la fase siguiente. En blanco si esta es la última.</small>
+    </label>
+
+    <label class="campo">
+      <span>Cómo se siembra</span>
+      <select [ngModel]="f.siembra" name="siembra"
+              (ngModelChange)="destino === 'nueva' ? campoNueva('siembra', $event) : campoConfig('siembra', $event)">
+        @for (s of ['aleatoria', 'clasificacion', 'manual']; track s) {
+          <option [value]="s" [selected]="s === f.siembra">{{ etiquetaSiembra(s) }}</option>
+        }
+      </select>
+      <small>
+        @if (f.siembra === 'aleatoria') {
+          El sorteo se guarda con su semilla: si alguien reclama, se puede repetir y enseñar.
+        } @else if (f.siembra === 'clasificacion') {
+          El orden lo trae la fase anterior, que tiene que estar terminada.
+        } @else {
+          Manda la siembra que tecleaste en cada inscripción. Quien no la tenga va al final.
+        }
+      </small>
+    </label>
+
+    @if (f.formato === 'suizo') {
+      <div class="campo campo--ancho">
+        <span>Desempates, en orden</span>
+        <div class="desempates">
+          @for (d of desempatesPosibles; track d) {
+            <button class="desempate" type="button"
+                    [class.desempate--activo]="f.desempates.includes(d)"
+                    (click)="alternarDesempate(d, destino)">
+              @if (f.desempates.includes(d)) {
+                <span class="desempate__orden">{{ f.desempates.indexOf(d) + 1 }}</span>
+              }
+              {{ etiquetaDesempate(d) }}
+            </button>
+          }
+        </div>
+        <small>
+          El orden ES la regla. En blanco se usa Buchholz, OMW% y GW%, que es la cadena estándar.
+          Cuando ni la cadena entera separa, decide la siembra.
+        </small>
+      </div>
+    }
+  </div>
+</ng-template>
+
+<!-- ══ La clasificación ══ -->
+<ng-template #tabla>
+  @if (clasificacion().length) {
+    <section class="tarjeta">
+      <h3 class="tarjeta__titulo">Clasificación</h3>
+      <div class="tabla__marco">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th class="tabla__pos">#</th>
+              <th>Participante</th>
+              @if (esLlave()) {
+                <th class="tabla__num" title="Victorias">V</th>
+                <th class="tabla__num" title="Derrotas">D</th>
+              } @else {
+                <th class="tabla__num" title="Puntos: 1 por victoria, 0,5 por empate">Pts</th>
+                <th class="tabla__num" title="Victorias">V</th>
+                <th class="tabla__num" title="Empates">E</th>
+                <th class="tabla__num" title="Derrotas">D</th>
+                @for (d of cadenaDesempates(); track d) {
+                  <th class="tabla__num tabla__num--suave">{{ etiquetaDesempate(d) }}</th>
+                }
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (fila of clasificacion(); track fila.id_participante) {
+              <tr [class.tabla__clasificado]="fila.clasificado">
+                <td class="tabla__pos">
+                  <!-- `null` no es un 0: el puesto todavía no está decidido y se dice así. -->
+                  {{ fila.posicion_final ?? '·' }}
+                </td>
+                <td>
+                  {{ fila.nombre }}
+                  @if (fila.clasificado) { <span class="marca">clasifica</span> }
+                  @if (fila.eliminado_en_ronda) {
+                    <span class="marca marca--fuera">fuera en la ronda {{ fila.eliminado_en_ronda }}</span>
+                  }
+                </td>
+                @if (esLlave()) {
+                  <td class="tabla__num">{{ fila.victorias }}</td>
+                  <td class="tabla__num">{{ fila.derrotas }}</td>
+                } @else {
+                  <td class="tabla__num tabla__num--fuerte">{{ fila.puntos }}</td>
+                  <td class="tabla__num">{{ fila.victorias }}</td>
+                  <td class="tabla__num">{{ fila.empates }}</td>
+                  <td class="tabla__num">{{ fila.derrotas }}</td>
+                  @for (d of cadenaDesempates(); track d) {
+                    <td class="tabla__num tabla__num--suave">{{ valorDesempate(fila, d) }}</td>
+                  }
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</ng-template>

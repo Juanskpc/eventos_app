@@ -1,0 +1,196 @@
+/**
+ * «Participantes»: quién se inscribió, a quién se admite y quién pasó lista.
+ *
+ * Los widgets comunes (botón, chip, aviso, vacío, selector, el enlace del capitán) vienen del
+ * juego compartido del panel. Aquí va lo propio: las cifras, los filtros, la fila de cada
+ * inscripción y el roster.
+ */
+@use '../../../styles/panel-ui' as pu;
+
+:host { display: block; }
+
+/* ── Las cifras ──────────────────────────────────────────────────────── */
+
+/* Confirmados, por revisar, en espera y presentes son CUATRO números distintos y ninguno se
+   deduce de otro: van uno al lado del otro, sin jerarquía inventada entre ellos. */
+.cifras {
+  display: flex; align-items: center; gap: var(--spacing-xl); flex-wrap: wrap;
+  list-style: none; margin: 0 0 var(--spacing-lg); padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--p-panel); border: 1px solid var(--p-borde); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.cifras__dato {
+  display: grid; gap: 2px;
+
+  strong {
+    font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums; line-height: 1.15;
+  }
+  strong span { color: var(--p-tinta-2); font-size: 15px; font-weight: 600; }
+  span { color: var(--p-tinta-2); font-size: 13px; }
+}
+.cifras__nota {
+  margin-left: auto; padding: 5px 12px; border-radius: var(--radius-full);
+  background: var(--p-tenue-2); color: var(--p-tinta-2); font-size: 13px; font-weight: 600;
+}
+.cifras__nota--lleno { background: var(--color-warning-bg); color: var(--color-warning); }
+
+/* ── Filtros ─────────────────────────────────────────────────────────── */
+
+.filtros {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+  margin: 0 0 var(--spacing-md);
+}
+.filtros__chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.pestana {
+  min-height: 34px; padding: 0 12px;
+  border: 1px solid var(--p-borde); border-radius: var(--radius-full);
+  background: var(--color-surface); color: var(--p-tinta-2);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast),
+    background-color var(--transition-fast);
+
+  &:hover { border-color: var(--p-primario); color: var(--p-primario); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+}
+.pestana--activa {
+  background: var(--p-primario); border-color: var(--p-primario); color: var(--color-on-primary);
+
+  &:hover { color: var(--color-on-primary); }
+}
+
+.buscador {
+  height: 38px; min-width: 260px; padding: 0 12px;
+  border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--p-tinta); font: inherit; font-size: 14px;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+
+  &:hover { border-color: var(--color-border-strong); }
+  &:focus-visible { outline: none; border-color: var(--p-primario); box-shadow: var(--focus-ring); }
+}
+
+/* ── La lista ────────────────────────────────────────────────────────── */
+
+/*
+ * En rejilla y no en una columna: una inscripción cabe de sobra en 700 px y en un monitor de
+ * 27" una sola columna deja la mitad derecha en blanco y obliga a desplazar por gente que
+ * cabía en la pantalla. El mínimo de 720 px es el ancho por debajo del cual el nombre y los
+ * botones dejan de convivir en la misma fila.
+ */
+.lista {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(720px, 1fr));
+}
+
+.fila {
+  display: grid; grid-template-columns: 1fr auto; gap: 12px 16px; align-items: start;
+  align-content: start;
+  padding: 14px var(--spacing-lg);
+  background: var(--p-panel); border: 1px solid var(--p-borde); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+/* Una baja sigue en la lista —rechazada y cancelada son datos, no basura— pero no compite por la
+   atención con quien sí va a jugar. */
+.fila--baja { opacity: 0.66; }
+
+.fila__quien { display: grid; gap: 4px; min-width: 0; }
+.fila__nombre {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  strong { font-size: 15px; font-weight: 700; }
+}
+.fila__meta, .fila__roster { margin: 0; color: var(--p-tinta-2); font-size: 13px; }
+.fila__roster { color: var(--p-tinta); }
+
+.siembra {
+  color: var(--p-tinta-2); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+
+.fila__acciones {
+  display: flex; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* ── El motivo ───────────────────────────────────────────────────────── */
+
+/* Va pegado a su fila y no en un modal: el motivo es de ESTA inscripción, y una ventana flotante
+   tapa justo el nombre de quien se está rechazando. */
+.motivo {
+  grid-column: 1 / -1;
+  display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;
+  padding-top: 12px; border-top: 1px solid var(--p-borde);
+
+  label { display: grid; gap: 6px; flex: 1 1 320px; font-size: 13px; color: var(--p-tinta-2); }
+  @include pu.controles;
+}
+
+/* ── Formularios ─────────────────────────────────────────────────────── */
+
+.form {
+  display: grid; gap: var(--spacing-md);
+  padding: var(--spacing-lg); margin-bottom: var(--spacing-lg);
+  background: var(--p-panel); border: 1px solid var(--p-borde); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.form--dentro {
+  grid-column: 1 / -1;
+  margin: 2px 0 0; padding: var(--spacing-md) 0 0;
+  border: 0; border-top: 1px solid var(--p-borde); border-radius: 0; box-shadow: none;
+}
+.form__titulo { margin: 0; font-size: var(--font-size-base); font-weight: 700; }
+.form__fila {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px;
+
+  label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--p-tinta-2); }
+  @include pu.controles;
+}
+.form__nota { margin: 0; color: var(--p-tinta-2); font-size: 13px; max-width: 70ch; }
+.form__nota--pie { align-self: center; }
+.form__pie { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* ── El roster ───────────────────────────────────────────────────────── */
+
+.roster {
+  display: grid; gap: 10px;
+  padding: 14px; border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+  background: var(--p-tenue);
+}
+.roster__cabeza {
+  h3 { margin: 0; font-size: var(--font-size-sm); font-weight: 700; }
+  p { margin: 2px 0 0; color: var(--p-tinta-2); font-size: 13px; }
+}
+.roster__fila {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+
+  input[type="text"] {
+    flex: 1 1 220px; height: 36px; padding: 0 10px;
+    border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+    background: var(--color-surface); color: var(--p-tinta); font: inherit; font-size: 14px;
+
+    &:focus-visible { outline: none; border-color: var(--p-primario); box-shadow: var(--focus-ring); }
+  }
+}
+.roster__marca {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--p-tinta-2); font-size: 13px; white-space: nowrap;
+
+  input { accent-color: var(--p-primario); }
+}
+.roster__pie { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* El enlace del capitán va dentro de la fila, como el motivo de un rechazo. */
+.acceso { grid-column: 1 / -1; margin-top: 10px; }
+
+/* ── Estrecho ────────────────────────────────────────────────────────── */
+
+/* A 700 px las acciones dejan de caber al lado del nombre: pasan debajo, alineadas a la
+   izquierda, porque en un móvil el pulgar llega antes al borde izquierdo que al derecho. */
+@media (max-width: 700px) {
+  .fila { grid-template-columns: 1fr; }
+  .fila__acciones { justify-content: flex-start; }
+  .cifras { gap: var(--spacing-lg); padding: var(--spacing-md); }
+  .cifras__nota { margin-left: 0; }
+  .buscador { min-width: 0; width: 100%; }
+}

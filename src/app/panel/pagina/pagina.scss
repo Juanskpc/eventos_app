@@ -1,0 +1,121 @@
+/**
+ * «Página pública» del panel: el cartel, los avisos y los patrocinadores.
+ *
+ * Reusa el juego común del panel (`.bloque`, `.rejilla`, `.boton`, `.aviso`, `.nota`, `.mini`) y
+ * solo añade lo suyo. Los tokens `--ev-*` del portal NO entran aquí: el cartel los resuelve
+ * dentro del canvas, que es donde tienen sentido.
+ */
+@use '../../../styles/panel-ui';
+
+:host { display: block; }
+
+.cabecera { align-items: center; margin-bottom: var(--spacing-md); }
+.cabecera__titulo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.bloque { margin-bottom: 14px; }
+
+/* ── El cartel ─────────────────────────────────────────────────────────── */
+
+/*
+ * Dos columnas: las opciones a la izquierda y la vista previa a la derecha, pegajosa. La imagen
+ * manda —es lo que se va a compartir— y las opciones se tocan mirándola.
+ */
+.cartel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  gap: var(--spacing-xl);
+  align-items: start;
+  margin-top: 14px;
+}
+/* `justify-items: start` para el botón: en una rejilla, un `.boton` se estira a todo el ancho de
+   su columna y «Descargar PNG» acababa midiendo 900 px. */
+.cartel__opciones { display: grid; gap: 14px; align-content: start; justify-items: start; }
+.cartel__opciones > * { max-width: 100%; }
+.cartel__formatos { width: 100%; }
+
+.cartel__formatos { display: grid; gap: var(--spacing-sm); }
+.formato {
+  display: grid; gap: 2px; text-align: left;
+  padding: 12px 14px;
+  background: var(--color-surface); border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+  font: inherit; cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+
+  &:hover { border-color: var(--p-primario); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+}
+.formato--puesto { border-color: var(--p-primario); background: var(--p-primario-tenue); }
+.formato__nombre { font-weight: 600; font-size: 15px; color: var(--p-tinta); }
+.formato__para { font-size: 13px; color: var(--p-tinta-2); }
+.formato__medida { font-size: var(--font-size-xs); color: var(--p-tinta-2); font-family: var(--font-mono); }
+
+.cartel__vista { margin: 0; display: grid; gap: var(--spacing-sm); justify-items: center; }
+/*
+ * El canvas se dibuja a tamaño real (1080 px de ancho) y se escala aquí. `height: auto` mantiene
+ * la proporción sola: así el mismo elemento vale para los tres formatos sin una regla por cada uno.
+ */
+.cartel__lienzo {
+  width: 100%; height: auto; max-height: 62vh;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+.cartel__pie { font-size: var(--font-size-xs); color: var(--p-tinta-2); }
+
+@media (max-width: 1080px) {
+  .cartel { grid-template-columns: 1fr; }
+  .cartel__vista { order: -1; }
+}
+
+/* ── Avisos del evento ─────────────────────────────────────────────────── */
+
+.lista { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.anuncio {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+  padding: 14px;
+  background: var(--p-tenue); border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+}
+.anuncio--fijado { background: var(--p-primario-tenue); border-color: var(--p-primario-borde); }
+.anuncio__texto { min-width: 0; flex: 1 1 320px; }
+.anuncio__texto h3 {
+  margin: 0; font-size: 15px; font-weight: 700;
+  display: flex; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap;
+}
+.anuncio__texto p {
+  margin: 6px 0 0; font-size: var(--font-size-sm); line-height: 1.55;
+  color: var(--p-tinta); white-space: pre-line;
+}
+.anuncio__meta { margin-top: var(--spacing-sm) !important; font-size: var(--font-size-xs) !important; color: var(--p-tinta-2); }
+.anuncio__acciones { display: flex; gap: 12px; }
+
+/* «Fijado» no es un estado del evento: es una marca de esta lista, y por eso va en sólido. */
+.chip {
+  padding: 2px 8px;
+  background: var(--p-primario); color: var(--color-on-primary);
+  font-size: 11px; font-weight: 700;
+}
+
+/* Borde además del relleno: el tono de --p-tenue y el fondo de la página casi coinciden, así que
+   un formulario que cae fuera de un bloque blanco se quedaba sin contorno. */
+.form {
+  margin-top: 14px; padding: 14px;
+  background: var(--p-tenue); border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+}
+
+/* ── Patrocinadores ────────────────────────────────────────────────────── */
+
+.patros { display: grid; gap: 10px; margin-top: 14px; }
+.patro {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start;
+  padding: 12px;
+  background: var(--p-tenue); border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+}
+.patro__orden { display: grid; gap: 4px; }
+/* Dos columnas y no las de la página: la tarjeta mide la mitad, y con más el campo del logo
+   acababa solo en una fila entera y cada patrocinador medía el doble de alto. */
+.patro__campos { margin-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 860px) {
+  .patro { grid-template-columns: 1fr auto; }
+  .patro__orden { grid-column: 1 / -1; display: flex; gap: 6px; }
+}

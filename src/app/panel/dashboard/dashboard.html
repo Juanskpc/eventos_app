@@ -1,0 +1,129 @@
+<header class="cabecera">
+  <div class="cabecera__titulo">
+    <h1>Eventos</h1>
+    <p class="cabecera__evento">
+      @if (eventos().length) {
+        {{ eventos().length }} {{ eventos().length === 1 ? 'evento' : 'eventos' }} de
+        {{ negocio()?.nombre }}
+      } @else {
+        Los torneos y eventos de {{ negocio()?.nombre }}
+      }
+    </p>
+  </div>
+
+  @if (puedeCrear()) {
+    <div class="cabecera__acciones">
+      <button class="boton" [class.boton--fantasma]="creando()" type="button"
+              (click)="creando.set(!creando())">
+        @if (!creando()) { <lucide-icon name="plus" [size]="17" aria-hidden="true" /> }
+        {{ creando() ? 'Cancelar' : 'Crear evento' }}
+      </button>
+    </div>
+  }
+</header>
+
+@if (creando()) {
+  <form class="bloque nuevo" (submit)="$event.preventDefault(); crear()">
+    <div class="rejilla">
+      <label class="ancho-2">
+        <span>Nombre del evento</span>
+        <input type="text" [ngModel]="nombreNuevo()" (ngModelChange)="nombreNuevo.set($event)"
+               name="nombre" placeholder="Copa Nocturna" minlength="3" maxlength="140" required>
+      </label>
+      <label>
+        <span>Modalidad</span>
+        <select [ngModel]="modalidadNueva()" (ngModelChange)="modalidadNueva.set($event)"
+                name="modalidad">
+          @for (m of modalidades(); track m.clave) {
+            <option [value]="m.clave" [selected]="m.clave === modalidadNueva()">{{ m.nombre }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    <div class="nuevo__pie">
+      <button class="boton" type="submit" [disabled]="nombreNuevo().trim().length < 3">Crear</button>
+      <p class="nota">Nace en borrador. Nadie lo ve hasta que lo publiques.</p>
+    </div>
+  </form>
+}
+
+@if (error(); as e) { <p class="aviso aviso--mal">{{ e }}</p> }
+
+@if (cargando()) {
+  <ul class="lista" aria-hidden="true">
+    @for (hueco of [1, 2, 3]; track hueco) { <li class="tarjeta tarjeta--fantasma"></li> }
+  </ul>
+} @else if (!eventos().length) {
+  <div class="vacio">
+    <h2>Todavía no has creado ningún evento</h2>
+    <p>Un evento nace en borrador: lo configuras con calma y lo publicas cuando esté listo.</p>
+    @if (puedeCrear() && !creando()) {
+      <button class="boton" type="button" (click)="creando.set(true)">
+        <lucide-icon name="plus" [size]="17" aria-hidden="true" />
+        Crear el primero
+      </button>
+    }
+  </div>
+} @else {
+  <ul class="lista">
+    @for (ev of eventos(); track ev.id_evento) {
+      <li class="tarjeta">
+        <!-- El estado va ARRIBA y no al lado del nombre: con el nombre al lado, un título largo
+             lo empujaba a la línea siguiente y en una rejilla de cinco tarjetas quedaba cada uno
+             a una altura distinta. Aquí se lee de un vistazo y siempre en el mismo sitio. -->
+        <div class="tarjeta__cabeza">
+          <span class="chip chip--{{ ev.estado }}">{{ etiqueta(ev.estado) }}</span>
+          <h2><a [routerLink]="['/dashboard', ev.id_evento]">{{ ev.nombre }}</a></h2>
+        </div>
+
+        <p class="tarjeta__meta">
+          {{ ev.modalidad_nombre }}@if (ev.juego || ev.juego_otro) { · {{ ev.juego || ev.juego_otro }} }
+          @if (ev.fecha_inicio) { · {{ ev.fecha_inicio | date: "d 'de' MMMM, h:mm a" }} }
+        </p>
+
+        <!-- El cupo es LO que se mira al entrar. Con tope, la barra lo dice antes que el número. -->
+        <div class="cupo">
+          <p class="cupo__cifra">
+            <strong>{{ ev.confirmados }}</strong>
+            @if (ev.cupo_maximo) { <span>de {{ ev.cupo_maximo }}</span> }
+            <span>confirmados</span>
+          </p>
+          @if (ev.cupo_maximo) {
+            <div class="cupo__barra" role="img"
+                 [attr.aria-label]="ev.confirmados + ' de ' + ev.cupo_maximo + ' cupos ocupados'">
+              <span [class.cupo__lleno--completo]="lleno(ev)" class="cupo__lleno"
+                    [style.width.%]="llenado(ev)"></span>
+            </div>
+          }
+          @if (ev.pendientes || ev.en_espera) {
+            <p class="cupo__extra">
+              @if (ev.pendientes) { <span class="chip chip--solicitada">{{ ev.pendientes }} por revisar</span> }
+              @if (ev.en_espera) { <span class="chip chip--lista_espera">{{ ev.en_espera }} en espera</span> }
+            </p>
+          }
+        </div>
+
+        <div class="tarjeta__acciones">
+          <a class="enlace" [routerLink]="['/dashboard', ev.id_evento]">Ficha</a>
+          @if (puedeVerParticipantes()) {
+            <a class="enlace" routerLink="/participantes" [queryParams]="{ evento: ev.id_evento }">
+              Participantes
+            </a>
+          }
+          @if (ev.es_publico) {
+            <a class="enlace enlace--fuera" [href]="urlPublica(ev.slug)" target="_blank" rel="noopener">
+              Ver la página
+              <lucide-icon name="external-link" [size]="13" aria-hidden="true" />
+            </a>
+          }
+          @if (puedeCrear() && siguiente(ev.estado); as paso) {
+            <button class="boton boton--chico tarjeta__paso" type="button"
+                    (click)="mover(ev, paso.estado)">
+              {{ paso.texto }}
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}

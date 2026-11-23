@@ -1,0 +1,253 @@
+/**
+ * El shell del panel: barra lateral azul noche + cabecera blanca + contenido.
+ *
+ * Es el mismo marco del admin (`admin_app_v21/src/app/admin/layout/`) con los mismos tokens, y
+ * tiene que seguir siéndolo: el organizador entra aquí desde «Administrar» en la consola y no
+ * debe notar el salto. Antes de 2026-11-04 esta barra era un rectángulo del color primario
+ * VIEJO (#312E81), con General Sans y sin cabecera — tres señales a la vez de «otra aplicación».
+ *
+ * El contenido NO lleva `max-width`: en un monitor de 27" la mitad derecha quedaba vacía. El
+ * ancho lo decide cada vista con su propia rejilla, que es quien sabe si lo suyo son tarjetas
+ * (reparten) o un formulario (se agrupa en dos columnas).
+ */
+
+:host {
+  --barra: 256px;
+  --barra-plegada: 76px;
+  --alto-cabecera: 64px;
+
+  display: block;
+  min-height: 100svh;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  -webkit-font-smoothing: antialiased;
+}
+
+.adm { display: flex; min-height: 100svh; }
+
+/* ── Barra lateral ───────────────────────────────────────────────────── */
+
+.adm__barra {
+  position: sticky; top: 0; align-self: flex-start;
+  z-index: 50;
+  display: flex; flex-direction: column;
+  width: var(--barra); height: 100svh; flex-shrink: 0;
+  background: var(--color-sidebar-bg);
+  color: var(--color-sidebar-text);
+  transition: width var(--transition-normal);
+}
+.adm--plegada .adm__barra { width: var(--barra-plegada); }
+
+.adm__barra-alto {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-sm);
+  height: var(--alto-cabecera); flex-shrink: 0;
+  padding: 0 var(--spacing-md) 0 var(--spacing-lg);
+  border-bottom: 1px solid var(--color-sidebar-border);
+}
+
+.adm__marca {
+  display: grid; gap: 1px; min-width: 0;
+  text-decoration: none; color: inherit;
+}
+.adm__logo { display: block; height: 24px; width: auto; }
+.adm__modulo {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--color-sidebar-text); opacity: 0.72;
+}
+
+.adm__plegar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; flex-shrink: 0;
+  border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--color-sidebar-text); cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+
+  &:hover { background: var(--color-sidebar-hover); color: var(--color-sidebar-text-strong); }
+  &:focus-visible { outline: 2px solid var(--color-sidebar-focus); outline-offset: 2px; }
+}
+
+/* El organizador sobre el que se trabaja: contexto, no navegación. Por eso va bajo la marca y
+   no en el menú, y por eso desaparece al plegar —un select de 76 px no dice ningún nombre—. */
+.adm__negocio {
+  display: grid; gap: 5px;
+  padding: var(--spacing-md) var(--spacing-md) 0;
+
+  > span {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--color-sidebar-text); opacity: 0.6;
+  }
+  select {
+    width: 100%; height: 36px; padding: 0 8px;
+    border: 1px solid var(--color-sidebar-border); border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.07); color: var(--color-sidebar-text-strong);
+    font: inherit; font-size: 13px; cursor: pointer;
+
+    &:hover { background: var(--color-sidebar-hover); }
+    &:focus-visible { outline: 2px solid var(--color-sidebar-focus); outline-offset: 1px; }
+    option { color: var(--color-text-primary); }
+  }
+}
+.adm__negocio-fijo {
+  margin: 0; padding: var(--spacing-md) var(--spacing-md) 0;
+  font-size: 13px; font-weight: 500; color: var(--color-sidebar-text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ── Navegación ──────────────────────────────────────────────────────── */
+
+.adm__nav {
+  display: flex; flex-direction: column; gap: 2px;
+  flex: 1; overflow-y: auto;
+  padding: var(--spacing-md) var(--spacing-sm);
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.adm__barra-pie {
+  padding: var(--spacing-sm);
+  border-top: 1px solid var(--color-sidebar-border);
+}
+
+.adm__nav-item {
+  display: flex; align-items: center; gap: var(--spacing-md);
+  width: 100%; padding: var(--spacing-sm) var(--spacing-md);
+  border: 0; border-radius: var(--radius-md);
+  background: transparent; color: var(--color-sidebar-text);
+  font: inherit; font-size: var(--font-size-sm); font-weight: 500;
+  text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+
+  lucide-icon { flex-shrink: 0; }
+
+  &:hover { background: var(--color-sidebar-hover); color: var(--color-sidebar-text-strong); }
+
+  /* Sobre el azul noche el anillo violeta no se ve: el foco va en lavanda clara. */
+  &:focus-visible { outline: 2px solid var(--color-sidebar-focus); outline-offset: -2px; }
+
+  /* Activo: pastilla lavanda y rótulo en blanco. Sin raya lateral: sobre la barra oscura el
+     cambio de brillo ya dice dónde se está. */
+  &.is-active {
+    background: var(--color-sidebar-active);
+    color: var(--color-sidebar-text-strong);
+    font-weight: 600;
+  }
+}
+.adm__nav-item--salir:hover { background: rgba(244, 154, 146, 0.14); color: #f6b0a9; }
+
+/* Respaldo cuando la base siembra un icono que no está en el pack: un punto, no un hueco. */
+.adm__nav-punto {
+  width: 20px; height: 20px; flex-shrink: 0;
+  display: grid; place-items: center;
+
+  &::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: currentColor; opacity: 0.55;
+  }
+}
+
+/* ── Plegada (escritorio): solo iconos ───────────────────────────────── */
+
+.adm--plegada {
+  .adm__marca, .adm__negocio, .adm__negocio-fijo { display: none; }
+  .adm__barra-alto { justify-content: center; padding: 0 var(--spacing-sm); }
+  .adm__nav-item { justify-content: center; padding-left: 0; padding-right: 0; }
+  .adm__nav-texto { display: none; }
+}
+
+/* ── Columna principal ───────────────────────────────────────────────── */
+
+.adm__columna { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.adm__cabecera {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md);
+  height: var(--alto-cabecera);
+  padding: 0 var(--spacing-xl);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+.adm__cabecera-izq, .adm__cabecera-der {
+  display: flex; align-items: center; gap: var(--spacing-sm); min-width: 0;
+}
+
+.adm__hamburguesa {
+  display: none;
+  align-items: center; justify-content: center;
+  width: 40px; height: 40px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--color-text-secondary); cursor: pointer;
+
+  &:hover { background: var(--color-surface-hover); color: var(--color-primary); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+}
+
+.adm__miga { display: flex; align-items: center; gap: var(--spacing-xs); min-width: 0; }
+.adm__miga-raiz, .adm__miga-sep { color: var(--color-text-muted); flex-shrink: 0; }
+.adm__miga-raiz { font-size: var(--font-size-sm); font-weight: 500; }
+.adm__miga-actual {
+  font-size: var(--font-size-base); font-weight: 700; letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.adm__persona {
+  display: inline-flex; align-items: center; gap: var(--spacing-sm);
+  height: 40px; max-width: 240px; padding: 0 var(--spacing-sm) 0 6px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+.adm__avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-primary); color: var(--color-on-primary);
+  font-size: var(--font-size-xs); font-weight: 700; letter-spacing: 0.02em;
+}
+.adm__persona-nombre {
+  max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-primary);
+}
+
+.adm__contenido { flex: 1; padding: var(--spacing-xl); min-width: 0; }
+
+/* ── Estrecho ────────────────────────────────────────────────────────── */
+
+.adm__velo { display: none; }
+
+@media (max-width: 900px) {
+  .adm__barra {
+    position: fixed; inset: 0 auto 0 0;
+    width: var(--barra);
+    transform: translateX(-100%);
+    transition: transform 220ms var(--ease-out);
+  }
+  .adm--abierta .adm__barra { transform: none; }
+  /* Plegar es cosa de escritorio: en el teléfono la barra o está o no está. */
+  .adm--plegada .adm__barra { width: var(--barra); }
+  .adm--plegada {
+    .adm__marca, .adm__negocio, .adm__negocio-fijo { display: revert; }
+    .adm__barra-alto { justify-content: space-between; padding: 0 var(--spacing-md) 0 var(--spacing-lg); }
+    .adm__nav-item { justify-content: flex-start; padding-left: var(--spacing-md); padding-right: var(--spacing-md); }
+    .adm__nav-texto { display: revert; }
+  }
+  .adm__plegar { display: none; }
+  .adm__hamburguesa { display: inline-flex; }
+
+  .adm__velo {
+    position: fixed; inset: 0; z-index: 45;
+    background: rgba(33, 33, 66, 0.45);
+    opacity: 0; pointer-events: none;
+    transition: opacity 220ms var(--ease-out);
+  }
+  .adm--abierta .adm__velo { display: block; opacity: 1; pointer-events: auto; }
+
+  .adm__cabecera { padding: 0 var(--spacing-md); }
+  .adm__contenido { padding: var(--spacing-md); }
+}
+
+@media (max-width: 600px) {
+  .adm__persona-nombre { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm__barra, .adm__velo { transition: none; }
+}

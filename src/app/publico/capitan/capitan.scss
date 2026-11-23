@@ -1,0 +1,319 @@
+/**
+ * El espacio del capitán.
+ *
+ * Mismos tokens `--ev-*` que el portal y **otro reparto**. El portal es un cartel: display de
+ * 200 px, campos de color a sangre, cada sección una composición distinta. Esto se usa de pie, en
+ * un móvil, en medio de un torneo, así que manda lo repetible: una columna, tarjetas iguales, los
+ * botones grandes y siempre en el mismo sitio.
+ *
+ * Es la misma distinción que hace la skill de diseño entre una página y una pantalla de
+ * aplicación. Comparten la marca, no la retórica.
+ */
+
+:host {
+  --ev-fondo: #0B0B0B;
+  --ev-fondo-2: #141414;
+  --ev-tinta: #FFFFFF;
+  --ev-tinta-2: rgba(255, 255, 255, 0.74);
+  --ev-acento: #E9FF1F;
+  --ev-sobre-acento: #000000;
+  --ev-papel: #E7E7E7;
+  --ev-sobre-papel: #000000;
+
+  /* La misma materia del portal (2026-11-04): filos de 1 px, radio corto y resplandor del
+     acento. Derivada con color-mix para que siga a la plantilla del evento. */
+  --ev-radio: 4px;
+  --ev-linea: color-mix(in srgb, var(--ev-tinta) 11%, transparent);
+  --ev-linea-fuerte: color-mix(in srgb, var(--ev-tinta) 28%, transparent);
+  --ev-superficie: color-mix(in srgb, var(--ev-tinta) 4%, var(--ev-fondo));
+  --ev-velo: color-mix(in srgb, var(--ev-acento) 10%, transparent);
+  --ev-brillo: color-mix(in srgb, var(--ev-acento) 40%, transparent);
+  --ev-sombra: 0 18px 44px -30px rgb(0 0 0 / 0.9);
+  --paso: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /*
+   * 24 → 32, no 44. Esto es una pantalla de trabajo y no un cartel: el nombre del equipo lo
+   * tiene que leer alguien que ya sabe quién es, y lo que merece el tamaño es la tarjeta del
+   * partido que pide algo. Lo midió el inspector en modo app.
+   */
+  --t-grande: clamp(24px, 5vw, 32px);
+  --t-vacio: clamp(28px, 7vw, 38px);
+  --t-medio: 22px;
+  --t-cuerpo: 17px;
+  --t-chico: 15px;
+
+  --margen: clamp(18px, 5vw, 40px);
+  /* Una sola columna, y estrecha: esto se lee en vertical con una mano. */
+  --ancho: 620px;
+
+  display: block;
+  min-height: 100svh;
+  background: var(--ev-fondo);
+  color: var(--ev-tinta);
+  font-size: var(--t-cuerpo);
+  line-height: 1.5;
+}
+
+h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+p, dl, ul { margin: 0; }
+a { color: inherit; }
+:focus-visible {
+  outline: 2px solid var(--ev-acento); outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--ev-velo);
+}
+
+.vacio {
+  min-height: 100svh;
+  display: grid; place-content: center; justify-items: center; text-align: center; gap: 14px;
+  padding: var(--margen);
+  h1 { font-size: var(--t-vacio); }
+  p { color: var(--ev-tinta-2); max-width: 42ch; }
+}
+.vacio__pie { font-size: var(--t-chico); opacity: 0.7; }
+
+/* ── Botones: una sola forma, y grande ─────────────────────────────────── */
+
+/*
+ * 56 px de alto y ancho completo en el móvil. El dedo gordo de alguien de pie en un torneo no es
+ * el ratón de alguien sentado, y el botón que importa («Sí, así fue») se pulsa una vez y decide
+ * un partido.
+ */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 56px; padding: 0 24px;
+  background: var(--ev-acento); color: var(--ev-sobre-acento);
+  font: inherit; font-weight: 700; text-decoration: none;
+  border: 2px solid var(--ev-acento); border-radius: var(--ev-radio);
+  cursor: pointer;
+  transition: transform 160ms var(--paso), background-color 160ms linear,
+    border-color 160ms linear, box-shadow 220ms var(--paso);
+}
+.boton:hover:not(:disabled) {
+  background: var(--ev-tinta); border-color: var(--ev-tinta);
+  transform: translateY(-1px);
+  box-shadow: 0 0 36px -14px var(--ev-brillo);
+}
+.boton:active:not(:disabled) { transform: translateY(2px); }
+.boton:disabled { opacity: 0.5; cursor: progress; }
+.boton--hueco { background: transparent; color: var(--ev-acento); }
+.boton--hueco:hover:not(:disabled) { background: var(--ev-acento); color: var(--ev-sobre-acento); }
+
+.enlace {
+  color: var(--ev-acento); font-size: var(--t-chico);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* ── Cabecera ──────────────────────────────────────────────────────────── */
+
+.cabeza {
+  max-width: var(--ancho); margin: 0 auto;
+  padding: 7vh var(--margen) 24px;
+}
+.cabeza__torneo { font-size: var(--t-chico); color: var(--ev-tinta-2); }
+.cabeza__yo { margin-top: 6px; font-size: var(--t-grande); }
+.cabeza__linea {
+  margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  font-size: var(--t-chico);
+}
+.cabeza__dato { color: var(--ev-tinta-2); }
+.cabeza__motivo {
+  margin-top: 12px; padding: 10px 12px; border-radius: var(--ev-radio);
+  background: var(--ev-superficie); border: 1px solid var(--ev-linea);
+  color: var(--ev-tinta-2); font-size: var(--t-chico);
+}
+
+.chip {
+  padding: 4px 10px; border-radius: var(--ev-radio);
+  background: var(--ev-superficie); border: 1px solid var(--ev-linea);
+  color: var(--ev-tinta-2);
+  font-size: 13px; font-weight: 700;
+}
+.chip--confirmada {
+  background: var(--ev-acento); border-color: var(--ev-acento); color: var(--ev-sobre-acento);
+  box-shadow: 0 0 26px -12px var(--ev-brillo);
+}
+
+.aviso {
+  max-width: var(--ancho); margin: 0 auto 16px;
+  padding: 12px var(--margen); border-radius: var(--ev-radio);
+  background: var(--ev-acento); color: var(--ev-sobre-acento); font-weight: 700;
+  box-shadow: 0 0 44px -20px var(--ev-brillo);
+}
+.aviso--mal { background: var(--ev-papel); color: var(--ev-sobre-papel); }
+
+/* ── Secciones ─────────────────────────────────────────────────────────── */
+
+.partidos, .ficha, .torneo {
+  max-width: var(--ancho); margin: 0 auto;
+  padding: 0 var(--margen) 32px;
+  display: grid; gap: 12px;
+}
+.titulo {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px;
+  margin-top: 20px; font-size: var(--t-medio);
+}
+.titulo__cuenta {
+  padding: 3px 9px; border-radius: var(--ev-radio);
+  background: var(--ev-acento); color: var(--ev-sobre-acento);
+  font-size: 13px; font-weight: 700;
+}
+.nota { color: var(--ev-tinta-2); font-size: var(--t-chico); }
+
+/* ── La tarjeta de un partido ──────────────────────────────────────────── */
+
+/*
+ * Todas iguales, y la que pide algo se marca con una **barra de acento a la izquierda**, no con
+ * otro fondo: en una lista de seis, lo que hay que encontrar de un vistazo es cuál tiene el
+ * botón, y un borde lateral se ve sin leer.
+ */
+.partido {
+  display: grid; gap: 10px;
+  padding: 16px;
+  background: var(--ev-superficie);
+  border: 1px solid var(--ev-linea);
+  border-left: 4px solid transparent;
+  border-radius: var(--ev-radio);
+  transition: border-color 200ms linear, box-shadow 240ms var(--paso);
+}
+/* La que pide algo lleva su canto encendido: en una lista de seis, lo que hay que encontrar de
+   un vistazo es cuál tiene el botón, y un borde lateral se ve sin leer. */
+.partido--toca {
+  border-left-color: var(--ev-acento);
+  box-shadow: -6px 0 22px -14px var(--ev-brillo), var(--ev-sombra);
+}
+.partido--cerrado { opacity: 0.72; }
+
+.partido__alto {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  font-size: 13px; color: var(--ev-tinta-2);
+}
+.partido__chip {
+  padding: 3px 8px; border-radius: var(--ev-radio); background: var(--ev-velo);
+  font-weight: 700; white-space: nowrap;
+}
+.partido--toca .partido__chip { background: var(--ev-acento); color: var(--ev-sobre-acento); }
+
+.partido__contra {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  font-size: var(--t-medio); font-weight: 700;
+}
+.partido__yo, .partido__rival { min-width: 0; overflow-wrap: anywhere; }
+.partido__rival { color: var(--ev-tinta-2); }
+.partido__marca { font-variant-numeric: tabular-nums; }
+.partido__marca--gana { color: var(--ev-acento); }
+.partido__guion { color: var(--ev-tinta-2); }
+
+.partido__que { font-size: var(--t-chico); }
+.partido__cuando {
+  display: flex; flex-wrap: wrap; gap: 6px 14px;
+  font-size: 13px; color: var(--ev-tinta-2);
+}
+.partido__lobby { justify-self: start; }
+
+/* ── Confirmar ─────────────────────────────────────────────────────────── */
+
+.decidir {
+  display: grid; gap: 12px;
+  margin-top: 4px; padding: 14px; border-radius: var(--ev-radio);
+  background: var(--ev-papel); color: var(--ev-sobre-papel);
+}
+.decidir__que { font-size: var(--t-cuerpo); }
+.decidir__botones { display: flex; gap: 10px; flex-wrap: wrap; }
+.decidir__botones .boton { flex: 1 1 160px; }
+/* Sobre papel, el «no» hueco tiene que verse: el acento amarillo sobre claro no contrasta. */
+.decidir .boton--hueco { color: var(--ev-sobre-papel); border-color: var(--ev-sobre-papel); }
+.decidir .boton--hueco:hover { background: var(--ev-sobre-papel); color: var(--ev-papel); }
+.decidir__plazo { font-size: 13px; opacity: 0.7; }
+
+/* ── Escribir el marcador ──────────────────────────────────────────────── */
+
+/*
+ * Dos pasos de más/menos, no dos campos de texto. En un móvil, un `type="number"` abre un teclado
+ * entero para escribir un 2, y el teclado tapa el botón de enviar.
+ */
+.marcador {
+  display: grid; gap: 12px;
+  padding: 14px; border-radius: var(--ev-radio);
+  background: var(--ev-papel); color: var(--ev-sobre-papel);
+}
+.marcador__lado { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.marcador__quien { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+
+.paso { display: flex; align-items: center; gap: 4px; }
+.paso__btn {
+  width: 48px; height: 48px;
+  background: transparent; color: var(--ev-sobre-papel);
+  border: 2px solid var(--ev-sobre-papel); border-radius: var(--ev-radio);
+  font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer;
+}
+.paso__btn:hover { background: var(--ev-sobre-papel); color: var(--ev-papel); }
+.paso__cifra {
+  min-width: 52px; text-align: center;
+  font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+
+.marcador__botones { display: flex; gap: 10px; flex-wrap: wrap; }
+.marcador__botones .boton { flex: 1 1 160px; }
+.marcador .boton--hueco { color: var(--ev-sobre-papel); border-color: var(--ev-sobre-papel); }
+.marcador .boton--hueco:hover { background: var(--ev-sobre-papel); color: var(--ev-papel); }
+.marcador__ojo { font-size: 13px; opacity: 0.7; }
+
+/* ── Fichas ────────────────────────────────────────────────────────────── */
+
+.ficha__caja {
+  display: grid; gap: 14px; padding: 16px;
+  background: var(--ev-superficie);
+  border: 1px solid var(--ev-linea);
+  border-radius: var(--ev-radio);
+}
+.ficha__sub { font-size: var(--t-chico); color: var(--ev-tinta-2); }
+.ficha__ojo {
+  padding: 10px 12px; border-radius: var(--ev-radio);
+  background: var(--ev-acento); color: var(--ev-sobre-acento);
+  font-size: var(--t-chico); font-weight: 700;
+}
+.ficha__nota { font-size: 13px; color: var(--ev-tinta-2); }
+
+.datos { display: grid; gap: 10px; }
+.datos__par { display: grid; gap: 2px; }
+.datos__par dt { font-size: 13px; color: var(--ev-tinta-2); }
+.datos__par dd { margin: 0; overflow-wrap: anywhere; }
+
+.roster { list-style: none; padding: 0; display: grid; gap: 8px; }
+.roster__fila {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline;
+  padding-bottom: 8px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.roster__fila:last-child { box-shadow: none; padding-bottom: 0; }
+.roster__nombre { font-weight: 700; }
+.roster__marca {
+  margin-left: 6px; padding: 2px 6px; border-radius: var(--ev-radio);
+  background: var(--ev-velo); color: var(--ev-tinta-2);
+  font-size: 12px; font-weight: 400;
+}
+.roster__dato { font-size: 13px; color: var(--ev-tinta-2); }
+
+.reglas summary { cursor: pointer; font-weight: 700; font-size: var(--t-chico); }
+.reglas p { margin-top: 10px; color: var(--ev-tinta-2); font-size: var(--t-chico); white-space: pre-line; }
+
+.torneo .boton, .torneo .enlace { justify-self: start; }
+
+/* ── Pie ───────────────────────────────────────────────────────────────── */
+
+.pie {
+  max-width: var(--ancho); margin: 0 auto;
+  padding: 24px var(--margen) 7vh;
+  display: grid; gap: 6px;
+  font-size: 13px; color: var(--ev-tinta-2);
+}
+.pie__ojo { opacity: 0.7; }
+
+@media (max-width: 560px) {
+  /* El botón que decide algo ocupa el ancho: no se falla un objetivo de 100 % con el pulgar. */
+  .partido .boton, .partido__lobby { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton:active { transform: none; }
+}

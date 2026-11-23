@@ -1,0 +1,980 @@
+import {
+  ChangeDetectionStrategy, Component, DOCUMENT, ElementRef, OnDestroy,
+  PLATFORM_ID, computed, inject, signal,
+} from '@angular/core';
+import { DatePipe, isPlatformBrowser } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
+
+import {
+  AcuseInscripcion, CampoFormulario, ErrorDeCampo, ErrorInscripcion, EventoPublicoService,
+  FasePublica, MiembroEnviado, PaginaEvento, PartidoPublico,
+} from '../../core/services/evento-publico.service';
+import { plantillaDe, tokensDe } from './plantillas';
+
+/**
+ * El portal público de un evento: `/e/:slug`.
+ *
+ * Dirección de arte y el porqué de cada composición en
+ * `admin_ws/docs/eventos/08-portal-publico-diseno.md`. Lo que hay que saber para tocar este
+ * archivo:
+ *
+ * · **Los tokens `--ev-*` se aplican al `:host`, nunca a `:root`.** Esta misma página se pinta
+ *   dentro de la vista previa del panel, y unos tokens globales la teñirían entera.
+ * · **Lo vivo es el cupo**, no un adorno: cuántos quedan, cuánto falta para que cierre y qué
+ *   número te tocaría. Es el drama real de un torneo amateur, que se llena o no se juega.
+ * · **La cuenta atrás solo corre en el navegador.** En el servidor se pinta el valor calculado una
+ *   vez; un `setInterval` en SSR nunca termina de renderizar.
+ */
+@Component({
+  selector: 'ev-evento-publico',
+  imports: [DatePipe],
+  templateUrl: './evento.html',
+  styleUrl: './evento.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EventoPublico implements OnDestroy {
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly api = inject(EventoPublicoService);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly doc = inject(DOCUMENT);
+  private readonly esNavegador = isPlatformBrowser(inject(PLATFORM_ID));
+
+  private readonly _pagina = signal<PaginaEvento | null>(null);
+  private readonly _error = signal<string | null>(null);
+  private readonly _ahora = signal(Date.now());
+  private reloj: ReturnType<typeof setInterval> | null = null;
+  private slug = '';
+
+  readonly pagina = this._pagina.asReadonly();
+  readonly error = this._error.asReadonly();
+
+  readonly evento = computed(() => this._pagina()?.evento ?? null);
+  readonly cupos = computed(() => this._pagina()?.cupos ?? null);
+  readonly participantes = computed(() => this._pagina()?.participantes ?? []);
+  readonly patrocinadores = computed(() => this._pagina()?.patrocinadores ?? []);
+  readonly anuncios = computed(() => this._pagina()?.anuncios ?? []);
+
+  /**
+   * El cuadro. `null` mientras no haya nada sorteado, y entonces la sección no existe: una página
+   * con los títulos de las rondas y los huecos vacíos promete un torneo que todavía no empezó.
+   */
+  readonly fases = computed(() => this._pagina()?.competicion?.fases ?? []);
+  readonly hayCuadro = computed(() => this.fases().length > 0);
+
+  /**
+   * La zona del evento. El backend manda un INSTANTE (`2026-12-06T00:00:00.000Z`), no una hora
+   * de pared: el parser de `conection.js` ancla el `timestamp without time zone` de la base a
+   * -05:00 al leerlo, y JSON lo serializa en UTC.
+   *
+   * Por eso la página formatea **en la zona del evento**, en vez de cortar la cadena y dejar que
+   * el navegador la lea como local. Cortarla parecía funcionar en Bogotá y corría el torneo cinco
+   * horas para cualquiera que lo mirara desde otro sitio — que es justo la gente a la que se le
+   * comparte el enlace.
+   */
+  private readonly ZONA = 'America/Bogota';
+
+  /** El instante que manda el backend, o `null` si no hay fecha o no se entiende. */
+  private instante(valor: string | null | undefined): Date | null {
+    if (!valor) return null;
+    const d = new Date(valor);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+
+  /** Formatea un instante en la hora de pared del evento. */
+  private enZona(valor: string | null | undefined, opciones: Intl.DateTimeFormatOptions): string {
+    const d = this.instante(valor);
+    if (!d) return '';
+    return new Intl.DateTimeFormat('es-CO', { ...opciones, timeZone: this.ZONA }).format(d);
+  }
+
+  /**
+   * El título, partido en DOS líneas: la primera palabra en el acento y el resto debajo.
+   * Se calcula aquí y no en la plantilla porque el blueprint pide dos líneas, no una por palabra.
+   */
+  readonly tituloLineas = computed<string[]>(() => {
+    const nombre = this.evento()?.nombre?.trim() ?? '';
+    if (!nombre) return [];
+    const partes = nombre.split(/\s+/);
+    if (partes.length === 1) return partes;
+    return [partes[0], partes.slice(1).join(' ')];
+  });
+
+  /** La descripción, línea a línea, para la escalera. Cinco como mucho: es una afirmación. */
+  readonly lineasIntro = computed<string[]>(() =>
+    (this.evento()?.descripcion ?? '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 5),
+  );
+
+  /**
+   * Cuándo empieza, en una frase y con mayúscula inicial.
+   *
+   * El `DatePipe` devuelve «sábado» en minúscula, que es lo correcto en medio de una frase y
+   * chirría detrás de un punto. Se arma aquí porque es la primera línea que lee el visitante.
+   */
+  readonly fechaTexto = computed(() => {
+    const texto = this.enZona(this.evento()?.fecha_inicio, {
+      weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit',
+    });
+    return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : '';
+  });
+
+  /** Dónde se juega, en una sola frase: es lo que el visitante pregunta primero. */
+  readonly donde = computed(() => {
+    const e = this.evento();
+    if (!e) return '';
+    if (e.presencia === 'virtual') return 'en línea';
+    const sitio = [e.lugar, e.ciudad].filter(Boolean).join(', ');
+    return sitio || (e.presencia === 'mixto' ? 'presencial y en línea' : 'presencial');
+  });
+
+  /**
+   * La cuenta atrás al cierre de inscripciones.
+   *
+   * Devuelve texto y no milisegundos a propósito: lo que la página necesita es una frase, y
+   * calcularla aquí deja el `<time>` de la plantilla con el `datetime` correcto para quien lea
+   * con lector de pantalla.
+   */
+  readonly cuentaAtras = computed(() => {
+    const hasta = this.evento()?.inscripcion_hasta;
+    if (!hasta) return null;
+
+    // Aquí no hay zona que aplicar: una cuenta atrás es un instante, y el backend ya manda el
+    // instante. Lo que había antes volvía a anclar a -05:00 algo que ya venía en UTC.
+    const limite = this.instante(hasta);
+    if (!limite) return null;
+    const falta = limite.getTime() - this._ahora();
+    if (falta <= 0) return 'las inscripciones ya cerraron';
+
+    const d = Math.floor(falta / 86_400_000);
+    const h = Math.floor(falta / 3_600_000) % 24;
+    const m = Math.floor(falta / 60_000) % 60;
+    const s = Math.floor(falta / 1_000) % 60;
+    if (d > 0) return `${d} ${d === 1 ? 'día' : 'días'} ${h} h ${m} min`;
+    return `${h} h ${m} min ${String(s).padStart(2, '0')} s`;
+  });
+
+  /** El texto del cupo. `null` en el máximo significa «sin tope», no «cero». */
+  readonly textoCupo = computed(() => {
+    const c = this.cupos();
+    if (!c) return '';
+    if (c.maximo === null) return `${c.confirmados} inscritos`;
+    return c.libres && c.libres > 0 ? `de ${c.maximo} cupos` : 'cupos agotados';
+  });
+
+  readonly libres = computed(() => {
+    const c = this.cupos();
+    if (!c) return null;
+    return c.maximo === null ? c.confirmados : c.libres;
+  });
+
+  /** ¿Se llenó? Con tope y sin huecos. Sin tope nunca se llena. */
+  readonly lleno = computed(() => {
+    const c = this.cupos();
+    return Boolean(c && c.maximo !== null && (c.libres ?? 0) <= 0);
+  });
+
+  // ── El estado, y todo lo que el estado decide ────────────────────────────────
+  //
+  // Esta página la abre gente muy distinta en momentos muy distintos: quien busca cupo dos
+  // semanas antes, quien mira la llave mientras se juega y quien entra el lunes a ver quién
+  // ganó. Lo que cambia entre los tres NO es el contenido —es el mismo evento— sino **qué va
+  // primero**. De aquí sale eso: el rótulo del estado, a qué cuenta el contador, qué dice la
+  // franja de acción y en qué orden se apilan las secciones.
+  //
+  // Todo es presentación: ni una de estas señales decide nada que el backend no haya decidido ya.
+
+  readonly estadoEtiqueta = computed(() => {
+    const mapa: Record<string, string> = {
+      borrador: 'Borrador',
+      publicado: 'Anunciado',
+      inscripcion_abierta: this.lleno() ? 'Cupos agotados' : 'Inscripciones abiertas',
+      inscripcion_cerrada: 'Inscripciones cerradas',
+      en_curso: 'En curso',
+      finalizado: 'Finalizado',
+      cancelado: 'Cancelado',
+      archivado: 'Archivado',
+    };
+    return mapa[this.evento()?.estado ?? ''] ?? '';
+  });
+
+  /**
+   * El contador, en bloques.
+   *
+   * **A qué cuenta depende del momento**, y esa es la gracia: antes de que abran, a la apertura;
+   * con las inscripciones abiertas, al cierre —que es lo que aprieta—; cerradas o anunciadas, al
+   * pitido inicial. En curso y finalizado no hay nada que contar y devuelve `null`: un contador
+   * a cero es ruido.
+   *
+   * Devuelve las piezas por separado y no una frase porque el ejemplo que pidió el cliente las
+   * pinta como cuatro cifras, y una frase no se puede maquetar así.
+   */
+  readonly cuenta = computed<
+    { rotulo: string; dias: number; horas: number; min: number; seg: number; hasta: string } | null
+  >(() => {
+    const e = this.evento();
+    if (!e) return null;
+
+    const objetivo = (() => {
+      switch (e.estado) {
+        case 'inscripcion_abierta':
+          return e.inscripcion_hasta
+            ? { rotulo: 'Las inscripciones cierran en', valor: e.inscripcion_hasta }
+            : { rotulo: 'El torneo empieza en', valor: e.fecha_inicio };
+        case 'publicado':
+          return e.inscripcion_desde && this.instante(e.inscripcion_desde)!.getTime() > this._ahora()
+            ? { rotulo: 'Las inscripciones abren en', valor: e.inscripcion_desde }
+            : { rotulo: 'El torneo empieza en', valor: e.fecha_inicio };
+        case 'inscripcion_cerrada':
+          return { rotulo: 'El torneo empieza en', valor: e.fecha_inicio };
+        default:
+          return null;
+      }
+    })();
+
+    if (!objetivo?.valor) return null;
+    const limite = this.instante(objetivo.valor);
+    if (!limite) return null;
+
+    const falta = limite.getTime() - this._ahora();
+    if (falta <= 0) return null;
+
+    return {
+      rotulo: objetivo.rotulo,
+      dias: Math.floor(falta / 86_400_000),
+      horas: Math.floor(falta / 3_600_000) % 24,
+      min: Math.floor(falta / 60_000) % 60,
+      seg: Math.floor(falta / 1_000) % 60,
+      hasta: objetivo.valor,
+    };
+  });
+
+  /**
+   * La franja de acción: una sola cosa que hacer, la que toca ahora.
+   *
+   * `ancla` apunta a una sección de esta misma página; no hay navegación nueva.
+   */
+  readonly accion = computed<{ dicho: string; boton: string; ancla: string; fuerte: boolean } | null>(() => {
+    const e = this.evento();
+    if (!e) return null;
+    const c = this.cupos();
+
+    if (this.acuse()) return null;
+
+    if (this.formularioAbierto()) {
+      const libres = this.libres();
+      return this.lleno()
+        ? {
+            fuerte: true,
+            dicho: e.permite_lista_espera
+              ? 'Los cupos se agotaron, pero la lista de espera sigue abierta.'
+              : 'Los cupos se agotaron.',
+            boton: e.permite_lista_espera ? 'Entrar a la lista de espera' : 'Ver los inscritos',
+            ancla: e.permite_lista_espera ? '#inscripcion' : '#inscritos',
+          }
+        : {
+            fuerte: true,
+            dicho: libres
+              ? `Quedan ${libres} ${libres === 1 ? 'cupo' : 'cupos'}. Se entra por orden de llegada.`
+              : 'Las inscripciones están abiertas.',
+            boton: this.esEquipo() ? 'Inscribir a mi equipo' : 'Pedir mi cupo',
+            ancla: '#inscripcion',
+          };
+    }
+
+    if (e.estado === 'en_curso') {
+      return this.hayCuadro()
+        ? { fuerte: true, dicho: 'El torneo se está jugando ahora mismo.', boton: 'Ver el cuadro', ancla: '#cuadro' }
+        : { fuerte: true, dicho: 'El torneo se está jugando ahora mismo.', boton: 'Ver a los inscritos', ancla: '#inscritos' };
+    }
+
+    if (e.estado === 'finalizado') {
+      const campeon = this.fases().flatMap((f) => f.podio).find((p) => p.puesto === 1);
+      return {
+        fuerte: Boolean(campeon),
+        dicho: campeon ? `Campeón: ${campeon.nombre}.` : 'El torneo terminó.',
+        boton: this.hayCuadro() ? 'Ver los resultados' : 'Ver a los inscritos',
+        ancla: this.hayCuadro() ? '#cuadro' : '#inscritos',
+      };
+    }
+
+    if (e.estado === 'inscripcion_cerrada') {
+      return {
+        fuerte: false,
+        dicho: `Las inscripciones se cerraron con ${c?.confirmados ?? 0} ${
+          (c?.confirmados ?? 0) === 1 ? 'inscrito' : 'inscritos'
+        }.`,
+        boton: 'Ver a los inscritos',
+        ancla: '#inscritos',
+      };
+    }
+
+    const motivo = this.motivoCierre();
+    return motivo ? { fuerte: false, dicho: motivo, boton: 'Ver el evento', ancla: '#vista-general' } : null;
+  });
+
+  /**
+   * La ficha técnica: lo que alguien pregunta antes de decidir si va.
+   *
+   * Estaba repartida por media página —la modalidad en el subtítulo de la portada, el aforo en
+   * un contador, el check-in escondido en un párrafo— y por eso la página «no se entendía». Aquí
+   * va junta, en fichas del mismo tamaño. **Un dato que no existe no pinta ficha vacía.**
+   */
+  readonly datos = computed<{ rotulo: string; valor: string }[]>(() => {
+    const e = this.evento();
+    if (!e) return [];
+    const c = this.cupos();
+    const fase = this.fases()[0];
+    const fichas: { rotulo: string; valor: string }[] = [];
+    const pon = (rotulo: string, valor: string | null | undefined) => {
+      if (valor) fichas.push({ rotulo, valor });
+    };
+
+    pon('Modalidad', e.modalidad ? e.modalidad.charAt(0) + e.modalidad.slice(1).toLowerCase() : null);
+    pon('Juego', e.juego);
+    pon(
+      'Participan',
+      e.tipo_participante === 'equipo'
+        ? `Equipos de ${e.jugadores_titulares ?? '—'}${
+            e.jugadores_suplentes ? ` (+${e.jugadores_suplentes})` : ''
+          }`
+        : 'Jugadores sueltos',
+    );
+    if (fase) {
+      pon(
+        'Formato',
+        `${fase.formato === 'suizo' ? 'Suizo' : 'Eliminación directa'}, al mejor de ${fase.mejor_de}`,
+      );
+    }
+    pon('Cupo', c ? (c.maximo === null ? `${c.confirmados} inscritos` : `${c.confirmados} de ${c.maximo}`) : null);
+    pon('Empieza', this.fechaTexto());
+    pon(
+      'Termina',
+      this.enZona(e.fecha_fin, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }),
+    );
+    pon('Dónde', this.donde());
+    pon(
+      'Inscripciones',
+      e.inscripcion_hasta
+        ? `Hasta el ${this.enZona(e.inscripcion_hasta, { day: 'numeric', month: 'long' })}`
+        : this.inscripcion()?.abierta
+          ? 'Abiertas'
+          : null,
+    );
+    pon('Check-in', e.checkin_minutos_antes ? `${e.checkin_minutos_antes} minutos antes` : null);
+    pon(
+      'Resultados',
+      e.usa_competicion
+        ? e.reporta_resultado === 'staff'
+          ? 'Los reporta el staff'
+          : 'Los reportan los participantes'
+        : null,
+    );
+    return fichas;
+  });
+
+  /**
+   * El orden de las secciones, por estado.
+   *
+   * Es el cambio que pidió el cliente: la misma página cuenta otra cosa según el momento. Con
+   * cupo abierto manda la inscripción; lleno, manda el premio —que es lo que convence a alguien
+   * de entrar en la lista de espera—; en juego, manda el cuadro; terminado, el podio.
+   *
+   * Se resuelve con `order` de CSS y no reordenando la plantilla: el HTML conserva un orden
+   * natural, que es el que leen el crawler de WhatsApp y quien navega sin hoja de estilos.
+   */
+  private static readonly PRIORIDAD: Record<string, readonly string[]> = {
+    publicado: ['avisos', 'vista-general', 'premios', 'sobre', 'reglas', 'inscripcion', 'ambiente', 'inscritos', 'patrocinadores'],
+    inscripcion_abierta: ['avisos', 'inscripcion', 'vista-general', 'premios', 'sobre', 'inscritos', 'reglas', 'ambiente', 'patrocinadores'],
+    lleno: ['avisos', 'premios', 'vista-general', 'inscripcion', 'inscritos', 'sobre', 'reglas', 'ambiente', 'patrocinadores'],
+    inscripcion_cerrada: ['avisos', 'vista-general', 'inscritos', 'premios', 'sobre', 'reglas', 'ambiente', 'patrocinadores', 'inscripcion'],
+    en_curso: ['avisos', 'cuadro', 'inscritos', 'vista-general', 'premios', 'reglas', 'sobre', 'ambiente', 'patrocinadores'],
+    finalizado: ['avisos', 'cuadro', 'premios', 'inscritos', 'vista-general', 'sobre', 'reglas', 'ambiente', 'patrocinadores'],
+  };
+
+  private readonly guion = computed<readonly string[]>(() => {
+    const estado = this.evento()?.estado ?? '';
+    const clave = estado === 'inscripcion_abierta' && this.lleno() ? 'lleno' : estado;
+    return EventoPublico.PRIORIDAD[clave] ?? EventoPublico.PRIORIDAD['publicado'];
+  });
+
+  /** El `order` de una sección. Lo que no esté en el guion del estado se va al final. */
+  orden(seccion: string): number {
+    const i = this.guion().indexOf(seccion);
+    return i === -1 ? 90 : i;
+  }
+
+  /**
+   * Los saltos de la barra de navegación, en el MISMO orden en que se van a encontrar.
+   *
+   * Solo lo que existe: una barra que ofrece «El cuadro» en un torneo sin sorteo lleva a un
+   * ancla que no está.
+   */
+  readonly saltos = computed<{ ancla: string; texto: string }[]>(() => {
+    const e = this.evento();
+    if (!e) return [];
+    const hay: Record<string, boolean> = {
+      'vista-general': this.datos().length > 0,
+      cuadro: this.hayCuadro(),
+      inscripcion: this.formularioAbierto() || Boolean(this.acuse()),
+      premios: Boolean(e.premios),
+      sobre: Boolean(e.descripcion),
+      inscritos: this.participantes().length > 0,
+      reglas: Boolean(e.reglamento),
+    };
+    const texto: Record<string, string> = {
+      'vista-general': 'Vista general',
+      cuadro: 'El cuadro',
+      inscripcion: 'Inscripción',
+      premios: 'El premio',
+      sobre: 'El torneo',
+      inscritos: 'Inscritos',
+      reglas: 'Las reglas',
+    };
+    return this.guion()
+      .filter((s) => hay[s])
+      .map((s) => ({ ancla: `#${s}`, texto: texto[s] }));
+  });
+
+
+  // ── El cuadro ────────────────────────────────────────────────────────────────
+  //
+  // Son funciones y no `computed`: cada una depende del partido o la fase que la plantilla le
+  // pasa, no del estado del componente. Un `computed` por partido en un cuadro de 16 serían 31
+  // señales para pintar lo mismo.
+
+  /** Quién juega este lado, o de dónde saldrá mientras el hueco esté vacío. */
+  nombreLado(partido: PartidoPublico, lado: 'a' | 'b'): string {
+    const nombre = lado === 'a' ? partido.nombre_a : partido.nombre_b;
+    if (nombre) return nombre;
+    const origen = lado === 'a' ? partido.origen_a : partido.origen_b;
+    return origen || 'Por definir';
+  }
+
+  esGanador(partido: PartidoPublico, lado: 'a' | 'b'): boolean {
+    return partido.ganador === lado;
+  }
+
+  /** Un bye tiene un solo lado: no es un partido con un hueco, es un pase. */
+  esBye(partido: PartidoPublico): boolean {
+    return partido.estado === 'bye';
+  }
+
+  /**
+   * La coletilla de un partido: lo que hay que saber de él aparte del marcador.
+   *
+   * `en_disputa` se dice tal cual, con sus palabras: el partido está en revisión y esconderlo es
+   * lo que hace que la gente pregunte en el chat.
+   */
+  notaPartido(partido: PartidoPublico): string {
+    if (partido.estado === 'bye') return 'pasa directo';
+    if (partido.estado === 'walkover') return 'no se presentó';
+    if (partido.estado === 'doble_ausencia') return 'no se presentó ninguno';
+    if (partido.estado === 'en_disputa') return 'en revisión';
+    if (partido.estado === 'en_juego') return 'jugando ahora';
+    if (partido.cerrado) return '';
+
+    const cuando = this.horaPartido(partido);
+    const donde = partido.estacion;
+    if (cuando && donde) return `${cuando} · ${donde}`;
+    return cuando || donde || '';
+  }
+
+  /**
+   * La hora de un partido programado, en la hora del evento.
+   *
+   * Va en la zona del torneo y no en la del visitante: el organizador anunció «8:30 p. m.» por
+   * WhatsApp y la página tiene que decir lo mismo. Traducirlo al huso de quien mira es correcto
+   * para una cuenta atrás y confuso para una cita.
+   */
+  horaPartido(partido: PartidoPublico): string {
+    return this.enZona(partido.programado_en, {
+      weekday: 'short', hour: 'numeric', minute: '2-digit',
+    });
+  }
+
+  /** Qué es esta fase y por dónde va, en una frase. */
+  resumenFase(fase: FasePublica): string {
+    const partes: string[] = [];
+    partes.push(fase.formato === 'eliminacion_simple'
+      ? 'Eliminación directa'
+      : `Suizo a ${fase.total_rondas} ${fase.total_rondas === 1 ? 'ronda' : 'rondas'}`);
+    partes.push(fase.mejor_de === 1 ? 'a un partido' : `al mejor de ${fase.mejor_de}`);
+    partes.push(`${fase.participantes} participantes`);
+
+    const frase = `${partes.join(', ')}.`;
+    if (fase.estado === 'finalizada') return `${frase} Terminada.`;
+    if (fase.estado === 'requiere_revision') return `${frase} En revisión por el organizador.`;
+
+    const ultima = this.rondaEnJuego(fase);
+    return ultima ? `${frase} Ahora, ${ultima.toLowerCase()}.` : frase;
+  }
+
+  /** El nombre de la primera ronda que aún tiene partidos abiertos. */
+  rondaEnJuego(fase: FasePublica): string | null {
+    const abierta = fase.rondas.find((r) => r.partidos.some((p) => !p.cerrado));
+    return abierta?.nombre ?? null;
+  }
+
+  /**
+   * Las columnas de desempate de esta fase, **en el orden en que desempatan**.
+   *
+   * El orden importa: con los mismos puntos, el primero de la cadena es el que decide. Sale de
+   * la configuración de la fase, no de las claves del JSONB —que llegan en el orden que les dé
+   * PostgreSQL—, y se filtra por lo que de verdad está calculado para no pintar columnas vacías.
+   */
+  desempatesDe(fase: FasePublica): string[] {
+    const calculados = new Set<string>();
+    for (const fila of fase.clasificacion) {
+      for (const clave of Object.keys(fila.desempate || {})) calculados.add(clave);
+    }
+    const enOrden = (fase.desempates || []).filter((c) => calculados.has(c));
+    const sobrantes = [...calculados].filter((c) => !enOrden.includes(c));
+    return [...enOrden, ...sobrantes];
+  }
+
+  /** El nombre de un desempate tal como se dice. `omw` en una cabecera no es una palabra. */
+  nombreDesempate(clave: string): string {
+    const nombres: Record<string, string> = {
+      buchholz: 'Buchholz',
+      omw: 'OMW',
+      gw: 'GW',
+      directo: 'Directo',
+      dif_partidas: 'Dif.',
+    };
+    return nombres[clave] ?? clave;
+  }
+
+  /** «Empates: Buchholz, luego OMW.» Es la regla, y va donde se mira la tabla. */
+  reglaDesempate(fase: FasePublica): string {
+    const claves = this.desempatesDe(fase).map((c) => this.nombreDesempate(c));
+    if (!claves.length) return '';
+    if (claves.length === 1) return `Los empates los decide ${claves[0]}.`;
+    return `Los empates los decide ${claves[0]}, y después ${claves.slice(1).join(', ')}.`;
+  }
+
+  // ── La inscripción ───────────────────────────────────────────────────────────
+  //
+  // Es lo único que esta página **escribe**, y la única cosa que el visitante puede hacer aquí
+  // aparte de leer. Tres decisiones que conviene no deshacer:
+  //
+  // · **Sin `FormsModule`.** El modelo del formulario es un diccionario por `clave` que el
+  //   backend decide, así que `ngModel` no ahorra nada —habría que atarlo a `modelo[clave]` de
+  //   todas formas— y mete su parte de Angular en el chunk de una página que se abre con datos
+  //   móviles en un torneo. Aquí es `[value]` + `(input)` contra señales.
+  // · **La validación de verdad es del servidor.** Aquí solo se para lo evidente (el nombre y el
+  //   teléfono vacíos) para no gastar una ida y vuelta; el resto —los obligatorios, los tipos, las
+  //   opciones— lo dice el backend, que es el único que conoce la definición del formulario.
+  // · **El acuse SUSTITUYE al formulario.** Dejar el formulario puesto detrás de un «listo»
+  //   invita a mandarlo otra vez, y la segunda vez el error sería «ese número ya está inscrito».
+
+  readonly inscripcion = computed(() => this._pagina()?.inscripcion ?? null);
+  readonly esEquipo = computed(() => this.evento()?.tipo_participante === 'equipo');
+
+  /** Lo que se pregunta una vez por inscripción. */
+  readonly camposInscripcion = computed<CampoFormulario[]>(
+    () => (this.inscripcion()?.campos ?? []).filter((c) => !c.por_jugador),
+  );
+
+  /** Lo que se pregunta a cada jugador del roster. En individual nunca hay ninguno. */
+  readonly camposJugador = computed<CampoFormulario[]>(
+    () => (this.inscripcion()?.campos ?? []).filter((c) => c.por_jugador),
+  );
+
+  // ── El consentimiento ──────────────────────────────────────────────────────
+  //
+  // Son dos preguntas distintas y conviene no fundirlas en una casilla:
+  //
+  // · **La autorización de tratamiento** (Ley 1581, art. 9). Siempre.
+  // · **La edad**, y solo si el evento admite menores. Preguntársela a todo el mundo sería
+  //   recoger un dato que no se va a usar; no preguntarla nunca sería tratar datos de menores
+  //   sin su representante legal, que es lo que el art. 7 prohíbe.
+  //
+  // Cuando el evento NO admite menores, la segunda se convierte en una declaración de mayoría de
+  // edad: es lo único que separa «no recogemos datos de menores» de «no preguntamos».
+
+  private readonly _autoriza = signal(false);
+  private readonly _mayorDeEdad = signal(false);
+  /** `null` mientras no conteste: no se asume ni que es mayor ni que es menor. */
+  private readonly _esMenor = signal<boolean | null>(null);
+  private readonly _acudienteNombre = signal('');
+  private readonly _acudienteTelefono = signal('');
+
+  readonly autoriza = this._autoriza.asReadonly();
+  readonly mayorDeEdad = this._mayorDeEdad.asReadonly();
+  readonly esMenor = this._esMenor.asReadonly();
+  readonly acudienteNombre = this._acudienteNombre.asReadonly();
+  readonly acudienteTelefono = this._acudienteTelefono.asReadonly();
+
+  readonly consentimiento = computed(() => this.inscripcion()?.consentimiento ?? null);
+  readonly preguntaEdad = computed(() => this.consentimiento()?.admite_menores === true);
+  readonly pideAcudiente = computed(() => this.preguntaEdad() && this._esMenor() === true);
+
+  /** El texto que se está autorizando, que cambia si quien se inscribe es menor. */
+  readonly textoAutorizacion = computed(() => {
+    const c = this.consentimiento();
+    if (!c) return '';
+    return this.pideAcudiente() ? c.texto_menor : c.texto;
+  });
+
+  marcarAutoriza(valor: boolean): void { this._autoriza.set(valor); this.olvidarError('autoriza'); }
+  marcarMayor(valor: boolean): void { this._mayorDeEdad.set(valor); this.olvidarError('mayor_de_edad'); }
+
+  declararEdad(esMenor: boolean): void {
+    this._esMenor.set(esMenor);
+    // Cambiar de respuesta cambia el texto que se autoriza, así que la casilla se reinicia: no
+    // vale dar por aceptado un texto que la persona no llegó a ver.
+    this._autoriza.set(false);
+    this.olvidarError('es_menor');
+  }
+
+  escribirAcudiente(cual: 'nombre' | 'telefono', valor: string): void {
+    if (cual === 'nombre') this._acudienteNombre.set(valor);
+    else this._acudienteTelefono.set(valor);
+    this.olvidarError(`acudiente_${cual}`);
+  }
+
+  private readonly _nombre = signal('');
+  private readonly _telefono = signal('');
+  private readonly _email = signal('');
+  private readonly _datos = signal<Record<string, unknown>>({});
+  private readonly _jugadores = signal<MiembroEnviado[]>([]);
+  private readonly _enviando = signal(false);
+  private readonly _acuse = signal<AcuseInscripcion | null>(null);
+  private readonly _errorEnvio = signal<string | null>(null);
+  private readonly _erroresCampo = signal<ErrorDeCampo[]>([]);
+
+  readonly nombre = this._nombre.asReadonly();
+  readonly telefono = this._telefono.asReadonly();
+  readonly email = this._email.asReadonly();
+  readonly jugadores = this._jugadores.asReadonly();
+  readonly enviando = this._enviando.asReadonly();
+  readonly acuse = this._acuse.asReadonly();
+  readonly errorEnvio = this._errorEnvio.asReadonly();
+
+  /**
+   * El token de la invitación, si se llegó con uno (`/e/<slug>?inv=…`).
+   *
+   * Va en la query y no en el fragmento, al revés que el enlace del capitán, y la diferencia es
+   * qué protege cada uno: el del capitán **es una sesión** —quien lo tiene, actúa por él—, y este
+   * solo adelanta la apertura de un formulario que mañana estará abierto para cualquiera. No vale
+   * la pena esconderlo del servidor; sí vale la pena que se pueda pegar en un grupo de WhatsApp
+   * sin que el fragmento se pierda por el camino.
+   */
+  private readonly invitacion = this.ruta.snapshot.queryParamMap.get('inv');
+
+  readonly vieneInvitado = computed(() => Boolean(this.invitacion));
+
+  /**
+   * ¿Se pinta el formulario?
+   *
+   * Con una invitación en la URL se pinta **aunque la página diga que está cerrada**: la página
+   * está cacheada y no sabe de tokens, así que quien decide de verdad es el POST. Lo peor que
+   * puede pasar con un token inválido es que el formulario conteste «las inscripciones no están
+   * abiertas», que es lo mismo que diría sin él.
+   */
+  readonly formularioAbierto = computed(
+    () => (this.inscripcion()?.abierta === true || this.vieneInvitado())
+      && this._acuse() === null,
+  );
+
+  /**
+   * El motivo del cierre, con la fecha dentro cuando la hay.
+   *
+   * «Abren el viernes 5 a las 8:00 a. m.» y «cerraron» no son la misma frase, y la diferencia
+   * decide si alguien vuelve o se va a otro torneo.
+   */
+  readonly motivoCierre = computed(() => {
+    const i = this.inscripcion();
+    if (!i || i.abierta) return null;
+    if (i.code === 'INSCRIPCION_NO_ABIERTA' && i.abre) {
+      const cuando = this.enZona(i.abre, {
+        weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit',
+      });
+      return `Las inscripciones abren el ${cuando}.`;
+    }
+    return i.motivo;
+  });
+
+  /** Qué pasa al pulsar el botón. Se dice antes, no en el acuse. */
+  readonly quePasaAlEnviar = computed(() => {
+    const i = this.inscripcion();
+    if (!i) return '';
+    if (i.requiere_aprobacion) {
+      return 'El organizador revisa cada inscripción antes de darte el cupo.';
+    }
+    const c = this.cupos();
+    if (c && c.maximo !== null && (c.libres ?? 0) <= 0) {
+      return this.evento()?.permite_lista_espera
+        ? 'Los cupos están agotados: entras en la lista de espera.'
+        : 'Los cupos están agotados.';
+    }
+    return 'Por orden de llegada: si hay cupo, quedas dentro al instante.';
+  });
+
+  /** El título del formulario: «tu cupo» y «el cupo de tu equipo» no son lo mismo. */
+  readonly tituloFormulario = computed(
+    () => (this.esEquipo() ? 'Inscribe a tu equipo' : 'Pide tu cupo'),
+  );
+
+  valorCampo(clave: string): string {
+    const valor = this._datos()[clave];
+    return valor === undefined || valor === null ? '' : String(valor);
+  }
+
+  marcado(clave: string): boolean {
+    return this._datos()[clave] === true;
+  }
+
+  escribir(clave: string, valor: string | boolean): void {
+    this._datos.update((d) => ({ ...d, [clave]: valor }));
+    this.olvidarError(clave);
+  }
+
+  escribirNombre(valor: string): void { this._nombre.set(valor); this.olvidarError('nombre'); }
+  escribirTelefono(valor: string): void { this._telefono.set(valor); this.olvidarError('telefono'); }
+  escribirEmail(valor: string): void { this._email.set(valor); }
+
+  escribirJugador(i: number, valor: string): void {
+    this._jugadores.update((lista) => lista.map((m, j) => (j === i ? { ...m, nombre: valor } : m)));
+  }
+
+  escribirDatoJugador(i: number, clave: string, valor: string | boolean): void {
+    this._jugadores.update((lista) => lista.map(
+      (m, j) => (j === i ? { ...m, datos: { ...m.datos, [clave]: valor } } : m),
+    ));
+    this.olvidarError(clave);
+  }
+
+  valorJugador(i: number, clave: string): string {
+    const valor = this._jugadores()[i]?.datos[clave];
+    return valor === undefined || valor === null ? '' : String(valor);
+  }
+
+  /**
+   * Añadir un jugador más.
+   *
+   * El tope lo pone el evento: titulares + suplentes. Se permite llegar al tope y no pasarlo,
+   * porque pasarlo lo rechazaría el backend con un error que no hace falta provocar.
+   */
+  anadirJugador(): void {
+    const e = this.evento();
+    if (!e) return;
+    const tope = (e.jugadores_titulares ?? 0) + (e.jugadores_suplentes ?? 0);
+    if (tope > 0 && this._jugadores().length >= tope) return;
+    const titulares = this._jugadores().filter((m) => !m.es_suplente).length;
+    this._jugadores.update((lista) => [
+      ...lista,
+      { nombre: '', es_suplente: titulares >= (e.jugadores_titulares ?? titulares + 1), datos: {} },
+    ]);
+  }
+
+  /** El primero no se quita: es el capitán, y el capitán es quien se está inscribiendo. */
+  quitarJugador(i: number): void {
+    if (i === 0) return;
+    this._jugadores.update((lista) => lista.filter((_, j) => j !== i));
+  }
+
+  readonly puedeAnadirJugador = computed(() => {
+    const e = this.evento();
+    if (!e || !this.esEquipo()) return false;
+    const tope = (e.jugadores_titulares ?? 0) + (e.jugadores_suplentes ?? 0);
+    return tope === 0 || this._jugadores().length < tope;
+  });
+
+  /** «Titular 2» o «Suplente 1», que es como lo llama el capitán al escribirlo. */
+  puestoJugador(i: number): string {
+    const lista = this._jugadores();
+    if (i === 0) return 'Tú, el capitán';
+    const suplente = lista[i]?.es_suplente === true;
+    const mismos = lista.slice(0, i + 1).filter((m) => m.es_suplente === suplente).length;
+    return suplente ? `Suplente ${mismos}` : `Titular ${mismos}`;
+  }
+
+  /** El error de un campo, si el backend devolvió alguno. */
+  errorDe(clave: string, jugador?: string | null): string | null {
+    const encontrado = this._erroresCampo().find(
+      (e) => e.clave === clave && (jugador === undefined || e.jugador === jugador),
+    );
+    return encontrado?.mensaje ?? null;
+  }
+
+  /**
+   * Lleva la pantalla al primer campo que falló.
+   *
+   * Se toca el DOM a mano, que es raro en esta casa, y tiene motivo: en un formulario de doce
+   * campos el que falla puede quedar fuera de la pantalla, y un «revisa lo marcado» sin decir
+   * dónde deja a la persona desplazándose a ciegas en un móvil.
+   */
+  private irAlPrimerFallo(): void {
+    if (!this.esNavegador) return;
+    queueMicrotask(() => {
+      const host = this.host.nativeElement as HTMLElement;
+      const malo = host.querySelector('.campo__dato--mal, .campo__mal');
+      malo?.closest('.campo, .jugador')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (malo instanceof HTMLElement && 'focus' in malo) malo.focus({ preventScroll: true });
+    });
+  }
+
+  private olvidarError(clave: string): void {
+    if (!this._erroresCampo().length) return;
+    this._erroresCampo.update((lista) => lista.filter((e) => e.clave !== clave));
+  }
+
+  async enviar(): Promise<void> {
+    if (this._enviando()) return;
+    this._errorEnvio.set(null);
+    this._erroresCampo.set([]);
+
+    const nombre = this._nombre().trim();
+    const telefono = this._telefono().trim();
+    const locales: ErrorDeCampo[] = [];
+    if (nombre.length < 2) {
+      locales.push({
+        clave: 'nombre', por_jugador: false, jugador: null,
+        mensaje: this.esEquipo() ? 'El equipo necesita un nombre.' : 'Pon tu nombre de jugador.',
+      });
+    }
+    if (telefono.replace(/\D/g, '').length < 7) {
+      locales.push({
+        clave: 'telefono', por_jugador: false, jugador: null,
+        mensaje: 'Pon un móvil que sirva: es con lo que entrarás a ver tu partido.',
+      });
+    }
+    if (this.preguntaEdad() && this._esMenor() === null) {
+      locales.push({
+        clave: 'es_menor', por_jugador: false, jugador: null,
+        mensaje: 'Dinos si eres mayor de edad.',
+      });
+    }
+    if (!this._autoriza()) {
+      locales.push({
+        clave: 'autoriza', por_jugador: false, jugador: null,
+        mensaje: this.pideAcudiente()
+          ? 'Falta la autorización de tu acudiente.'
+          : 'Tienes que autorizar el tratamiento de tus datos.',
+      });
+    }
+    if (locales.length) {
+      this._erroresCampo.set(locales);
+      this.irAlPrimerFallo();
+      return;
+    }
+
+    this._enviando.set(true);
+    try {
+      const acuse = await this.api.inscribirse(this.slug, {
+        nombre,
+        telefono,
+        email: this._email().trim() || null,
+        datos: this._datos(),
+        miembros: this.esEquipo()
+          ? this._jugadores().filter((m) => m.nombre.trim().length > 0)
+          : [],
+        autoriza: this._autoriza(),
+        invitacion: this.invitacion,
+        mayor_de_edad: this.preguntaEdad() ? undefined : this._mayorDeEdad(),
+        es_menor: this.preguntaEdad() ? this._esMenor() === true : undefined,
+        acudiente_nombre: this.pideAcudiente() ? this._acudienteNombre().trim() : null,
+        acudiente_telefono: this.pideAcudiente() ? this._acudienteTelefono().trim() : null,
+      });
+      this._acuse.set(acuse);
+      // La página cambió: hay un inscrito más y un cupo menos. Se vuelve a pedir en vez de
+      // sumar uno a mano, que mentiría en cuanto dos personas se inscriban a la vez.
+      await this.recargar();
+    } catch (err: unknown) {
+      if (err instanceof ErrorInscripcion) {
+        this._erroresCampo.set(err.errores);
+        /*
+         * El banner NO repite el error del campo. El backend manda el primero como mensaje
+         * general —tiene sentido para un cliente que no pinta campos—, pero aquí sale ya pegado
+         * a su casilla, y leerlo dos veces es ruido justo cuando alguien está corrigiendo.
+         */
+        this._errorEnvio.set(
+          err.errores.length ? 'Revisa lo que está marcado.' : err.message,
+        );
+        if (err.errores.length) this.irAlPrimerFallo();
+      } else {
+        this._errorEnvio.set('No pudimos registrar la inscripción. Inténtalo otra vez.');
+      }
+    } finally {
+      this._enviando.set(false);
+    }
+  }
+
+  constructor() {
+    const slug = this.ruta.snapshot.paramMap.get('slug') ?? '';
+    void this.cargar(slug);
+
+    if (this.esNavegador) {
+      this.reloj = setInterval(() => this._ahora.set(Date.now()), 1000);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.reloj) clearInterval(this.reloj);
+    this.doc.body.removeAttribute('data-ev-claro');
+  }
+
+  private async cargar(slug: string): Promise<void> {
+    this.slug = slug;
+    try {
+      const pagina = await this.api.porSlug(slug);
+      this._pagina.set(pagina);
+      this.aplicarPlantilla(pagina);
+      this.prepararRoster(pagina);
+    } catch {
+      this._error.set('No encontramos ese evento.');
+    }
+  }
+
+  /** Lo que ya se sabe del evento, sin tocar lo que la persona haya escrito. */
+  private async recargar(): Promise<void> {
+    try {
+      this._pagina.set(await this.api.porSlug(this.slug, { fresco: true }));
+    } catch {
+      // Si falla, lo que hay en pantalla sigue siendo cierto: el acuse ya está dado. Borrarlo
+      // por un fallo de red sería la peor respuesta posible a una inscripción que SÍ se guardó.
+    }
+  }
+
+  /**
+   * Las filas del roster que el formulario pinta de entrada: tantas como titulares pida el
+   * evento, con la primera marcada como el capitán.
+   *
+   * Nacen vacías y visibles en vez de con un botón «añadir jugador»: un equipo de cinco tiene
+   * que ver cinco huecos para saber que hacen falta cinco nombres. Lo que sí se puede es mandar
+   * el equipo a medias —completar el roster dos días después es lo normal— y el acuse lo dice.
+   */
+  private prepararRoster(pagina: PaginaEvento): void {
+    if (pagina.evento.tipo_participante !== 'equipo') return;
+    const cuantos = Math.max(1, Math.min(pagina.evento.jugadores_titulares ?? 1, 12));
+    this._jugadores.set(
+      Array.from({ length: cuantos }, () => ({ nombre: '', es_suplente: false, datos: {} })),
+    );
+  }
+
+  /**
+   * Pinta los tokens de la plantilla en el `:host`.
+   *
+   * Y marca el `<body>` cuando la plantilla es clara, solo para que el fondo de la página no dé un
+   * destello oscuro antes de que el componente monte. El `<body>` no recibe ningún token.
+   */
+  private aplicarPlantilla(pagina: PaginaEvento): void {
+    const e = pagina.evento;
+    const tokens = tokensDe(e.plantilla, e.color_primario, e.color_acento);
+    const host = this.host.nativeElement as HTMLElement;
+    for (const [nombre, valor] of Object.entries(tokens)) {
+      host.style.setProperty(nombre, valor);
+    }
+    // Si el campo es claro, la hoja apaga los resplandores: un halo sobre blanco no es luz, es
+    // suciedad. Es una marca de PRESENTACIÓN y por eso va en el host, no en un signal.
+    const oscura = plantillaDe(e.plantilla).oscura;
+    host.setAttribute('data-campo', oscura ? 'oscuro' : 'claro');
+    if (!oscura) {
+      this.doc.body.setAttribute('data-ev-claro', '1');
+    }
+  }
+}

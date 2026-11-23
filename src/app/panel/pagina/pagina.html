@@ -1,0 +1,245 @@
+<header class="cabecera">
+  <div class="cabecera__titulo">
+    <h1>Página pública</h1>
+    @if (eventos().length) {
+      <select class="selector" [disabled]="cargando()"
+              (change)="cambiarEvento($any($event.target).value)"
+              aria-label="Evento">
+        @for (e of eventos(); track e.id_evento) {
+          <option [value]="e.id_evento" [selected]="e.id_evento === idEvento()">{{ e.nombre }}</option>
+        }
+      </select>
+    }
+  </div>
+
+  @if (evento(); as ev) {
+    <div class="cabecera__acciones">
+      <button class="boton boton--fantasma" type="button" (click)="copiarEnlace()">
+        {{ copiado() ? 'Copiado' : 'Copiar enlace' }}
+      </button>
+      <a class="boton" [href]="url()" target="_blank" rel="noopener">Ver la página</a>
+    </div>
+  }
+</header>
+
+@if (error(); as e) { <p class="aviso aviso--mal">{{ e }}</p> }
+@for (a of avisos(); track a) { <p class="aviso aviso--ojo">{{ a }}</p> }
+
+@if (cargando()) {
+  <p class="nota">Cargando…</p>
+} @else if (!evento()) {
+  <section class="vacio">
+    <h2>Todavía no tienes eventos</h2>
+    <p>Crea uno en «Eventos» y aquí podrás escribir sus avisos, poner a sus patrocinadores y
+      bajarte el cartel para compartirlo.</p>
+  </section>
+} @else if (evento(); as ev) {
+
+  @if (ev.estado === 'borrador') {
+    <p class="aviso aviso--ojo">
+      Este evento es un <strong>borrador</strong>: su página todavía no la ve nadie. Puedes dejarlo
+      todo listo —el cartel, los avisos, los patrocinadores— y publicarlo desde su ficha cuando
+      quieras.
+    </p>
+  } @else if (!ev.es_publico) {
+    <p class="aviso aviso--ojo">
+      La visibilidad de este evento es <strong>privada</strong>: la página no abre para nadie de
+      fuera. Se cambia en la ficha del evento.
+    </p>
+  }
+
+  <!-- ── EL CARTEL ──────────────────────────────────────────────────────── -->
+  <!--
+    Lo primero de la pantalla porque es lo primero del trabajo: un torneo se difunde con una
+    imagen por WhatsApp, y la difusión es el objetivo de todo este módulo.
+  -->
+  <section class="bloque">
+    <h2>El cartel</h2>
+    <p class="nota">
+      Se dibuja con los datos y los colores de este evento. Bájalo y mándalo por WhatsApp o súbelo
+      a Instagram: lleva la dirección dentro, así que sirve aunque alguien reenvíe solo la foto.
+    </p>
+
+    <div class="cartel">
+      <div class="cartel__opciones">
+        <div class="cartel__formatos" role="group" aria-label="Formato del cartel">
+          @for (f of formatos; track f.clave) {
+            <button type="button" class="formato"
+                    [class.formato--puesto]="formato().clave === f.clave"
+                    [attr.aria-pressed]="formato().clave === f.clave"
+                    (click)="elegirFormato(f)">
+              <span class="formato__nombre">{{ f.nombre }}</span>
+              <span class="formato__para">{{ f.para }}</span>
+              <span class="formato__medida">{{ f.ancho }}×{{ f.alto }}</span>
+            </button>
+          }
+        </div>
+
+        <button class="boton" type="button" (click)="descargarCartel()">Descargar PNG</button>
+
+        <p class="nota">
+          ¿Los colores no son los tuyos? La plantilla, el color y la portada se eligen en
+          <strong>la ficha del evento</strong>, y el cartel los toma de ahí.
+        </p>
+      </div>
+
+      <!-- El lienzo se dimensiona en píxeles reales y se escala por CSS: así el PNG sale a
+           tamaño completo y la vista previa cabe en la pantalla. -->
+      <figure class="cartel__vista" [attr.data-formato]="formato().clave">
+        <canvas #lienzo class="cartel__lienzo"></canvas>
+        <figcaption class="cartel__pie">Vista previa · {{ formato().nombre }}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ── AVISOS ─────────────────────────────────────────────────────────── -->
+  <section class="bloque">
+    <div class="bloque__alto">
+      <h2>Avisos</h2>
+      @if (puedeEditar()) {
+        <button class="boton boton--fantasma" type="button" (click)="abrirAnuncio(null)">
+          Escribir un aviso
+        </button>
+      }
+    </div>
+    <p class="nota">
+      Lo que hay que decirle a quien ya se inscribió: que el sorteo es el jueves, que se aplaza una
+      hora, que falta confirmar. Salen arriba del todo en la página del evento.
+    </p>
+
+    @if (editando() === 'nuevo') {
+      <ng-container *ngTemplateOutlet="formAnuncio"></ng-container>
+    }
+
+    @if (!anuncios().length && editando() !== 'nuevo') {
+      <p class="nota nota--vacia">Todavía no hay ninguno.</p>
+    }
+
+    <ul class="lista">
+      @for (a of anuncios(); track a.id_anuncio) {
+        <li class="anuncio" [class.anuncio--fijado]="a.fijado">
+          @if (editando() === a.id_anuncio) {
+            <ng-container *ngTemplateOutlet="formAnuncio"></ng-container>
+          } @else {
+            <div class="anuncio__texto">
+              <h3>
+                {{ a.titulo }}
+                @if (a.fijado) { <span class="chip">Fijado</span> }
+              </h3>
+              @if (a.cuerpo) { <p>{{ a.cuerpo }}</p> }
+              <p class="anuncio__meta">
+                {{ a.fecha_creacion | date: "d 'de' MMMM, h:mm a" }}@if (a.autor) { · {{ a.autor }} }
+              </p>
+            </div>
+            @if (puedeEditar()) {
+              <div class="anuncio__acciones">
+                <button class="enlace" type="button" (click)="abrirAnuncio(a)">Editar</button>
+                <button class="enlace enlace--peligro" type="button"
+                        [disabled]="guardando()" (click)="borrarAnuncio(a)">Borrar</button>
+              </div>
+            }
+          }
+        </li>
+      }
+    </ul>
+  </section>
+
+  <!-- ── PATROCINADORES ─────────────────────────────────────────────────── -->
+  <section class="bloque">
+    <h2>Patrocinadores</h2>
+    <p class="nota">
+      Salen al final de la página, en el orden de esta lista. El nivel es texto libre: cada
+      organizador llama a los suyos como quiera («Principal», «Oro», «Aliado»).
+    </p>
+
+    <div class="patros">
+      @for (p of patrocinadores(); track $index; let i = $index; let primero = $first; let ultimo = $last) {
+        <div class="patro">
+          <div class="patro__orden">
+            <button type="button" class="mini" [disabled]="primero || !puedeEditar()"
+                    (click)="moverPatrocinador(i, -1)" aria-label="Subir">↑</button>
+            <button type="button" class="mini" [disabled]="ultimo || !puedeEditar()"
+                    (click)="moverPatrocinador(i, 1)" aria-label="Bajar">↓</button>
+          </div>
+          <div class="patro__campos rejilla">
+            <label>
+              <span>Nombre</span>
+              <input type="text" maxlength="100" [disabled]="!puedeEditar()" [name]="'pn' + i"
+                     [ngModel]="p.nombre"
+                     (ngModelChange)="editarPatrocinador(i, 'nombre', $event)">
+            </label>
+            <label>
+              <span>Nivel</span>
+              <input type="text" maxlength="30" placeholder="Principal, Oro…"
+                     [disabled]="!puedeEditar()" [name]="'pv' + i" [ngModel]="p.nivel"
+                     (ngModelChange)="editarPatrocinador(i, 'nivel', $event || null)">
+            </label>
+            <label>
+              <span>Enlace</span>
+              <input type="url" maxlength="300" placeholder="https://…"
+                     [disabled]="!puedeEditar()" [name]="'pe' + i" [ngModel]="p.enlace_url"
+                     (ngModelChange)="editarPatrocinador(i, 'enlace_url', $event || null)">
+            </label>
+            <label>
+              <span>Logo (URL)</span>
+              <input type="url" maxlength="300" placeholder="https://… (opcional)"
+                     [disabled]="!puedeEditar()" [name]="'pl' + i" [ngModel]="p.logo_url"
+                     (ngModelChange)="editarPatrocinador(i, 'logo_url', $event || null)">
+            </label>
+          </div>
+          <button type="button" class="mini mini--quitar" [disabled]="!puedeEditar()"
+                  (click)="quitarPatrocinador(i)"
+                  [attr.aria-label]="'Quitar ' + (p.nombre || 'patrocinador')">×</button>
+        </div>
+      }
+    </div>
+
+    @if (!patrocinadores().length) {
+      <p class="nota nota--vacia">Ninguno todavía. La sección no sale en la página si está vacía.</p>
+    }
+
+    @if (puedeEditar()) {
+      <div class="bloque__pie">
+        <button class="boton boton--fantasma" type="button" (click)="anadirPatrocinador()">
+          + Añadir patrocinador
+        </button>
+        <button class="boton" type="button"
+                [disabled]="!patrocinadoresSucios() || guardando()"
+                (click)="guardarPatrocinadores()">
+          {{ guardando() ? 'Guardando…' : 'Guardar patrocinadores' }}
+        </button>
+      </div>
+    }
+  </section>
+}
+
+<!-- El formulario de un aviso, compartido entre «escribir» y «editar»: es el mismo. -->
+<ng-template #formAnuncio>
+  <form class="form" (submit)="$event.preventDefault(); guardarAnuncio()">
+    <div class="rejilla">
+      <label class="ancho-3">
+        <span>Título</span>
+        <input type="text" name="titulo" maxlength="140" required
+               placeholder="El sorteo es el jueves"
+               [ngModel]="titulo()" (ngModelChange)="titulo.set($event)">
+      </label>
+      <label class="ancho-3">
+        <span>Cuerpo (opcional)</span>
+        <textarea name="cuerpo" rows="3" maxlength="4000"
+                  placeholder="A las 8:00 p. m. en el Discord. No hace falta estar, pero se ve."
+                  [ngModel]="cuerpo()" (ngModelChange)="cuerpo.set($event)"></textarea>
+      </label>
+      <label class="casilla ancho-3">
+        <input type="checkbox" name="fijado" [ngModel]="fijado()"
+               (ngModelChange)="fijado.set($event)">
+        <span>Fijarlo arriba de los demás</span>
+      </label>
+    </div>
+    <div class="bloque__pie">
+      <button class="boton" type="submit" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar aviso' }}
+      </button>
+      <button class="boton boton--fantasma" type="button" (click)="cerrarAnuncio()">Dejarlo</button>
+    </div>
+  </form>
+</ng-template>

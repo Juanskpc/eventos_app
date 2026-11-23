@@ -1,0 +1,133 @@
+// ============================================================
+// Tokens de diseño del PANEL de eventos.
+//
+// No son «parecidos» a los del admin: son LOS MISMOS. El libro de marca (2026-10-26) manda
+// violeta profundo para lo que se pulsa, azul noche para el texto y la barra lateral, y lavanda
+// solo como relleno. Un organizador entra aquí desde la consola de EscalApp y no debe notar que
+// cambió de aplicación.
+//
+// Hasta 2026-11-04 este archivo era una copia VIEJA del tema del admin (índigo #312E81) y
+// además no lo importaba nadie: cada vista del panel redeclaraba sus propios `--p-*` a mano.
+// Por eso el panel se veía de otra casa. Ahora los `--p-*` viven aquí una sola vez y las vistas
+// los heredan; lo que cambie aquí cambia en las seis pantallas a la vez.
+//
+// El PORTAL público no usa nada de esto: tiene sus `--ev-*` en el `:host` de su componente,
+// porque la misma página se pinta también dentro de la vista previa del panel.
+// ============================================================
+
+:root {
+  // --- Colores principales ---
+  --color-primary: #5d5497;
+  --color-primary-hover: #4b4482;
+  --color-primary-light: #847bb4; // solo relleno: barras, fondos tenues. NUNCA en texto (3,8:1)
+  --color-on-primary: #ffffff;
+  --color-primary-rgb: 93, 84, 151;
+
+  // --- Fondo y superficies ---
+  --color-bg: #f4f3f8;
+  --color-surface: #ffffff;
+  --color-surface-hover: #efedf6;
+  --color-surface-elevated: #ffffff;
+  // Sombras teñidas de azul noche: una gris pura sobre el fondo lavanda se ve sucia.
+  --shadow-sm: 0 1px 2px rgba(33, 33, 66, 0.06);
+  --shadow-md: 0 2px 8px rgba(33, 33, 66, 0.08);
+  --shadow-lg: 0 8px 24px rgba(33, 33, 66, 0.12);
+  --shadow-elevated: 0 2px 8px rgba(33, 33, 66, 0.08);
+
+  // --- Texto ---
+  --color-text-primary: #212142;
+  --color-text: var(--color-text-primary);
+  --color-text-secondary: #4f4c68;
+  --color-text-muted: #6c6987;
+
+  // --- Bordes ---
+  --color-border: #dedaea;
+  --color-border-strong: #cbc4de;
+
+  // --- Barra lateral (azul noche) ---
+  --color-sidebar-bg: #212142;
+  --color-sidebar-text: #cdc9e6;
+  --color-sidebar-text-strong: #ffffff;
+  --color-sidebar-hover: rgba(255, 255, 255, 0.07);
+  --color-sidebar-active: rgba(132, 123, 180, 0.32);
+  --color-sidebar-border: rgba(255, 255, 255, 0.08);
+  --color-sidebar-focus: #a9a2d0;
+
+  // --- Estados (semánticos: no cambian con la marca) ---
+  --color-success: #17734f;
+  --color-success-bg: #e6f1eb;
+  --color-error: #c62828;
+  --color-error-bg: #ffebee;
+  --color-warning: #9a4a00;
+  --color-warning-bg: #fff3e0;
+  --color-info: #3b4f8a;
+  --color-info-bg: #eceefa;
+
+  // --- Focus ---
+  --color-focus: var(--color-primary);
+  --focus-ring: 0 0 0 3px rgba(var(--color-primary-rgb), 0.35);
+
+  // --- Movimiento ---
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+
+  // --- Tipografía ---
+  // Inter, la del admin y la de los verticales. General Sans se queda SOLO para el portal
+  // público, que es cartel y no pantalla de trabajo.
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu,
+    Cantarell, 'Helvetica Neue', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
+
+  // --- Espaciado ---
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --spacing-2xl: 3rem;
+
+  // --- Bordes ---
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  // ==========================================================
+  // La familia `--p-*` del panel de eventos.
+  //
+  // Es una CAPA DE NOMBRES, no una paleta nueva: cada token apunta al `--color-*` que le
+  // corresponde. Existe porque las seis vistas ya estaban escritas contra estos nombres, y
+  // porque leer `--p-tinta-2` dentro de una regla de esta app dice más que `--color-text-muted`.
+  // Lo que NO puede volver a pasar es que alguien le ponga un valor literal: el día que la marca
+  // cambie, se cambia arriba y ya.
+  // ==========================================================
+  --p-fondo: var(--color-bg);
+  --p-panel: var(--color-surface);
+  --p-borde: var(--color-border);
+  --p-tinta: var(--color-text-primary);
+  --p-tinta-2: var(--color-text-muted);
+  --p-primario: var(--color-primary);
+  --p-primario-hover: var(--color-primary-hover);
+  --p-peligro: var(--color-error);
+  --p-aviso: var(--color-warning);
+  --p-bien: var(--color-success);
+
+  /** Relleno suave DENTRO de una tarjeta blanca (una subtarjeta, una fila de formulario). */
+  --p-tenue: #f6f5fa;
+  /** El mismo relleno un punto más marcado: cabeceras de tabla, pastillas neutras. */
+  --p-tenue-2: var(--color-surface-hover);
+  /** Tinte de marca para destacar sin gritar: el enlace de acceso, la fila clasificada. */
+  --p-primario-tenue: color-mix(in srgb, var(--color-primary) 9%, #ffffff);
+  --p-primario-borde: color-mix(in srgb, var(--color-primary) 26%, #ffffff);
+
+  /** Alto común de input, select y botón. Que los tres midan igual es la mitad del orden. */
+  --alto-campo: 40px;
+}

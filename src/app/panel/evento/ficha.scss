@@ -1,0 +1,105 @@
+/**
+ * La ficha del evento: todo lo que se configura antes de abrir inscripciones.
+ *
+ * Los widgets comunes (botón, chip, aviso, bloque, rejilla, vacío, el enlace que se copia) vienen
+ * del juego compartido del panel. Aquí solo va lo propio: el editor de preguntas y el pie fijo.
+ *
+ * ## El ancho
+ *
+ * Con `max-width: 920px` la ficha dejaba dos tercios de un monitor de 27" en blanco. Pero
+ * tampoco es un tablero: estirar un formulario a 2.500 px da campos de medio metro.
+ *
+ * El reparto sale de lo que ya es cada bloque. Los dos que están SIEMPRE abiertos («Qué es y
+ * cuándo», «Cómo se entra») son dos formularios largos y van uno al lado del otro. Los
+ * plegables son una línea mientras están cerrados —poner uno al lado de un formulario de diez
+ * campos deja un hueco del alto de la pantalla—, así que cruzan el ancho entero: cerrados
+ * ocupan un renglón, y al abrirlos reciben todo el sitio, que es justo lo que piden el editor
+ * de preguntas y el cartel.
+ */
+@use '../../../styles/panel-ui';
+
+:host { display: block; }
+
+/* ── Cabecera ────────────────────────────────────────────────────────── */
+
+.cabecera { align-items: flex-start; margin-bottom: var(--spacing-lg); }
+.cabecera__slug { font-family: var(--font-mono); font-size: 13px; }
+
+/* ── Los bloques ─────────────────────────────────────────────────────── */
+
+/*
+ * Dos columnas exactas, no `auto-fit`. Con `auto-fit` la pantalla cabía en tres pistas y, como
+ * los plegables cruzan de `1 / -1`, ninguna quedaba vacía para colapsar: los dos formularios se
+ * quedaban en los dos primeros tercios y el tercero en blanco. Aquí solo hay dos cosas abiertas,
+ * así que dos columnas y se acabó.
+ */
+.ficha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  max-width: 1800px;
+}
+
+@media (min-width: 1100px) {
+  .ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Un plegable cerrado es un renglón: al lado de un formulario largo dejaría un hueco enorme. */
+.bloque--plegado { grid-column: 1 / -1; }
+
+/* ── El editor del formulario de inscripción ──────────────────────────── */
+
+/*
+ * Cada pregunta es una tarjeta con su rejilla dentro, no una fila de tabla. Son seis cosas por
+ * campo (qué se pregunta, de qué tipo, las opciones, la ayuda, si es obligatorio y si va por
+ * jugador) y en una tabla cada una tendría 90 px: imposible de leer y peor de editar.
+ */
+.campos { display: grid; gap: 12px; margin-top: var(--spacing-md); }
+
+.campoed {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  background: var(--p-tenue);
+  border: 1px solid var(--p-borde);
+  border-radius: var(--radius-md);
+}
+.campoed__orden { display: grid; gap: 4px; }
+/* Dos columnas y no las tres de la ficha: la tarjeta mide la mitad y con tres, «Obligatorio»
+   acababa huérfano a la derecha de la ayuda. */
+.campoed__cuerpo { background: transparent; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* La clave se enseña, no se edita: es lo que ata las respuestas ya guardadas. */
+.campoed__clave {
+  grid-column: 1 / -1; margin: 0;
+  font-size: var(--font-size-xs); color: var(--p-tinta-2);
+  code { font-family: var(--font-mono); }
+}
+
+.campos__pie { display: flex; gap: 10px; flex-wrap: wrap; margin-top: var(--spacing-md); }
+
+/* ── Pie ─────────────────────────────────────────────────────────────── */
+
+/* Cruza las dos columnas: guardar es del formulario entero, no de la sección de la derecha. */
+.pie {
+  grid-column: 1 / -1;
+  position: sticky; bottom: 0; z-index: 5;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 14px var(--spacing-lg);
+  background: var(--p-panel);
+  border: 1px solid var(--p-borde);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 -6px 18px rgba(33, 33, 66, 0.07);
+}
+.pie__estado { color: var(--p-tinta-2); font-size: 13px; }
+.pie__estado--ok { color: var(--color-success); font-weight: 600; }
+.pie__separador { flex: 1 1 auto; }
+
+.acceso { margin-top: var(--spacing-md); }
+
+@media (max-width: 760px) {
+  .pie { position: static; box-shadow: none; }
+}

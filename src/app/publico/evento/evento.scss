@@ -1,0 +1,1349 @@
+/**
+ * Portal público del evento.
+ *
+ * Dos capas que conviene no confundir:
+ *
+ * · **El MATERIAL** es «loud and lit» (2026-11-04): base oscura, filos de 1 px dibujados con
+ *   degradado, resplandor del acento y profundidad. Los mixins están en `_materia.scss`.
+ * · **La ESTRUCTURA** se rehízo el 2026-11-05: héroe compacto con reloj, una franja de acción,
+ *   un índice pegajoso y secciones que **se ordenan solas según el estado del evento**. Antes la
+ *   información estaba repartida —la modalidad en el subtítulo de la portada, el aforo en un
+ *   contador, el check-in dentro de un párrafo— y la página no se entendía de un vistazo.
+ *
+ * Reglas que no se rompen:
+ *
+ * · Los tokens `--ev-*` se declaran en el **`:host`**, NUNCA en `:root`. Los de abajo son los de
+ *   respaldo; el componente los pisa con los de la plantilla del evento. En `:root` teñirían
+ *   entera la vista previa del panel.
+ * · Nunca se puentean con los `--color-*` del admin ni con los `--es-*` de la landing.
+ * · **Ni un color literal fuera del bloque de tokens.** Hay dos plantillas (una clara) y el
+ *   organizador puede teñir fondo y acento: todo se deriva con `color-mix`.
+ * · **El aire vertical lo pone `.cuerpo`, no cada sección.** Que cada una trajera el suyo es lo
+ *   que hacía que la página no tuviera ritmo.
+ */
+@use './materia' as m;
+
+:host {
+  /* ── La paleta de la plantilla (la pisa el componente) ───────────────── */
+  --ev-fondo: #0B0B0B;
+  --ev-fondo-2: #141414;
+  --ev-tinta: #FFFFFF;
+  --ev-tinta-2: rgba(255, 255, 255, 0.74);
+  --ev-acento: #E9FF1F;
+  --ev-sobre-acento: #000000;
+  --ev-papel: #E7E7E7;
+  --ev-sobre-papel: #000000;
+  --ev-papel-2: #4a4a4a;
+
+  /* ── La materia, derivada de lo anterior ─────────────────────────────── */
+  --ev-radio: 4px;
+  --ev-linea: color-mix(in srgb, var(--ev-tinta) 11%, transparent);
+  --ev-linea-fuerte: color-mix(in srgb, var(--ev-tinta) 30%, transparent);
+  --ev-superficie: color-mix(in srgb, var(--ev-tinta) 4%, var(--ev-fondo));
+  --ev-superficie-2: color-mix(in srgb, var(--ev-tinta) 8%, var(--ev-fondo));
+  --ev-velo: color-mix(in srgb, var(--ev-acento) 9%, transparent);
+  --ev-brillo: color-mix(in srgb, var(--ev-acento) 42%, transparent);
+  --ev-brillo-radio: 34px;
+  --ev-sombra: 0 24px 56px -34px rgb(0 0 0 / 0.9);
+
+  --t-grande: clamp(38px, 4.6vw, 76px);
+  --t-medio: clamp(26px, 2.2vw, 34px);
+  --t-cuerpo: 18px;
+  --t-chico: 15px;
+  --t-cifra: clamp(52px, 6.4vw, 100px);
+  --t-display: clamp(104px, 14vw, 220px);
+
+  --margen: clamp(20px, 4vw, 56px);
+  --paso: cubic-bezier(0.22, 1, 0.36, 1);
+
+  display: block;
+  background: var(--ev-fondo);
+  color: var(--ev-tinta);
+  font-size: var(--t-cuerpo);
+  line-height: 1.55;
+  overflow-x: clip;
+}
+
+h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+p { margin: 0; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--ev-acento);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--ev-velo);
+}
+
+.vacio {
+  min-height: 100svh;
+  display: grid; place-content: center; text-align: center; gap: 12px;
+  padding: var(--margen);
+  h1 { font-size: var(--t-grande); }
+  p { color: var(--ev-tinta-2); max-width: 46ch; }
+}
+
+/* ── Botones: una sola forma ──────────────────────────────────────────── */
+
+.boton {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 52px; padding: 0 26px;
+  background: var(--ev-acento); color: var(--ev-sobre-acento);
+  font-size: 17px; font-weight: 600; text-decoration: none;
+  border: 2px solid var(--ev-acento); border-radius: var(--ev-radio);
+  overflow: hidden;
+  transition:
+    transform 180ms var(--paso),
+    box-shadow 220ms var(--paso),
+    background-color 160ms linear,
+    color 160ms linear,
+    border-color 160ms linear;
+}
+/* El barrido de luz al pasar por encima. En un pseudoelemento para no pedir un `<span>` más. */
+.boton::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--ev-tinta) 42%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 620ms var(--paso);
+  pointer-events: none;
+}
+.boton:hover {
+  background: var(--ev-tinta); border-color: var(--ev-tinta); color: var(--ev-fondo);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.8), 0 0 42px -12px var(--ev-brillo);
+}
+.boton:hover::after { transform: translateX(120%); }
+.boton:active { transform: translateY(1px); }
+.boton--grande { min-height: 60px; padding: 0 34px; font-size: 18px; }
+.boton--hueco {
+  background: transparent; color: var(--ev-acento);
+  box-shadow: inset 0 0 24px -16px var(--ev-brillo);
+}
+.boton--hueco:hover { background: var(--ev-acento); color: var(--ev-sobre-acento); border-color: var(--ev-acento); }
+
+/* ── EL ESTADO ────────────────────────────────────────────────────────── */
+
+/*
+ * Solo dos estados se salen del tono neutro, y son los dos que piden algo del visitante: se
+ * puede entrar, o se está jugando.
+ */
+.estado {
+  display: inline-flex; align-items: center; gap: 8px;
+  width: fit-content;
+  padding: 6px 14px;
+  border: 1px solid var(--ev-linea-fuerte); border-radius: var(--ev-radio);
+  background: var(--ev-superficie);
+  color: var(--ev-tinta-2);
+  font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+}
+.estado::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; flex-shrink: 0;
+}
+.estado--inscripcion_abierta {
+  background: var(--ev-acento); border-color: var(--ev-acento); color: var(--ev-sobre-acento);
+  box-shadow: 0 0 34px -14px var(--ev-brillo);
+}
+.estado--en_curso {
+  border-color: var(--ev-acento); color: var(--ev-acento); background: var(--ev-velo);
+
+  &::before { box-shadow: 0 0 10px var(--ev-brillo); }
+  @media (prefers-reduced-motion: no-preference) {
+    &::before { animation: ev-respira 1.8s ease-in-out infinite; }
+  }
+}
+
+/* ── HÉROE ────────────────────────────────────────────────────────────── */
+
+/*
+ * Tres cosas: el nombre, cuánto falta y el botón. Nada más.
+ *
+ * Antes la portada cargaba además con la modalidad, el aforo, la cuenta atrás y el sitio,
+ * repartidos por tres esquinas de una pantalla completa. Todo eso bajó a la ficha técnica; aquí
+ * se queda lo que decide si alguien sigue leyendo. El cartel es una columna de verdad, no un
+ * recorte pegado en una esquina: es la imagen con la que el evento se reconoce.
+ */
+.heroe {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 72px);
+  min-height: min(84svh, 760px);
+  padding: 13vh var(--margen) 9vh;
+  overflow: clip;
+  isolation: isolate;
+}
+.heroe::before {
+  content: '';
+  position: absolute; inset: -20% -10% auto -10%; height: 150%;
+  z-index: 0;
+  background:
+    radial-gradient(58% 48% at 10% 6%, var(--ev-velo), transparent 70%),
+    radial-gradient(48% 42% at 92% 70%, color-mix(in srgb, var(--ev-acento) 6%, transparent), transparent 72%),
+    linear-gradient(var(--ev-linea) 1px, transparent 1px) 0 0 / 100% 64px,
+    linear-gradient(90deg, var(--ev-linea) 1px, transparent 1px) 0 0 / 64px 100%;
+  -webkit-mask-image: radial-gradient(120% 90% at 26% 18%, #000 18%, transparent 76%);
+  mask-image: radial-gradient(120% 90% at 26% 18%, #000 18%, transparent 76%);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.heroe__dicho {
+  position: relative; z-index: 2;
+  display: grid; justify-items: start; gap: 22px;
+  min-width: 0;
+}
+.heroe__titulo {
+  font-size: clamp(46px, 6.4vw, 104px);
+  line-height: 0.86; letter-spacing: -0.035em;
+}
+.heroe__linea { display: block; }
+.heroe__linea--acento {
+  color: var(--ev-acento);
+  text-shadow: 0 0 calc(var(--ev-brillo-radio) * 2) var(--ev-brillo);
+}
+.heroe__frase { max-width: 44ch; color: var(--ev-tinta-2); }
+.heroe__boton { margin-top: 2px; }
+.heroe__quien { font-size: var(--t-chico); color: var(--ev-tinta-2); }
+.marca { font-weight: 700; letter-spacing: -0.02em; color: var(--ev-tinta); }
+
+/* ── EL RELOJ ─────────────────────────────────────────────────────────── */
+
+/*
+ * A qué cuenta lo decide el estado (ver `cuenta()` en el componente): a la apertura de las
+ * inscripciones, a su cierre o al pitido inicial. Cuatro cifras separadas y no una frase, porque
+ * lo que se mira de reojo mientras se decide ir o no es el número de días.
+ */
+.reloj { display: grid; gap: 10px; }
+.reloj__rotulo {
+  font-size: var(--t-chico); font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--ev-tinta-2);
+}
+.reloj__bloques { display: flex; align-items: flex-end; gap: 10px; }
+.reloj__bloque {
+  display: flex; align-items: baseline; gap: 2px;
+
+  b {
+    font-size: clamp(34px, 3.6vw, 56px); font-weight: 700;
+    line-height: 0.9; letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ev-acento);
+    text-shadow: 0 0 var(--ev-brillo-radio) var(--ev-brillo);
+  }
+  i {
+    font-style: normal; font-weight: 700;
+    font-size: var(--t-chico); color: var(--ev-tinta-2);
+  }
+}
+.reloj__bloque + .reloj__bloque { padding-left: 8px; }
+
+.heroe__cartel {
+  position: relative; z-index: 1;
+  margin: 0;
+  border-radius: var(--ev-radio);
+  overflow: hidden;
+  border: 1px solid var(--ev-linea-fuerte);
+  box-shadow: var(--ev-sombra), 0 0 100px -46px var(--ev-brillo);
+
+  img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .heroe__dicho { animation: ev-entra 620ms var(--paso) both; }
+  .heroe__cartel { animation: ev-entra 760ms 120ms var(--paso) both; }
+}
+
+/* ── LA FRANJA — una sola cosa que hacer ──────────────────────────────── */
+
+/*
+ * El carril de acción: lo que toca AHORA, del ancho de la página y sin nada que compita. Se
+ * pinta en el acento solo cuando hay algo que hacer; cuando únicamente informa («las
+ * inscripciones se cerraron con 8 inscritos») se queda en superficie, porque gritar un dato es
+ * ruido.
+ */
+.franja {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 24px; flex-wrap: wrap;
+  padding: 20px var(--margen);
+  background: var(--ev-superficie);
+  border-block: 1px solid var(--ev-linea);
+}
+.franja__dicho { font-size: var(--t-cuerpo); font-weight: 600; color: var(--ev-tinta); }
+.franja--fuerte {
+  background: var(--ev-acento);
+  border-color: var(--ev-acento);
+  color: var(--ev-sobre-acento);
+  box-shadow: 0 0 80px -40px var(--ev-brillo);
+
+  .franja__dicho { color: var(--ev-sobre-acento); }
+  /* Sobre el acento, el botón se invierte: amarillo sobre amarillo no es un botón. */
+  .franja__boton {
+    background: var(--ev-sobre-acento); border-color: var(--ev-sobre-acento);
+    color: var(--ev-acento);
+
+    &:hover { background: var(--ev-fondo); border-color: var(--ev-fondo); color: var(--ev-acento); }
+  }
+}
+
+/* ── LOS SALTOS — índice pegajoso ─────────────────────────────────────── */
+
+.saltos {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; gap: 4px;
+  padding: 10px var(--margen);
+  background: color-mix(in srgb, var(--ev-fondo) 86%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--ev-linea);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
+}
+.saltos__a {
+  flex-shrink: 0;
+  padding: 8px 14px; border-radius: var(--ev-radio);
+  color: var(--ev-tinta-2);
+  font-size: var(--t-chico); font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none;
+  transition: color 160ms linear, background-color 160ms linear;
+
+  &:hover { color: var(--ev-acento); background: var(--ev-velo); }
+}
+
+/* ── EL CUERPO Y SUS SECCIONES ────────────────────────────────────────── */
+
+/*
+ * Columna flexible: el ORDEN de las secciones lo decide el estado del evento con `order`. El
+ * documento conserva un orden natural para el crawler de WhatsApp y para quien lo lea sin hoja
+ * de estilos; lo que cambia es dónde cae cada bloque.
+ *
+ * Y el aire vertical lo pone ESTE contenedor, una sola vez. Que cada sección trajera su propio
+ * `11vh` o `14vh` hacía que entre dos vecinas hubiera el doble que dentro de una, y que el hueco
+ * cambiara según qué par cayera junto: eso es lo que se veía como «sin simetría».
+ */
+.cuerpo {
+  display: flex; flex-direction: column;
+  gap: clamp(72px, 10vh, 132px);
+  padding-block: clamp(64px, 9vh, 116px);
+}
+/* Bajo la barra pegajosa: sin esto, un salto deja el título debajo del índice. */
+.cuerpo > * { scroll-margin-top: 72px; }
+
+/*
+ * Un solo tratamiento de título para TODAS las secciones. Antes cada una tenía el suyo —el
+ * cuadro y los inscritos en display de 92 px, las cifras en 34— y la página se leía como cinco
+ * páginas pegadas.
+ */
+.seccion__titulo {
+  position: relative;
+  padding-top: 18px;
+  font-size: clamp(34px, 5.6vw, 64px);
+  line-height: 0.86; letter-spacing: -0.04em; text-transform: uppercase;
+}
+.seccion__titulo::before {
+  content: '';
+  position: absolute; top: 0; left: 0; width: 56px; height: 3px;
+  background: var(--ev-acento);
+  box-shadow: 0 0 16px var(--ev-brillo);
+}
+
+/* ── AVISOS ───────────────────────────────────────────────────────────── */
+
+/*
+ * En rejilla: un aviso es corto —«el sorteo ya está hecho», «check-in desde la 1:30»— y en una
+ * sola columna dejaban medio monitor en negro obligando a desplazar por tres frases.
+ */
+.avisos {
+  padding-inline: var(--margen);
+  display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  align-items: start;
+
+  h2 { grid-column: 1 / -1; font-size: var(--t-medio); }
+}
+.aviso {
+  display: grid; gap: 6px;
+  padding: 18px 22px;
+  @include m.marco;
+  @include m.revela(18px);
+  transition: transform 240ms var(--paso), box-shadow 240ms var(--paso);
+
+  h3 { font-size: var(--t-cuerpo); }
+  p { color: var(--ev-tinta-2); }
+
+  &:hover { transform: translateY(-2px); box-shadow: var(--ev-sombra); }
+}
+/* El fijado es el que el organizador quiere que se lea primero. */
+.aviso--fijado {
+  @include m.marco-vivo;
+  position: relative;
+
+  h3 { color: var(--ev-acento); }
+  &::before {
+    content: '';
+    position: absolute; left: -1px; top: 10%; bottom: 10%; width: 2px;
+    background: var(--ev-acento);
+    box-shadow: 0 0 16px var(--ev-brillo);
+  }
+}
+
+/* ── VISTA GENERAL — la ficha técnica ─────────────────────────────────── */
+
+/*
+ * Lo que alguien pregunta antes de decidir si va: modalidad, juego, cómo se participa, formato,
+ * aforo, cuándo, dónde, hasta cuándo hay inscripción, check-in y quién reporta el resultado.
+ *
+ * Estaba repartido por media página y por eso el evento «no se entendía». Aquí va junto y en
+ * fichas del MISMO tamaño: la simetría es la mitad del orden.
+ */
+.vista { padding-inline: var(--margen); display: grid; gap: 28px; }
+.vista__rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+.dato {
+  display: grid; gap: 6px; align-content: start;
+  padding: 18px 20px;
+  @include m.marco;
+  @include m.revela(16px);
+  transition: transform 240ms var(--paso), box-shadow 240ms var(--paso);
+
+  &:hover { transform: translateY(-2px); box-shadow: var(--ev-sombra); }
+}
+.dato__rotulo {
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--ev-acento);
+}
+.dato__valor { font-size: var(--t-cuerpo); font-weight: 600; line-height: 1.35; }
+
+/* ── EL PREMIO ────────────────────────────────────────────────────────── */
+
+/*
+ * Es lo que convence a alguien de entrar en una lista de espera, así que cuando el torneo está
+ * lleno esta sección sube justo detrás de los avisos (ver `PRIORIDAD` en el componente).
+ */
+.premio { padding-inline: var(--margen); display: grid; gap: 22px; }
+.premio__texto {
+  padding: clamp(28px, 4vw, 52px);
+  border-radius: var(--ev-radio);
+  background:
+    radial-gradient(80% 120% at 8% 0%, color-mix(in srgb, var(--ev-tinta) 24%, var(--ev-acento)), transparent 62%),
+    var(--ev-acento);
+  color: var(--ev-sobre-acento);
+  font-size: clamp(30px, 4.2vw, 62px); font-weight: 700;
+  line-height: 1.02; letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  box-shadow: 0 0 100px -44px var(--ev-brillo);
+}
+.premio__pie { color: var(--ev-tinta-2); font-size: var(--t-chico); }
+
+/* ── EL TORNEO — la escalera de afirmaciones ──────────────────────────── */
+
+.intro {
+  position: relative;
+  padding-inline: var(--margen);
+  display: grid; gap: 26px;
+  overflow: clip;
+}
+.intro::before {
+  content: '';
+  position: absolute; inset: 0; z-index: 0;
+  background:
+    radial-gradient(40% 70% at 6% 40%, var(--ev-velo), transparent 70%),
+    radial-gradient(36% 60% at 84% 10%, color-mix(in srgb, var(--ev-acento) 6%, transparent), transparent 72%);
+  pointer-events: none;
+}
+.escalera {
+  position: relative; z-index: 1;
+  padding: clamp(28px, 3.4vw, 48px);
+  @include m.marco(color-mix(in srgb, var(--ev-tinta) 3%, var(--ev-fondo)));
+  @include m.revela;
+  font-size: var(--t-medio); font-weight: 700; line-height: 1.25; letter-spacing: -0.02em;
+}
+/* Las escuadras del visor, sobre los dos pseudoelementos libres de la tarjeta. */
+.escalera::before,
+.escalera::after {
+  content: '';
+  position: absolute; width: 18px; height: 18px; pointer-events: none; opacity: 0.8;
+}
+.escalera::before { top: -1px; left: -1px; border-top: 2px solid var(--ev-acento); border-left: 2px solid var(--ev-acento); }
+.escalera::after { bottom: -1px; right: -1px; border-bottom: 2px solid var(--ev-acento); border-right: 2px solid var(--ev-acento); }
+
+.escalera__l { display: block; }
+/* La primera afirmación es la que importa: va en el acento. */
+.escalera__l:first-child { color: var(--ev-acento); }
+.escalera__l:nth-child(2) { padding-left: 6vw; }
+.escalera__l:nth-child(3) { padding-left: 12vw; }
+.escalera__l:nth-child(n + 4) { padding-left: 16vw; }
+
+.intro__nota { position: relative; z-index: 1; max-width: 72ch; color: var(--ev-tinta-2); }
+
+/*
+ * Las fotos van DEBAJO y a dos columnas, no en una columna lateral. En lateral medían más que el
+ * texto y dejaban un hueco del alto de media pantalla justo debajo de la afirmación: era el
+ * agujero más visible de la página.
+ */
+.intro__fotos {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+
+  img {
+    aspect-ratio: 16 / 9; object-fit: cover; width: 100%;
+    border: 1px solid var(--ev-linea);
+    border-radius: var(--ev-radio);
+    transition: transform 420ms var(--paso), box-shadow 420ms var(--paso), border-color 240ms linear;
+  }
+  img:hover {
+    transform: translateY(-4px) scale(1.012);
+    border-color: color-mix(in srgb, var(--ev-acento) 45%, transparent);
+    box-shadow: var(--ev-sombra), 0 0 50px -24px var(--ev-brillo);
+  }
+}
+
+/* ── AMBIENTE ─────────────────────────────────────────────────────────── */
+
+.banda { position: relative; }
+.banda__foto { width: 100%; height: clamp(300px, 46svh, 520px); object-fit: cover; }
+/* El velo de arriba y de abajo cose la foto con las secciones vecinas: sin él, una banda
+   fotográfica entre dos negros se lee como un recorte pegado. */
+.banda::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    var(--ev-fondo),
+    transparent 22%,
+    transparent 58%,
+    color-mix(in srgb, var(--ev-fondo) 92%, transparent)
+  );
+  pointer-events: none;
+}
+.banda__pie {
+  position: absolute; z-index: 1; left: var(--margen); bottom: clamp(20px, 4vh, 44px);
+  max-width: min(62ch, calc(100% - var(--margen) * 2));
+  padding: 16px 22px;
+  @include m.marco(color-mix(in srgb, var(--ev-fondo) 78%, transparent));
+  backdrop-filter: blur(12px);
+  color: var(--ev-tinta);
+  font-size: var(--t-cuerpo); font-weight: 500;
+}
+
+/* ── INSCRITOS ────────────────────────────────────────────────────────── */
+
+.inscritos { padding-inline: var(--margen); display: grid; gap: 18px; }
+.inscritos__nota { color: var(--ev-tinta-2); font-size: var(--t-chico); max-width: 62ch; }
+
+.lista {
+  display: grid; gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+}
+.fila {
+  position: relative;
+  display: flex; align-items: center; gap: 16px;
+  min-height: 56px; padding: 0 18px;
+  @include m.marco;
+  @include m.revela(14px);
+  text-decoration: none;
+  transition: transform 220ms var(--paso), box-shadow 220ms var(--paso);
+
+  &:hover { transform: translateX(4px); box-shadow: var(--ev-sombra); }
+}
+.fila__pos {
+  font-weight: 700; font-style: italic; font-size: 19px;
+  min-width: 2ch; font-variant-numeric: tabular-nums; color: var(--ev-tinta-2);
+}
+.fila:first-child .fila__pos { @include m.cifra-viva; }
+.fila__nick { font-weight: 600; }
+.fila__marca { margin-left: auto; font-size: var(--t-chico); color: var(--ev-tinta-2); }
+/* Quien ya pasó lista lleva su marca en una pastilla encendida: en una lista de dieciséis, la
+   palabra suelta en el margen derecho no se distingue del guion de los demás. */
+.fila--checkin .fila__marca {
+  padding: 3px 10px; border-radius: var(--ev-radio);
+  background: var(--ev-velo);
+  color: var(--ev-acento); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px;
+}
+.fila--libre {
+  @include m.marco-vivo(color-mix(in srgb, var(--ev-acento) 10%, var(--ev-fondo)));
+  .fila__pos, .fila__nick, .fila__marca { color: var(--ev-acento); }
+  &:hover { @include m.marco-vivo(color-mix(in srgb, var(--ev-acento) 18%, var(--ev-fondo))); }
+}
+
+/* ── EL CUADRO ────────────────────────────────────────────────────────────
+ *
+ * Tres decisiones que no se ven en el código:
+ *
+ * · **El ganador no se pinta con un bloque de neón: se ILUMINA.** Campo teñido al 12 %, una
+ *   barra de acento en el canto izquierdo y el marcador encendido. El bloque lleno aplastaba el
+ *   nombre y dos ganadores seguidos hacían una pared amarilla.
+ * · **Cada ronda reparte sus tarjetas por todo el alto** (`space-around`), que es lo que deja
+ *   cuartos a la altura de los dos octavos que lo alimentan. Sin eso hay que ir contando.
+ * · **En el teléfono el cuadro se desliza de lado, no se apila.** Un cuadro apilado por rondas
+ *   deja de ser un cuadro: lo que cuenta es de dónde viene cada nombre.
+ */
+
+.cuadro { padding-inline: var(--margen); display: grid; gap: 40px; }
+.cuadro__cabeza { display: grid; gap: 14px; }
+
+.fase { display: grid; gap: 20px; }
+.fase__nombre { font-size: var(--t-medio); }
+.fase__resumen { color: var(--ev-tinta-2); font-size: var(--t-chico); max-width: 64ch; }
+
+/* ── El podio ─────────────────────────────────────────────────────────── */
+
+.podio { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.podio__puesto {
+  display: flex; align-items: baseline; gap: 18px;
+  min-height: 56px; padding: 10px 18px;
+  @include m.marco;
+  @include m.revela(16px);
+}
+.podio__cifra {
+  font-weight: 700; font-style: italic; font-size: 19px;
+  min-width: 2ch; font-variant-numeric: tabular-nums; color: var(--ev-tinta-2);
+}
+.podio__nombre { font-weight: 600; }
+.podio__puesto--uno {
+  border-color: transparent;
+  background:
+    radial-gradient(80% 160% at 0% 100%, color-mix(in srgb, var(--ev-tinta) 22%, var(--ev-acento)), transparent 60%),
+    var(--ev-acento);
+  color: var(--ev-sobre-acento);
+  align-items: end; padding: 24px 18px;
+  box-shadow: 0 0 80px -34px var(--ev-brillo);
+
+  .podio__cifra { font-size: var(--t-cifra); line-height: 0.85; letter-spacing: -0.04em; color: inherit; }
+  .podio__nombre {
+    font-size: var(--t-grande); font-weight: 700;
+    line-height: 0.9; letter-spacing: -0.035em;
+  }
+}
+
+/* ── La llave ─────────────────────────────────────────────────────────── */
+
+.rondas {
+  display: flex; align-items: stretch; gap: 22px;
+  overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-bottom: 10px;
+  /* El cuadro se sale del margen a propósito: lo que se desliza se desliza de borde a borde. */
+  margin-inline: calc(var(--margen) * -1);
+  padding-inline: var(--margen);
+}
+.ronda {
+  flex: 1 0 248px; min-width: 248px;
+  scroll-snap-align: start;
+  display: grid; grid-template-rows: auto 1fr; gap: 12px;
+}
+.ronda__nombre {
+  display: flex; align-items: center; gap: 10px;
+  font-size: var(--t-chico); font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ev-acento);
+
+  /* La raya que sigue al rótulo hasta el final de la columna: es lo que hace que una lista de
+     rondas se lea como la cabecera de un cuadro y no como tres listas sueltas. */
+  &::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--ev-brillo), transparent);
+  }
+}
+.ronda__partidos {
+  display: flex; flex-direction: column; justify-content: space-around; gap: 10px;
+}
+
+.serie {
+  position: relative;
+  display: grid;
+  @include m.marco;
+  transition: transform 240ms var(--paso), box-shadow 240ms var(--paso);
+
+  &:hover { transform: translateY(-2px); box-shadow: var(--ev-sombra); }
+}
+/* Los tirantes entre columnas: medio hueco a cada lado, que juntos cierran la separación. No son
+   la llave entera dibujada —con byes y descansos las uniones verticales mienten—, pero son lo
+   que hace que tres columnas se lean como un cuadro. */
+.rondas .ronda:not(:last-child) .serie::after,
+.rondas .ronda:not(:first-child) .serie::before {
+  content: '';
+  position: absolute; top: 50%; width: 11px; height: 1px;
+  background: var(--ev-linea-fuerte);
+  pointer-events: none;
+}
+.rondas .ronda:not(:last-child) .serie::after { right: -12px; }
+.rondas .ronda:not(:first-child) .serie::before { left: -12px; }
+
+/* El redondeo va en los lados y no en la tarjeta: con `overflow: hidden` en `.serie` los
+   tirantes quedaban recortados antes de salir. */
+.lado {
+  position: relative;
+  display: flex; align-items: center; gap: 12px;
+  min-height: 46px; padding: 0 14px;
+  transition: background-color 200ms linear;
+}
+.serie > :first-child { border-radius: 3px 3px 0 0; }
+.serie > :last-child { border-radius: 0 0 3px 3px; }
+.lado + .lado { border-top: 1px solid var(--ev-linea); }
+.lado__nombre {
+  font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lado__marca {
+  margin-left: auto; font-weight: 700; font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.lado--gana {
+  background: var(--ev-velo);
+  color: var(--ev-tinta);
+
+  &::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--ev-acento);
+    box-shadow: 0 0 14px var(--ev-brillo);
+  }
+  .lado__marca { @include m.cifra-viva; --ev-brillo-radio: 20px; }
+}
+.lado--pierde { color: var(--ev-tinta-2); }
+.lado--hueco .lado__nombre { font-weight: 500; color: var(--ev-tinta-2); }
+.serie__nota {
+  padding: 7px 14px; font-size: 14px; color: var(--ev-tinta-2);
+  border-top: 1px solid var(--ev-linea);
+}
+/* Un bye no se gana: se pasa. Sin barra de acento y sin campo teñido — con el trato de ganador,
+   «pasa directo» se leía como una victoria. */
+.serie--bye .lado--gana {
+  background: transparent;
+  &::before { display: none; }
+  .lado__marca { color: var(--ev-tinta-2); text-shadow: none; }
+}
+/* Lo que todavía se juega respira: un punto de acento que late delante de la nota. */
+.serie--abierta .lado__marca { color: var(--ev-tinta-2); }
+.serie--abierta .serie__nota {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--ev-acento);
+}
+.serie--abierta .serie__nota::before {
+  content: '';
+  width: 7px; height: 7px; flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ev-acento);
+  box-shadow: 0 0 10px var(--ev-brillo);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .serie--abierta .serie__nota::before { animation: ev-respira 1.8s ease-in-out infinite; }
+}
+
+/* ── El suizo: la tabla manda ─────────────────────────────────────────── */
+
+/*
+ * Tabla y jornadas **en paralelo**, no una debajo de otra. Apiladas, la tabla se estiraba al
+ * ancho entero y dejaba el nombre a la izquierda y sus cifras a 1.200 px de distancia; nadie lee
+ * una fila así. Al lado derecho van los cruces, que es lo que explica la tabla.
+ */
+.suizo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 28px;
+  align-items: start;
+}
+.jornadas { display: grid; gap: 22px; }
+
+.tabla {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--ev-linea);
+  border-radius: var(--ev-radio);
+  overflow: hidden;
+}
+.tabla__pie {
+  caption-side: bottom; margin-top: 10px;
+  text-align: left; font-size: 14px; color: var(--ev-tinta-2);
+}
+.tabla thead th {
+  background: var(--ev-acento); color: var(--ev-sobre-acento);
+  padding: 10px 14px; text-align: left; font-size: var(--t-chico); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.tabla td { padding: 12px 14px; border-top: 1px solid var(--ev-linea); }
+.tabla tbody tr { background: var(--ev-superficie); transition: background-color 180ms linear; }
+.tabla tbody tr:nth-child(even) { background: var(--ev-superficie-2); }
+.tabla tbody tr:hover { background: color-mix(in srgb, var(--ev-acento) 7%, var(--ev-fondo)); }
+.tabla__num { text-align: right; width: 1%; white-space: nowrap; }
+.tabla thead .tabla__num { text-align: right; }
+.tabla__num--fuerte { font-weight: 700; }
+.tabla__nombre { font-weight: 600; }
+/* Quien clasifica lleva su propio canto encendido: en una tabla de dieciséis, el color del
+   nombre solo no basta para contar de un vistazo cuántos pasan. */
+.tabla__fila--clasifica {
+  .tabla__nombre { color: var(--ev-acento); }
+  .tabla__num--fuerte { color: var(--ev-acento); }
+  td:first-child { box-shadow: inset 3px 0 0 var(--ev-acento); }
+}
+
+.jornada { display: grid; gap: 10px; }
+.jornada__nombre {
+  display: flex; align-items: center; gap: 10px;
+  font-size: var(--t-chico); font-weight: 700; color: var(--ev-acento);
+  text-transform: uppercase; letter-spacing: 0.08em;
+
+  &::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--ev-brillo), transparent);
+  }
+}
+.jornada__partidos { display: grid; gap: 6px; }
+.cruce {
+  display: grid; grid-template-columns: 1fr auto 1fr auto; align-items: center; gap: 14px;
+  min-height: 52px; padding: 0 18px;
+  @include m.marco;
+  transition: transform 200ms var(--paso), box-shadow 200ms var(--paso);
+
+  &:hover { transform: translateY(-1px); box-shadow: var(--ev-sombra); }
+}
+.cruce__lado { font-weight: 600; color: var(--ev-tinta-2); }
+.cruce__lado--der { text-align: right; }
+.cruce__lado--gana { color: var(--ev-tinta); }
+.cruce__marca {
+  font-weight: 700; font-size: 19px; font-variant-numeric: tabular-nums;
+  @include m.cifra-viva; --ev-brillo-radio: 20px;
+}
+.cruce--abierto .cruce__marca {
+  color: var(--ev-tinta-2); text-shadow: none; font-size: var(--t-chico);
+  text-transform: uppercase; letter-spacing: 0.1em;
+}
+.cruce__nota { font-size: 14px; color: var(--ev-tinta-2); white-space: nowrap; }
+.partido__hora { font-variant-numeric: tabular-nums; }
+
+/* ── LAS REGLAS ───────────────────────────────────────────────────────── */
+
+/*
+ * Era el único bloque de la página con una composición propia: una banda de acento a sangre de
+ * 40svh con el título abajo. Leía bien suelta y mal en una página que ahora abre todas sus
+ * secciones igual. El acento no se pierde: lo llevan la franja de acción y el premio.
+ */
+.reglas { padding-inline: var(--margen); display: grid; gap: 24px; }
+.reglas__texto {
+  padding: clamp(24px, 3vw, 40px);
+  @include m.marco;
+  max-width: 80ch; white-space: pre-line; line-height: 1.7;
+  color: var(--ev-tinta-2);
+}
+
+/* ── PATROCINADORES ───────────────────────────────────────────────────── */
+
+.gracias { padding-inline: var(--margen); display: grid; justify-items: center; }
+.tarjeta {
+  width: min(100%, 720px);
+  padding: clamp(28px, 4vw, 52px);
+  text-align: center;
+  @include m.marco(var(--ev-superficie));
+  @include m.revela(30px);
+  box-shadow: var(--ev-sombra);
+  transition: transform 420ms var(--paso), box-shadow 420ms var(--paso);
+
+  /* Iba girada 1,4°, como una tarjeta impresa pegada en la página. En campo oscuro y con filo
+     iluminado, la inclinación se leía como un fallo de maquetación, no como un gesto. */
+  &:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--ev-sombra), 0 0 90px -40px var(--ev-brillo);
+  }
+}
+.tarjeta__titulo { font-size: var(--t-medio); }
+.tarjeta__foto {
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin: 28px 0;
+  border-radius: var(--ev-radio);
+  border: 1px solid var(--ev-linea);
+}
+.tarjeta__nombres {
+  font-size: var(--t-cuerpo); line-height: 1.9;
+
+  a {
+    text-decoration: none;
+    border-bottom: 1px solid var(--ev-linea-fuerte);
+    transition: color 160ms linear, border-color 160ms linear;
+
+    &:hover { color: var(--ev-acento); border-color: var(--ev-acento); }
+  }
+}
+.tarjeta__sep { opacity: 0.4; }
+.tarjeta__pie { margin-top: 20px; font-size: var(--t-cuerpo); color: var(--ev-tinta-2); }
+
+/* ── INSCRIBIRSE — lo único que esta página escribe ───────────────────── */
+
+/*
+ * Dos columnas: a la izquierda el reclamo con los cupos vivos, a la derecha el formulario. Dónde
+ * cae esta sección dentro de la página lo decide el estado: con cupo abierto va lo primero;
+ * llena o cerrada, baja.
+ */
+.inscribirse {
+  position: relative;
+  padding-inline: var(--margen);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  gap: clamp(32px, 5vw, 80px);
+  align-items: start;
+  overflow: clip;
+}
+.inscribirse::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(40% 50% at 82% 30%, var(--ev-velo), transparent 70%);
+  pointer-events: none;
+}
+
+.inscribirse__dicho {
+  position: sticky; top: 90px; z-index: 1;
+  display: grid; gap: 14px; justify-items: start;
+}
+.inscribirse__pasa { max-width: 26ch; color: var(--ev-acento); }
+
+.inscribirse__cifra { display: flex; align-items: baseline; gap: 12px; margin-top: 12px; }
+.inscribirse__cifra strong {
+  font-size: var(--t-cifra); font-weight: 700; letter-spacing: -0.05em; line-height: 0.82;
+  font-variant-numeric: tabular-nums;
+  @include m.cifra-viva;
+}
+.inscribirse__cifra span { color: var(--ev-tinta-2); }
+.inscribirse__cola { font-size: var(--t-chico); color: var(--ev-tinta-2); }
+.inscribirse__letra { max-width: 34ch; font-size: var(--t-chico); color: var(--ev-tinta-2); }
+
+/*
+ * El panel del formulario.
+ *
+ * Hasta 2026-11-04 era PAPEL —un recuadro claro sobre la página negra— porque un campo de texto
+ * necesita un borde que se vea y la dirección de entonces no usaba bordes finos en ninguna otra
+ * parte. Ahora sí los usa: toda la página está hecha de filos de 1 px. Así que el panel vuelve al
+ * campo oscuro y la legibilidad la resuelve el propio sistema: borde de 1,5 px, campo más oscuro
+ * que la tarjeta y, al enfocar, filo de acento con su halo. Lo que NO cambia es el cuerpo de
+ * 17 px — por debajo de 16, iOS hace zoom al enfocar.
+ */
+.inscribirse__caja {
+  position: relative; z-index: 1;
+  padding: clamp(24px, 3vw, 38px);
+  @include m.marco(var(--ev-superficie));
+  box-shadow: var(--ev-sombra);
+}
+.inscribirse__motivo { font-size: var(--t-medio); line-height: 1.15; font-weight: 700; }
+.inscribirse__dato { margin-top: 12px; color: var(--ev-tinta-2); }
+
+/* ── El formulario ────────────────────────────────────────────────────── */
+
+.form { display: grid; gap: 20px; }
+
+.campo { display: grid; gap: 7px; }
+.campo__et {
+  font-size: var(--t-chico); font-weight: 600; letter-spacing: 0.02em;
+  text-transform: uppercase; color: var(--ev-tinta-2);
+}
+.campo__opt { font-weight: 400; text-transform: none; }
+.campo__req { margin-left: 3px; color: var(--ev-acento); }
+.campo__ayuda { font-size: var(--t-chico); color: var(--ev-tinta-2); }
+.campo__mal {
+  justify-self: start;
+  padding: 3px 9px;
+  border-radius: var(--ev-radio);
+  background: var(--ev-acento);
+  color: var(--ev-sobre-acento);
+  font-size: var(--t-chico);
+  font-weight: 700;
+}
+
+.campo__dato {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px;
+  background: color-mix(in srgb, var(--ev-fondo) 82%, #000);
+  color: var(--ev-tinta);
+  border: 1.5px solid var(--ev-linea-fuerte);
+  border-radius: var(--ev-radio);
+  font: inherit;
+  font-size: 17px;
+  transition: border-color 140ms linear, box-shadow 220ms var(--paso), background-color 140ms linear;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.campo__dato:hover { border-color: color-mix(in srgb, var(--ev-tinta) 45%, transparent); }
+.campo__dato:focus {
+  border-color: var(--ev-acento);
+  box-shadow: 0 0 0 4px var(--ev-velo), 0 0 28px -12px var(--ev-brillo);
+  outline: none;
+}
+.campo__dato--mal { border-color: var(--ev-acento); background: var(--ev-velo); }
+.campo__dato::placeholder { color: color-mix(in srgb, var(--ev-tinta) 34%, transparent); }
+select.campo__dato { cursor: pointer; }
+select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta); }
+
+.campo--casilla { margin-top: 2px; }
+.casilla {
+  display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start;
+  cursor: pointer;
+}
+/*
+ * La casilla se dibuja a mano: `accent-color` solo pinta el estado MARCADO y una casilla nativa
+ * sin marcar se pinta blanca, que sobre este campo oscuro era la mancha más clara de la pantalla
+ * —más que el botón de enviar—. 26 px es lo que hace que el cuadro mida lo mismo que la primera
+ * línea de su etiqueta.
+ */
+.casilla__caja {
+  width: 26px; height: 26px; margin: 0;
+  flex-shrink: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background: color-mix(in srgb, var(--ev-fondo) 82%, #000);
+  border: 1.5px solid var(--ev-linea-fuerte);
+  border-radius: var(--ev-radio);
+  cursor: pointer;
+  display: grid; place-content: center;
+  transition: background-color 140ms linear, border-color 140ms linear, box-shadow 200ms var(--paso);
+}
+.casilla__caja::before {
+  content: '';
+  width: 13px; height: 8px;
+  border-left: 2.5px solid var(--ev-sobre-acento);
+  border-bottom: 2.5px solid var(--ev-sobre-acento);
+  transform: rotate(-45deg) translate(1px, -2px) scale(0.5);
+  opacity: 0;
+  transition: opacity 140ms linear, transform 180ms var(--paso);
+}
+.casilla:hover .casilla__caja { border-color: color-mix(in srgb, var(--ev-tinta) 45%, transparent); }
+.casilla__caja:checked {
+  background: var(--ev-acento);
+  border-color: var(--ev-acento);
+  box-shadow: 0 0 24px -10px var(--ev-brillo);
+}
+.casilla__caja:checked::before { opacity: 1; transform: rotate(-45deg) translate(1px, -2px) scale(1); }
+.casilla__caja:focus-visible { outline: 2px solid var(--ev-acento); outline-offset: 2px; }
+.casilla__et { font-size: var(--t-chico); line-height: 1.45; color: var(--ev-tinta-2); }
+
+/* ── El roster ────────────────────────────────────────────────────────── */
+
+.roster { margin: 0; padding: 0; border: 0; display: grid; gap: 12px; }
+.roster__titulo {
+  padding: 0; font-size: var(--t-chico); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px;
+}
+.roster__tope { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--ev-tinta-2); }
+
+/*
+ * Una fila por jugador, con su puesto a la izquierda en vez de encima: así la columna
+ * «Titular 1 · Titular 2 · Suplente 1» se lee de un vistazo como lo que es, una alineación.
+ */
+.jugador { display: grid; grid-template-columns: 86px 1fr 54px; gap: 10px; align-items: start; }
+.jugador__puesto { padding-top: 17px; font-size: var(--t-chico); color: var(--ev-tinta-2); line-height: 1.2; }
+.jugador--capitan .jugador__puesto { color: var(--ev-acento); font-weight: 700; }
+/*
+ * Los datos del jugador se reparten en dos columnas y el nick ocupa la fila entera. Apilados, un
+ * equipo de cinco con Riot ID y línea medía casi dos pantallas de formulario, y nadie llena dos
+ * pantallas de pie en un torneo.
+ */
+.jugador__campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.jugador__nick { grid-column: 1 / -1; }
+
+.jugador__quitar {
+  width: 54px; height: 54px;
+  background: transparent; color: var(--ev-tinta-2);
+  border: 1.5px solid var(--ev-linea-fuerte); border-radius: var(--ev-radio);
+  font-size: 22px; line-height: 1; cursor: pointer;
+  transition: color 140ms linear, border-color 140ms linear, background-color 140ms linear;
+}
+.jugador__quitar:hover {
+  background: var(--ev-velo); border-color: var(--ev-acento); color: var(--ev-acento);
+}
+
+.roster__mas {
+  justify-self: start; min-height: 48px; padding: 0 20px;
+  background: transparent; color: var(--ev-tinta);
+  border: 1.5px solid var(--ev-linea-fuerte); border-radius: var(--ev-radio);
+  font: inherit; font-weight: 600; cursor: pointer;
+  transition: color 140ms linear, border-color 140ms linear, background-color 140ms linear;
+}
+.roster__mas:hover { border-color: var(--ev-acento); background: var(--ev-velo); color: var(--ev-acento); }
+
+/* Vienes invitado: el campo de acento, que es lo más alto que suena aquí dentro. */
+.invitado {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: var(--ev-radio);
+  background: var(--ev-acento);
+  color: var(--ev-sobre-acento);
+  font-size: var(--t-chico);
+  font-weight: 600;
+  box-shadow: 0 0 44px -20px var(--ev-brillo);
+}
+
+/* ── El consentimiento ────────────────────────────────────────────────── */
+
+/*
+ * Va en una caja propia y con su título, no suelto entre los campos. Lo que se firma aquí es
+ * distinto de lo que se escribe arriba: arriba son datos del torneo, aquí es un permiso. Y un
+ * permiso que se pide en letra pequeña entre dos inputs es el permiso que nadie leyó.
+ */
+.permiso {
+  margin: 4px 0 0;
+  padding: 18px;
+  border: 0;
+  border-radius: var(--ev-radio);
+  background: color-mix(in srgb, var(--ev-tinta) 5%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ev-linea);
+  display: grid;
+  gap: 14px;
+}
+.permiso__titulo {
+  padding: 0; font-size: var(--t-chico); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--ev-acento);
+}
+.permiso__pregunta { font-size: var(--t-chico); font-weight: 600; }
+.permiso__nota { font-size: 13px; color: var(--ev-tinta-2); }
+.permiso__nota a { color: var(--ev-acento); text-underline-offset: 3px; }
+
+/*
+ * Mayor o menor son DOS BOTONES, no un desplegable ni una casilla. Una casilla «soy menor» tiene
+ * un estado por defecto, y el defecto de una pregunta sobre la edad de quien se inscribe no
+ * puede ser una suposición nuestra.
+ */
+.eleccion { display: flex; gap: 8px; flex-wrap: wrap; }
+.eleccion__btn {
+  flex: 1 1 140px;
+  min-height: 52px;
+  padding: 0 16px;
+  background: color-mix(in srgb, var(--ev-fondo) 82%, #000);
+  color: var(--ev-tinta);
+  border: 1.5px solid var(--ev-linea-fuerte);
+  border-radius: var(--ev-radio);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms linear, background-color 140ms linear, color 140ms linear,
+    box-shadow 220ms var(--paso);
+}
+.eleccion__btn:hover { border-color: color-mix(in srgb, var(--ev-tinta) 50%, transparent); }
+.eleccion__btn--puesta {
+  background: var(--ev-acento);
+  border-color: var(--ev-acento);
+  color: var(--ev-sobre-acento);
+  box-shadow: 0 0 36px -16px var(--ev-brillo);
+}
+
+.form__error {
+  padding: 14px 16px;
+  border-radius: var(--ev-radio);
+  background: var(--ev-acento); color: var(--ev-sobre-acento);
+  font-weight: 700;
+}
+
+.form__enviar { width: 100%; }
+.form__enviar[disabled] { opacity: 0.55; cursor: progress; }
+
+/* ── El acuse ─────────────────────────────────────────────────────────── */
+
+/*
+ * Mismo trato que el podio del cuadro: cuando la respuesta es sí, el panel entero se vuelve el
+ * acento con la cifra en grande. Es el único momento de la página en que algo que hizo el
+ * visitante le contesta, y una línea de texto debajo del botón no se lee como una respuesta.
+ *
+ * Cuando NO está dentro (lista de espera, o pendiente de revisión) el panel se queda apagado: el
+ * acento es «estás dentro», y gastarlo en «eres el 23 de la cola» sería felicitar a alguien por
+ * no tener cupo.
+ */
+.acuse { display: grid; gap: 0; }
+.acuse--dentro {
+  margin: calc(clamp(24px, 3vw, 38px) * -1);
+  padding: clamp(24px, 3vw, 38px);
+  border-radius: var(--ev-radio);
+  background:
+    radial-gradient(70% 90% at 10% 0%, color-mix(in srgb, var(--ev-tinta) 22%, var(--ev-acento)), transparent 62%),
+    var(--ev-acento);
+  color: var(--ev-sobre-acento);
+  box-shadow: 0 0 120px -40px var(--ev-brillo);
+}
+.acuse__cifra { display: flex; align-items: baseline; gap: 12px; }
+.acuse__num {
+  font-size: var(--t-cifra); font-weight: 700; letter-spacing: -0.05em; line-height: 0.82;
+  font-variant-numeric: tabular-nums;
+}
+.acuse__que { font-size: var(--t-chico); opacity: 0.68; }
+.acuse__titulo { margin-top: 18px; font-size: var(--t-medio); }
+.acuse__texto { margin-top: 10px; max-width: 40ch; }
+.acuse__pendiente { margin-top: 14px; font-weight: 700; max-width: 40ch; }
+.acuse__nota { margin-top: 20px; font-size: var(--t-chico); opacity: 0.66; }
+.acuse:not(.acuse--dentro) {
+  .acuse__num { @include m.cifra-viva; }
+  .acuse__texto, .acuse__nota { color: var(--ev-tinta-2); }
+}
+
+/* ── CIERRE ───────────────────────────────────────────────────────────── */
+
+.cierre {
+  position: relative;
+  min-height: 86svh; background: var(--ev-fondo);
+  display: grid; grid-template-rows: auto 1fr auto;
+  padding: 32px var(--margen) 24px;
+  text-align: center;
+  overflow: clip;
+}
+.cierre::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(44% 34% at 50% 50%, var(--ev-velo), transparent 70%);
+  pointer-events: none;
+}
+.cierre__arriba, .cierre__abajo {
+  position: relative; z-index: 1;
+  font-size: var(--t-display); line-height: 1; letter-spacing: -0.04em;
+}
+.cierre__centro {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: center; gap: 40px; flex-wrap: wrap;
+}
+.cierre__o { font-size: var(--t-cuerpo); color: var(--ev-tinta-2); }
+
+/* ── PIE ──────────────────────────────────────────────────────────────── */
+
+/*
+ * El pie se queda oscuro y las letras del nombre son las que llevan el color. Un pie entero de
+ * acento era el segundo campo amarillo a pantalla completa de la página y, después del premio,
+ * el acento dejaba de significar nada.
+ */
+.pie {
+  background: var(--ev-fondo);
+  border-top: 1px solid var(--ev-linea);
+  color: var(--ev-tinta);
+  padding: 8vh var(--margen) 28px;
+}
+.bloques { display: flex; align-items: flex-end; gap: 4px; height: clamp(120px, 26svh, 260px); }
+.bloques__l {
+  flex: 1; height: var(--alto);
+  border-radius: var(--ev-radio) var(--ev-radio) 0 0;
+  background: var(--ev-acento); color: var(--ev-sobre-acento);
+  display: flex; align-items: flex-end; justify-content: center;
+  font-size: clamp(28px, 5vw, 76px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1;
+  transition: height 420ms var(--paso), box-shadow 320ms var(--paso);
+}
+.bloques__l:nth-child(even) {
+  background: var(--ev-superficie-2); color: var(--ev-tinta);
+  border: 1px solid var(--ev-linea); border-bottom: 0;
+}
+.bloques:hover .bloques__l { box-shadow: 0 0 50px -26px var(--ev-brillo); }
+
+.pie__rejilla { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-top: 56px; }
+.pie__enlaces { grid-column: span 4; display: grid; gap: 8px; align-content: start; }
+.pie__contacto { grid-column: span 8; }
+.pie h2 { font-size: var(--t-cuerpo); margin-bottom: 8px; }
+.pie__enlaces a {
+  font-size: var(--t-chico); text-decoration: none; width: fit-content;
+  color: var(--ev-tinta-2);
+  border-bottom: 1px solid transparent;
+  transition: color 160ms linear, border-color 160ms linear;
+
+  &:hover { color: var(--ev-acento); border-color: var(--ev-acento); }
+}
+.pie__contacto p { font-size: var(--t-chico); color: var(--ev-tinta-2); }
+.pie__creditos {
+  margin-top: 48px; font-size: var(--t-chico); line-height: 1.6; max-width: 68ch;
+  color: var(--ev-tinta-2); opacity: 0.7;
+}
+
+/* ── Teléfono: composición propia, no la de escritorio encogida ───────── */
+
+@media (max-width: 860px) {
+  :host { --t-display: 21vw; }
+
+  .heroe {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding: 9vh var(--margen) 7vh;
+    gap: 30px;
+  }
+  .heroe__dicho { gap: 18px; }
+  .heroe__boton { width: 100%; }
+
+  /* La franja apila y el botón ocupa el ancho: es el objetivo del pulgar. */
+  .franja { padding: 18px var(--margen); }
+  .franja__boton { width: 100%; }
+
+  .vista__rejilla { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .dato { padding: 14px 16px; }
+
+  .escalera { font-size: 23px; line-height: 1.3; padding: 24px; }
+  .escalera__l:nth-child(2) { padding-left: 6vw; }
+  .escalera__l:nth-child(3) { padding-left: 12vw; }
+  .escalera__l:nth-child(n + 4) { padding-left: 16vw; }
+
+  .banda__pie { left: var(--margen); right: var(--margen); max-width: none; }
+
+  .lista { grid-template-columns: 1fr; }
+
+  /* El cuadro se desliza de lado: apilarlo por rondas lo deja de ser. */
+  .ronda { flex: 1 0 74vw; min-width: 74vw; }
+  .podio__puesto--uno .podio__nombre { font-size: 11vw; }
+  .suizo { grid-template-columns: 1fr; gap: 32px; }
+  /* Los desempates se van: V, E, D y los puntos son lo que decide, y caben. */
+  .tabla__col-extra { display: none; }
+  .tabla thead th, .tabla td { padding: 10px; }
+  .cruce {
+    grid-template-columns: 1fr auto 1fr; gap: 10px; padding: 10px 14px;
+    min-height: 0;
+  }
+  .cruce__nota { grid-column: 1 / -1; white-space: normal; }
+
+  /* Una columna, y el reclamo deja de ser pegajoso: en un teléfono no hay dónde pegarlo. */
+  .inscribirse { grid-template-columns: 1fr; gap: 28px; }
+  .inscribirse__dicho { position: static; }
+  /*
+   * El × sube a la línea del puesto y los campos ocupan el ancho entero. Dejarlo en su columna
+   * le quitaba 54 px a cada campo del roster, y se notaba: los datos del equipo quedaban más
+   * estrechos que los de arriba, como si fueran menos importantes.
+   */
+  .jugador { grid-template-columns: 1fr auto; gap: 8px; }
+  .jugador__puesto { grid-column: 1; padding-top: 0; align-self: center; }
+  .jugador__campos { grid-column: 1 / -1; grid-template-columns: 1fr; }
+  .jugador__quitar { grid-column: 2; grid-row: 1; width: 36px; height: 36px; font-size: 18px; }
+  .jugador__hueco { display: none; }
+
+  .tarjeta { padding: 26px; }
+
+  .cierre__arriba, .cierre__abajo { font-size: 18vw; }
+  .cierre__centro { flex-direction: column; gap: 12px; .boton { width: 72%; } }
+
+  .bloques { height: 22svh; }
+  .pie__enlaces, .pie__contacto { grid-column: span 12; }
+}
+
+/* ── Campo claro («Arena») ────────────────────────────────────────────────
+ *
+ * Un resplandor sobre blanco no es luz: es suciedad. En la plantilla clara se apagan los halos y
+ * la materia se apoya solo en los filos y en la sombra, que ahí sí funcionan. El componente marca
+ * el `:host` al aplicar la plantilla.
+ */
+:host([data-campo='claro']) {
+  --ev-brillo: transparent;
+  --ev-velo: color-mix(in srgb, var(--ev-acento) 10%, transparent);
+  --ev-linea: color-mix(in srgb, var(--ev-tinta) 14%, transparent);
+  --ev-linea-fuerte: color-mix(in srgb, var(--ev-tinta) 32%, transparent);
+  --ev-sombra: 0 18px 40px -30px rgb(0 0 0 / 0.35);
+
+  .heroe__linea--acento,
+  .reloj__bloque b,
+  .inscribirse__cifra strong { text-shadow: none; }
+
+  .campo__dato,
+  .casilla__caja,
+  .eleccion__btn { background: color-mix(in srgb, var(--ev-tinta) 4%, var(--ev-fondo)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton:active, .boton:hover { transform: none; }
+  .boton::after { display: none; }
+  .aviso:hover, .serie:hover, .fila:hover, .dato:hover, .cruce:hover, .tarjeta:hover,
+  .intro__fotos img:hover { transform: none; }
+}

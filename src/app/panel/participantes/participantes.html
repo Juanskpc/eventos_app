@@ -1,0 +1,407 @@
+<header class="cabecera">
+  <div class="cabecera__titulo">
+    <h1>Participantes</h1>
+    @if (eventos().length > 1) {
+      <select class="selector" [ngModel]="idEvento()"
+              (ngModelChange)="cambiarEvento($event)" name="evento"
+              aria-label="Evento">
+        @for (e of eventos(); track e.id_evento) {
+          <option [value]="e.id_evento" [selected]="e.id_evento === idEvento()">
+            {{ nombreEvento(e) }}
+          </option>
+        }
+      </select>
+    } @else if (evento(); as ev) {
+      <p class="cabecera__evento">{{ ev.nombre }}</p>
+    }
+  </div>
+
+  @if (evento(); as ev) {
+    <div class="cabecera__acciones">
+      @if (puedeExportar()) {
+        <button class="boton boton--fantasma" type="button" (click)="exportar()">Exportar CSV</button>
+      }
+      @if (puedeGestionar() && ev.admite_gestion) {
+        <button class="boton" type="button"
+                (click)="formulario() === 0 ? cerrarFormulario() : abrirAlta()">
+          {{ formulario() === 0 ? 'Cancelar' : 'Inscribir' }}
+        </button>
+      }
+    </div>
+  }
+</header>
+
+@if (cargando() && !lista()) {
+  <p class="vacio">Cargando…</p>
+} @else if (!eventos().length) {
+  <div class="vacio">
+    <h2>Todavía no hay ningún evento</h2>
+    <p>Las inscripciones son de un evento concreto. Crea uno en «Eventos» y vuelve aquí.</p>
+  </div>
+} @else if (evento(); as ev) {
+
+  <!-- Los tres números que nunca coinciden, por separado. -->
+  @if (cupos(); as c) {
+    <ul class="cifras">
+      <li class="cifras__dato">
+        <strong>{{ c.confirmados }}@if (c.cupo_maximo) {<span> / {{ c.cupo_maximo }}</span>}</strong>
+        <span>confirmados</span>
+      </li>
+      <li class="cifras__dato">
+        <strong>{{ c.pendientes }}</strong>
+        <span>por revisar</span>
+      </li>
+      <li class="cifras__dato">
+        <strong>{{ c.en_espera }}</strong>
+        <span>en espera</span>
+      </li>
+      @if (ev.checkin.configurado) {
+        <li class="cifras__dato">
+          <strong>{{ c.con_checkin }}</strong>
+          <span>pasaron lista</span>
+        </li>
+      }
+      @if (c.libres === 0) {
+        <li class="cifras__nota cifras__nota--lleno">Completo</li>
+      } @else if (c.libres !== null) {
+        <li class="cifras__nota">Quedan {{ c.libres }} cupos</li>
+      } @else {
+        <li class="cifras__nota">Sin tope de cupo</li>
+      }
+    </ul>
+  }
+
+  @if (!ev.admite_gestion) {
+    <p class="aviso aviso--info">
+      Este evento está {{ ev.estado === 'archivado' ? 'archivado' : 'cerrado' }}: su lista es
+      historia y no se toca.
+    </p>
+  }
+
+  @if (ev.checkin.configurado && !ev.checkin.abierta && ev.checkin.abre) {
+    <p class="aviso aviso--info">
+      La ventana de check-in abre el {{ ev.checkin.abre | date: "d 'de' MMMM 'a las' h:mm a" }}.
+      Puedes pasar lista antes si hace falta: la hora orienta, no bloquea.
+    </p>
+  }
+
+  @if (error(); as e) { <p class="aviso aviso--mal">{{ e }}</p> }
+  @if (aviso(); as a) { <p class="aviso aviso--ojo">{{ a }}</p> }
+
+  <!-- ── Alta ───────────────────────────────────────────────────────── -->
+  @if (formulario() === 0) {
+    <form class="form" (submit)="$event.preventDefault(); guardar()">
+      <h2 class="form__titulo">
+        {{ esEquipos() ? 'Inscribir un equipo' : 'Inscribir un participante' }}
+      </h2>
+
+      <div class="form__fila">
+        <label>
+          <span>{{ esEquipos() ? 'Nombre del equipo' : 'Nombre o nick' }}</span>
+          <input type="text" name="nombre" required minlength="2" maxlength="80"
+                 [ngModel]="form().nombre" (ngModelChange)="campo('nombre', $event)">
+        </label>
+        <label>
+          <span>{{ esEquipos() ? 'WhatsApp del capitán' : 'WhatsApp' }}</span>
+          <input type="tel" name="telefono" required
+                 placeholder="300 123 4567"
+                 [ngModel]="form().telefono" (ngModelChange)="campo('telefono', $event)">
+        </label>
+        <label>
+          <span>Correo (opcional)</span>
+          <input type="email" name="email" maxlength="160"
+                 [ngModel]="form().email" (ngModelChange)="campo('email', $event)">
+        </label>
+        <label>
+          <span>Entra como</span>
+          <select name="estado" [ngModel]="form().estado" (ngModelChange)="campo('estado', $event)">
+            <option value="confirmada" [selected]="form().estado === 'confirmada'">Confirmado</option>
+            <option value="solicitada" [selected]="form().estado === 'solicitada'">Solicitud por revisar</option>
+            @if (evento()?.permite_lista_espera) {
+              <option value="lista_espera" [selected]="form().estado === 'lista_espera'">Lista de espera</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      @if (esEquipos()) {
+        <ng-container [ngTemplateOutlet]="editorRoster" />
+      }
+
+      <p class="form__nota">
+        El teléfono es la identidad del {{ esEquipos() ? 'capitán' : 'participante' }} y su futura
+        puerta de entrada, así que tiene que ser un móvil que sirva.
+      </p>
+
+      <div class="form__pie">
+        <button class="boton" type="submit"
+                [disabled]="guardando() || form().nombre.trim().length < 2 || !form().telefono.trim()">
+          Inscribir
+        </button>
+        <button class="boton boton--fantasma" type="button" (click)="cerrarFormulario()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  }
+
+  <!-- ── Filtros ────────────────────────────────────────────────────── -->
+  <div class="filtros">
+    <div class="filtros__chips" role="group" aria-label="Filtrar por estado">
+      <button type="button" class="pestana" [class.pestana--activa]="filtro() === null"
+              (click)="filtro.set(null)">
+        Todas ({{ total() }})
+      </button>
+      <button type="button" class="pestana" [class.pestana--activa]="filtro() === 'solicitada'"
+              (click)="filtro.set('solicitada')">
+        Por revisar ({{ cupos()?.pendientes || 0 }})
+      </button>
+      <button type="button" class="pestana" [class.pestana--activa]="filtro() === 'confirmada'"
+              (click)="filtro.set('confirmada')">
+        Confirmados ({{ cupos()?.confirmados || 0 }})
+      </button>
+      <button type="button" class="pestana" [class.pestana--activa]="filtro() === 'lista_espera'"
+              (click)="filtro.set('lista_espera')">
+        En espera ({{ cupos()?.en_espera || 0 }})
+      </button>
+      <button type="button" class="pestana" [class.pestana--activa]="filtro() === 'bajas'"
+              (click)="filtro.set('bajas')">
+        Bajas ({{ bajas() }})
+      </button>
+    </div>
+
+    <input class="buscador" type="search" placeholder="Buscar por nombre o teléfono"
+           name="texto" [ngModel]="texto()" (ngModelChange)="texto.set($event)">
+  </div>
+
+  <!-- ── La lista ───────────────────────────────────────────────────── -->
+  @if (!visibles().length) {
+    <div class="vacio">
+      <h2>Nada por aquí</h2>
+      <p>
+        @if (texto()) { Ningún participante coincide con «{{ texto() }}». }
+        @else if (filtro()) { No hay inscripciones en ese estado. }
+        @else { Todavía no hay nadie inscrito en este evento. }
+      </p>
+    </div>
+  } @else {
+    <ul class="lista">
+      @for (p of visibles(); track p.id_participante) {
+        <li class="fila" [class.fila--baja]="p.estado === 'rechazada' || p.estado === 'cancelada'">
+          <div class="fila__quien">
+            <div class="fila__nombre">
+              @if (p.siembra) { <span class="siembra">#{{ p.siembra }}</span> }
+              <strong>{{ p.nombre }}</strong>
+              <span class="chip chip--{{ p.estado }}">{{ etiqueta(p.estado) }}</span>
+              @if (p.checkin_en) { <span class="chip chip--presente">Presente</span> }
+              <!-- De dónde salió la inscripción. Cuando un nombre es impublicable o un roster
+                   está inventado, lo que decide qué hacer es si lo escribió el staff o un
+                   desconocido desde la calle. -->
+              @if (p.origen === 'publico') {
+                <span class="chip chip--propia">Se inscribió solo</span>
+              }
+              <!-- Un menor se ve en la lista, no escondido en su ficha: el día del torneo
+                   el staff tiene que saber a quién llamar si pasa algo. -->
+              @if (p.es_menor) {
+                <span class="chip chip--menor">Menor de edad</span>
+              }
+              @if (p.es_menor && !p.acudiente_telefono) {
+                <span class="chip chip--ojo">Sin acudiente</span>
+              }
+              @if (esEquipos() && !p.roster_completo) {
+                <span class="chip chip--ojo">Roster incompleto</span>
+              }
+            </div>
+            <p class="fila__meta">
+              <!-- Nulo después de una supresión a petición del titular: ahí no hay teléfono que
+                   enseñar, y un hueco en blanco parecería un fallo. -->
+              {{ p.telefono_e164 || '— datos borrados a petición' }}
+              @if (p.email) { · {{ p.email }} }
+              @if (p.motivo) { · {{ p.motivo }} }
+            </p>
+            @if (p.es_menor && p.acudiente_nombre) {
+              <p class="fila__meta">Acudiente: {{ p.acudiente_nombre }} · {{ p.acudiente_telefono }}</p>
+            }
+            @if (esEquipos()) {
+              <p class="fila__roster">{{ resumenRoster(p) }}</p>
+            }
+          </div>
+
+          @if (puedeGestionar() && evento()?.admite_gestion) {
+            <div class="fila__acciones">
+              @if (evento()?.checkin?.configurado && p.estado === 'confirmada') {
+                <button class="boton boton--chico boton--fantasma" type="button"
+                        [disabled]="guardando()"
+                        (click)="pasarLista(p, !p.checkin_en)">
+                  {{ p.checkin_en ? 'Deshacer lista' : 'Pasar lista' }}
+                </button>
+              }
+              @for (accion of p.acciones; track accion) {
+                <button class="boton boton--chico"
+                        [class.boton--fantasma]="accion !== 'confirmada'"
+                        type="button" [disabled]="guardando()" (click)="mover(p, accion)">
+                  {{ textoAccion(accion) }}
+                </button>
+              }
+              <button class="enlace" type="button" (click)="generarEnlace(p)">
+                {{ p.ultimo_acceso_en ? 'Nuevo enlace' : 'Enlace del capitán' }}
+              </button>
+              <button class="enlace" type="button" (click)="abrirEdicion(p)">Editar</button>
+            </div>
+          }
+
+          <!-- El enlace, pegado a la fila, y solo mientras está en pantalla. -->
+          @if (enlaceDe() === p.id_participante) {
+            <div class="acceso">
+              <p class="acceso__que">
+                Mándale esto a {{ p.nombre }}. Con este enlace ve sus partidos y reporta sus
+                resultados, sin crear ninguna cuenta.
+              </p>
+              <div class="acceso__fila">
+                <input class="acceso__url" type="text" readonly [value]="enlace()"
+                       (focus)="$any($event.target).select()"
+                       aria-label="Enlace del capitán">
+                <button class="boton boton--chico" type="button" (click)="copiarEnlace()">
+                  {{ enlaceCopiado() ? 'Copiado' : 'Copiar' }}
+                </button>
+                <button class="boton boton--chico boton--fantasma" type="button"
+                        (click)="cerrarEnlace()">Listo</button>
+              </div>
+              <p class="acceso__ojo">
+                Se enseña una sola vez: lo guardado es su huella, no el enlace. Si lo pierdes,
+                genera otro — y el anterior deja de servir en el acto.
+              </p>
+            </div>
+          }
+
+          <!-- El motivo, pegado a la fila que lo pide. -->
+          @if (motivoPara()?.id === p.id_participante) {
+            <form class="motivo" (submit)="$event.preventDefault(); confirmarMotivo()">
+              <label>
+                <span>
+                  ¿Por qué se {{ motivoPara()?.hasta === 'rechazada' ? 'rechaza' : 'cancela' }}?
+                  (opcional, pero dentro de tres semanas nadie se acuerda)
+                </span>
+                <input type="text" name="motivo" maxlength="200"
+                       [ngModel]="motivo()" (ngModelChange)="motivo.set($event)">
+              </label>
+              <button class="boton boton--chico" type="submit" [disabled]="guardando()">
+                {{ motivoPara()?.hasta === 'rechazada' ? 'Rechazar' : 'Cancelar inscripción' }}
+              </button>
+              <button class="boton boton--chico boton--fantasma" type="button"
+                      (click)="motivoPara.set(null)">Dejarlo</button>
+            </form>
+          }
+
+          <!-- La edición, dentro de la fila: no hay que perder de vista a quién se edita. -->
+          @if (formulario() === p.id_participante) {
+            <form class="form form--dentro" (submit)="$event.preventDefault(); guardar()">
+              <div class="form__fila">
+                <label>
+                  <span>{{ esEquipos() ? 'Nombre del equipo' : 'Nombre o nick' }}</span>
+                  <input type="text" name="nombre" required minlength="2" maxlength="80"
+                         [ngModel]="form().nombre" (ngModelChange)="campo('nombre', $event)">
+                </label>
+                <label>
+                  <span>WhatsApp</span>
+                  <input type="tel" name="telefono"
+                         [ngModel]="form().telefono" (ngModelChange)="campo('telefono', $event)">
+                </label>
+                <label>
+                  <span>Correo</span>
+                  <input type="email" name="email" maxlength="160"
+                         [ngModel]="form().email" (ngModelChange)="campo('email', $event)">
+                </label>
+                <label>
+                  <span>Siembra</span>
+                  <input type="number" name="siembra" min="1" max="1024" inputmode="numeric"
+                         [ngModel]="form().siembra" (ngModelChange)="campo('siembra', $event)">
+                </label>
+              </div>
+
+              @if (esEquipos()) {
+                <ng-container [ngTemplateOutlet]="editorRoster" />
+              }
+
+              <div class="form__pie">
+                <button class="boton" type="submit" [disabled]="guardando()">Guardar</button>
+                <button class="boton boton--fantasma" type="button" (click)="cerrarFormulario()">
+                  Cerrar
+                </button>
+
+                @if (sePuedeBorrar(p)) {
+                  @if (borrando() === p.id_participante) {
+                    <button class="boton boton--chico boton--peligro" type="button"
+                            [disabled]="guardando()" (click)="eliminar(p)">
+                      Sí, eliminar
+                    </button>
+                    <button class="enlace" type="button" (click)="borrando.set(null)">No</button>
+                  } @else {
+                    <button class="enlace enlace--peligro" type="button"
+                            (click)="borrando.set(p.id_participante)">Eliminar</button>
+                  }
+                } @else {
+                  <span class="form__nota form__nota--pie">
+                    Esta inscripción ya tuvo cupo: se cancela, no se borra.
+                  </span>
+                }
+              </div>
+            </form>
+          }
+        </li>
+      }
+    </ul>
+  }
+}
+
+<!-- ── El editor del roster, compartido por el alta y la edición ─────── -->
+<ng-template #editorRoster>
+  <div class="roster">
+    <div class="roster__cabeza">
+      <h3>Jugadores</h3>
+      @if (evento(); as ev) {
+        <p>
+          {{ ev.jugadores_titulares || '—' }} titulares
+          @if (ev.jugadores_suplentes) {
+            y hasta {{ ev.jugadores_suplentes }} suplente@if (ev.jugadores_suplentes !== 1) {s}
+          }
+          · el capitán es quien tendrá acceso
+        </p>
+      }
+    </div>
+
+    @for (m of roster(); track $index) {
+      <div class="roster__fila">
+        <input type="text" [name]="'jugador-' + $index" maxlength="80"
+               placeholder="Nombre o nick" [ngModel]="m.nombre"
+               (ngModelChange)="nombreMiembro($index, $event)">
+        <label class="roster__marca">
+          <input type="radio" name="capitan" [checked]="m.es_capitan"
+                 [disabled]="m.es_suplente" (change)="marcarCapitan($index)">
+          <span>Capitán</span>
+        </label>
+        <label class="roster__marca">
+          <input type="checkbox" [checked]="m.es_suplente"
+                 (change)="marcarSuplente($index, !m.es_suplente)">
+          <span>Suplente</span>
+        </label>
+        <button class="enlace enlace--peligro" type="button" (click)="quitarMiembro($index)">
+          Quitar
+        </button>
+      </div>
+    }
+
+    <div class="roster__pie">
+      <button class="boton boton--chico boton--fantasma" type="button" (click)="anadirMiembro()">
+        Añadir jugador
+      </button>
+      <button class="boton boton--chico boton--fantasma" type="button"
+              (click)="anadirMiembro(true)">
+        Añadir suplente
+      </button>
+      <span class="form__nota form__nota--pie">
+        Un roster a medias se guarda y queda marcado: el capitán lo completa después.
+      </span>
+    </div>
+  </div>
+</ng-template>

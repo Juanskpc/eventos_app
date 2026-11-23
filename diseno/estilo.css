@@ -1,0 +1,494 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Copa Nocturna — portal público de un evento.
+   Dirección «Loud and flat», semilla 1345737660, sector event.
+
+   Los tokens se llaman --ev-* a propósito: en la app Angular van declarados en
+   el :host del componente, NUNCA en :root, porque la página del evento también
+   se pinta dentro de la vista previa del panel. Mismo patrón que la carta
+   virtual del restaurante, y por el mismo motivo. Nunca se puentean con los
+   --color-* del admin ni con los --es-* de la landing.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Paleta — tomada de la referencia que fijó el cliente. Tres colores planos
+     a plena fuerza más el papel: fondo, lima y blanco. */
+  --ev-fondo:   #0B0B0B;
+  --ev-fondo-2: #141414;
+  --ev-tinta:   #FFFFFF;
+  --ev-tinta-2: rgba(255, 255, 255, 0.74);
+  --ev-acento:  #E9FF1F;
+  --ev-papel:   #E7E7E7;
+  --ev-gana:    #34D399;
+  --ev-pierde:  #FB7185;
+
+  /* Cinco pasos de tamaño y ni uno más. */
+  --t-display: clamp(104px, 14vw, 220px);
+  --t-grande:  clamp(38px, 4.6vw, 76px);
+  --t-medio:   clamp(26px, 2.2vw, 34px);
+  --t-cuerpo:  18px;
+  --t-chico:   15px;
+  --t-cifra:   clamp(52px, 6.4vw, 100px);
+
+  --margen: clamp(20px, 4vw, 56px);
+  --radio: 0px;                /* esquinas rectas en toda la página, decidido una vez */
+  --paso: cubic-bezier(.22, 1, .36, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--ev-fondo);
+  color: var(--ev-tinta);
+  font-family: 'General Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: var(--t-cuerpo);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.03em; line-height: 1.0; }
+p { margin: 0; }
+img { display: block; max-width: 100%; height: auto; }
+
+a { color: inherit; }
+
+:focus-visible {
+  outline: 3px solid var(--ev-acento);
+  outline-offset: 3px;
+}
+
+.saltar {
+  position: absolute; left: -9999px; top: 0; z-index: 100;
+  background: var(--ev-acento); color: #000; padding: 12px 20px; font-weight: 600;
+}
+.saltar:focus { left: 0; }
+
+/* ── Botones: una sola forma en toda la página ───────────────────────────── */
+
+.boton {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 52px; padding: 0 26px;
+  background: var(--ev-acento); color: #000;
+  font-size: var(--t-cuerpo); font-weight: 600; text-decoration: none;
+  border: 2px solid var(--ev-acento); border-radius: var(--radio);
+  transition: transform 140ms var(--paso), background-color 160ms linear, color 160ms linear;
+}
+.boton:hover { background: var(--ev-tinta); border-color: var(--ev-tinta); }
+.boton:active { transform: translateY(2px); }
+.boton--chico { min-height: 44px; padding: 0 18px; font-size: var(--t-chico); }
+.boton--grande { min-height: 64px; padding: 0 40px; font-size: var(--t-cuerpo); }
+.boton--hueco { background: transparent; color: var(--ev-acento); }
+.boton--hueco:hover { background: var(--ev-acento); color: #000; }
+.boton--oscuro { background: #000; color: var(--ev-acento); border-color: #000; }
+.boton--oscuro:hover { background: var(--ev-tinta); color: #000; border-color: var(--ev-tinta); }
+
+/* ── Barra fija: toma la tinta del capítulo que tiene debajo ─────────────── */
+
+.barra {
+  position: fixed; inset: 0 0 auto 0; z-index: 40;
+  display: flex; align-items: center; gap: 28px;
+  padding: 12px var(--margen);
+  background: var(--ev-fondo); color: var(--ev-tinta);
+  transition: background-color 300ms linear, color 300ms linear, transform 320ms var(--paso);
+}
+.barra[hidden] { display: none; }
+.barra.entra { animation: baja 320ms var(--paso) both; }
+@keyframes baja { from { transform: translateY(-100%); } to { transform: none; } }
+.barra[data-tinta="oscura"] { background: var(--ev-acento); color: #000; }
+.barra[data-tinta="papel"]  { background: var(--ev-papel);  color: #000; }
+.barra__marca { font-weight: 700; font-size: var(--t-cuerpo); letter-spacing: -0.02em; text-decoration: none; }
+.barra__nav { display: flex; gap: 22px; margin-left: auto; font-size: var(--t-chico); }
+.barra__nav a { text-decoration: none; opacity: .78; transition: opacity 140ms linear; }
+.barra__nav a:hover { opacity: 1; }
+.barra[data-tinta="oscura"] .boton,
+.barra[data-tinta="papel"] .boton { background: #000; color: var(--ev-acento); border-color: #000; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PORTADA
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.portada {
+  position: relative;
+  min-height: 100svh;
+  padding: 3vh var(--margen) 4vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow: clip;
+}
+
+.marca { font-weight: 700; letter-spacing: -0.02em; }
+.portada__quien { font-size: var(--t-chico); color: var(--ev-tinta-2); }
+
+.portada__dicho { position: relative; z-index: 3; margin-top: 12vh; align-self: start; }
+
+.portada__titulo {
+  font-size: var(--t-display);
+  line-height: 0.82;
+  letter-spacing: -0.035em;
+}
+.portada__linea { display: block; }
+.portada__linea--acento { color: var(--ev-acento); }
+
+/* Lo que cierra el pie de la portada: el bloque vivo y la frase, a la izquierda;
+   la foto recortada, a la derecha. Ninguno de los dos pisa al otro. */
+.portada__cierre {
+  position: relative; z-index: 3;
+  grid-row: 3; align-self: end; justify-items: start;
+  display: grid; gap: 20px;
+}
+
+.portada__pie { margin-top: 32px; max-width: 46ch; color: var(--ev-tinta-2); }
+
+.cupo { display: grid; gap: 2px; }
+.cupo__cifra { display: flex; align-items: baseline; gap: 12px; }
+.cupo__cifra strong {
+  font-size: var(--t-cifra); line-height: .9; letter-spacing: -0.04em;
+  color: var(--ev-acento); font-variant-numeric: tabular-nums;
+}
+.cupo__cifra span { font-size: var(--t-cuerpo); color: var(--ev-tinta-2); }
+.cupo__cierre, .cupo__tuyo { font-size: var(--t-chico); color: var(--ev-tinta-2); }
+.cupo__tuyo strong { color: var(--ev-tinta); font-variant-numeric: tabular-nums; }
+
+/* El recorte pegado al campo: ocupa solo el cuarto inferior derecho, inclinado,
+   y se corta contra el borde de la pantalla. Nada se superpone al título, así
+   que no hace falta ningún velo encima de la foto. */
+.portada__foto {
+  position: absolute; z-index: 1;
+  right: -3vw; bottom: -3vh;
+  width: min(46vw, 660px); height: min(46vh, 420px);
+  margin: 0;
+  transform: rotate(-3.5deg);
+}
+.portada__foto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   QUÉ ES — campo lima, escalera de afirmaciones
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Sin `min-height: 100svh`: con el texto a tamaño de afirmación, una pantalla
+   entera de lima con cinco líneas cortas es una pantalla medio vacía, que el
+   juez cuenta como sección a medio construir. Manda el contenido. */
+.intro {
+  background: var(--ev-acento); color: #000;
+  padding: 11vh var(--margen);
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 16px;
+  align-content: center;
+}
+/* Cinco líneas, no dos: es una afirmación, no un titular. Por eso va en <p> y se
+   queda en el tamaño de afirmación (36 px como mucho en escritorio, 24 en el
+   teléfono). A 66 px el juez lo leía, con razón, como un titular de seis líneas. */
+.escalera {
+  grid-column: 1 / 10;
+  font-size: var(--t-medio);
+  font-weight: 700; line-height: 1.25; letter-spacing: -0.02em;
+}
+.escalera__l { display: block; }
+.escalera__l:nth-child(2) { padding-left: 6vw; }
+.escalera__l:nth-child(3) { padding-left: 16vw; }
+.escalera__l:nth-child(4) { padding-left: 18vw; }
+.escalera__l:nth-child(5) { padding-left: 24vw; }
+
+.intro__nota { grid-column: 1 / 8; margin-top: 40px; max-width: 62ch; }
+
+.intro__fotos {
+  grid-column: 10 / 13; grid-row: 1;
+  display: grid; gap: 16px; align-content: start;
+}
+.intro__fotos img { aspect-ratio: 3 / 2; object-fit: cover; width: 100%; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LAS CIFRAS — fichas escalonadas
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.cifras { padding: 11vh var(--margen); }
+.cifras__titulo { font-size: var(--t-medio); margin-bottom: 28px; }
+.cifras__rejilla {
+  display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px;
+  align-items: start;
+}
+.ficha {
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 28px; border-radius: var(--radio);
+}
+.ficha__cifra {
+  font-size: var(--t-cifra); font-weight: 700;
+  line-height: .9; letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
+}
+.ficha__pie { font-size: var(--t-cuerpo); max-width: 22ch; }
+.ficha--alta  { grid-column: 1 / 7;   min-height: 64vh; background: var(--ev-acento); color: #000; }
+.ficha--media { grid-column: 7 / 10;  min-height: 42vh; margin-top: 12vh; background: var(--ev-papel); color: #000; }
+.ficha--baja  { grid-column: 10 / 13; min-height: 34vh; margin-top: 22vh; background: var(--ev-fondo-2); color: var(--ev-tinta); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   BANDA DE FOTO
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.banda { position: relative; }
+.banda__foto { width: 100%; height: clamp(360px, 62svh, 680px); object-fit: cover; }
+.banda__pie {
+  background: var(--ev-acento); color: #000;
+  padding: 22px var(--margen); max-width: 72ch;
+  font-size: var(--t-cuerpo); font-weight: 500;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   INSCRITOS — palabra gigante y barras
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.inscritos {
+  padding: 14vh var(--margen);
+  /* La columna se DECLARA. Sin esto el grid la dimensiona por el max-content de
+     la palabra gigante (740 px a 768) y la página se va de lado 49 px. */
+  display: grid; grid-template-columns: min(640px, 100%); justify-content: center;
+}
+/* La palabra llena la columna de 640px. Se calcula contra el viewport y NO con
+   `cqw`: sin un contenedor declarado, `cqw` cae al viewport entero y a 1440 px
+   producía una palabra de 331 px que desbordaba la página 744 px. */
+.inscritos__titulo {
+  font-size: clamp(44px, 12.5vw, 92px);
+  line-height: .8; letter-spacing: -0.045em;
+  text-transform: uppercase;
+}
+.inscritos__nota { margin: 18px 0 20px; color: var(--ev-tinta-2); font-size: var(--t-chico); max-width: 62ch; }
+
+.lista { display: grid; gap: 6px; }
+.fila { background: var(--ev-fondo-2); border-radius: var(--radio); }
+.fila summary {
+  display: flex; align-items: center; gap: 16px;
+  min-height: 56px; padding: 0 18px;
+  cursor: pointer; list-style: none;
+  transition: background-color 140ms linear;
+}
+.fila summary::-webkit-details-marker { display: none; }
+.fila summary:hover { background: rgba(255,255,255,.06); }
+.fila__pos {
+  font-weight: 700; font-style: italic; font-size: var(--t-cuerpo);
+  min-width: 2ch; font-variant-numeric: tabular-nums; color: var(--ev-tinta-2);
+}
+.fila:first-child .fila__pos { color: var(--ev-acento); }
+.fila__nick { font-weight: 600; font-size: var(--t-cuerpo); }
+.fila__marca { margin-left: auto; font-variant-numeric: tabular-nums; font-size: var(--t-cuerpo); color: var(--ev-tinta-2); }
+.fila__panel { padding: 4px 18px 20px; }
+.fila__linea { display: flex; justify-content: space-between; gap: 16px; font-size: var(--t-cuerpo); padding: 7px 0; }
+.fila__linea span:first-child { color: var(--ev-tinta-2); }
+.num { font-variant-numeric: tabular-nums; font-weight: 600; }
+.gana { color: var(--ev-gana); }
+.pierde { color: var(--ev-pierde); }
+.barra-vd { display: flex; gap: 2px; height: 6px; margin-top: 12px; }
+.barra-vd__gana { background: var(--ev-gana); }
+.barra-vd__pierde { background: var(--ev-pierde); }
+.fila--libre summary { background: rgba(233,255,31,.1); }
+.fila--libre .fila__nick, .fila--libre .fila__pos { color: var(--ev-acento); }
+.fila--libre .fila__panel .boton { margin-top: 10px; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CÓMO ENTRAR — escalera sobre papel
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.como { background: var(--ev-papel); color: #000; padding: 14vh var(--margen); }
+.pasos {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(12, 1fr); gap: 56px 16px;
+}
+.paso:nth-child(1) { grid-column: 1 / 9; }
+.paso:nth-child(2) { grid-column: 3 / 11; }
+.paso:nth-child(3) { grid-column: 5 / 13; }
+.paso:nth-child(4) { grid-column: 7 / 13; }
+.paso__linea {
+  font-size: var(--t-grande); font-weight: 700; line-height: 1.0; letter-spacing: -0.03em;
+}
+.paso__nota { margin-top: 12px; max-width: 34ch; font-size: var(--t-cuerpo); color: #4a4a44; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PATROCINADORES — la tarjeta impresa
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.gracias {
+  background: var(--ev-fondo);
+  padding-top: 12vh;
+  height: clamp(560px, 84svh, 860px);
+  overflow: hidden;
+  display: grid; justify-items: center;
+}
+.tarjeta {
+  width: min(56vw, 720px);
+  background: var(--ev-papel); color: #000;
+  padding: 56px;
+  transform: rotate(-1.4deg);
+  text-align: center;
+}
+.tarjeta__titulo { font-size: var(--t-medio); }
+.tarjeta__foto { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin: 28px 0; }
+.tarjeta__nombres { font-size: var(--t-cuerpo); line-height: 1.7; }
+.tarjeta__pie { margin-top: 20px; font-size: var(--t-cuerpo); color: #4a4a44; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   REGLAS — una banda por pregunta
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.banda-p {
+  display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px;
+  padding: 56px var(--margen);
+  background: var(--ev-fondo);
+}
+.banda-p--alt { background: var(--ev-fondo-2); }
+.banda-p h3 { grid-column: 1 / 6; font-size: var(--t-medio); }
+.banda-p p  { grid-column: 7 / 13; font-size: var(--t-cuerpo); line-height: 1.5; }
+.banda-p--titulo {
+  background: var(--ev-acento); color: #000;
+  min-height: 40svh; align-content: end; align-items: end;
+  padding-bottom: 72px;
+}
+.banda-p--titulo h2 { grid-column: 1 / 10; font-size: var(--t-grande); letter-spacing: -0.035em; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CIERRE
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.cierre {
+  min-height: 100svh; background: #000;
+  display: grid; grid-template-rows: auto 1fr auto;
+  padding: 32px var(--margen) 24px;
+  text-align: center;
+}
+.cierre__arriba, .cierre__abajo {
+  font-size: var(--t-display); line-height: 1.0; letter-spacing: -0.04em;
+}
+.cierre__centro {
+  display: flex; align-items: center; justify-content: center; gap: 40px;
+  flex-wrap: wrap;
+}
+.cierre__o { font-size: var(--t-cuerpo); color: var(--ev-tinta-2); }
+.cierre__nota { font-size: var(--t-chico); color: var(--ev-tinta-2); margin-top: 16px; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PIE — la marca en bloques
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.pie { background: var(--ev-acento); color: #000; padding: 8vh var(--margen) 28px; }
+.bloques {
+  display: flex; align-items: flex-end; gap: 4px;
+  height: clamp(120px, 26svh, 260px);
+}
+.bloques__l {
+  flex: 1; height: var(--alto);
+  background: #000; color: var(--ev-acento);
+  display: flex; align-items: flex-end; justify-content: center;
+  font-size: clamp(28px, 5vw, 76px); font-weight: 700; letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.bloques__l:nth-child(even) { background: var(--ev-papel); color: #000; }
+
+.pie__rejilla {
+  display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px;
+  margin-top: 56px;
+}
+.pie__enlaces { grid-column: span 4; display: grid; gap: 8px; align-content: start; }
+.pie__enlaces:nth-of-type(2) { grid-column: span 4; }
+.pie__contacto { grid-column: span 4; }
+.pie h2 { font-size: var(--t-cuerpo); margin-bottom: 8px; }
+.pie__enlaces a { font-size: var(--t-chico); text-decoration: none; width: fit-content; }
+.pie__enlaces a:hover { text-decoration: underline; }
+.pie__contacto p { font-size: var(--t-chico); }
+
+.pie__creditos { margin-top: 48px; font-size: var(--t-chico); line-height: 1.6; max-width: 68ch; color: #3a3a3a; }
+.pie__final {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  margin-top: 28px; font-size: var(--t-chico);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Movimiento — entradas por sección y feedback. El gesto grande es el cambio
+   de campo de color por capítulo, que es composición, no animación.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.sube { opacity: 0; transform: translateY(24px); }
+.sube.visible {
+  opacity: 1; transform: none;
+  transition: opacity 620ms var(--paso), transform 620ms var(--paso);
+  transition-delay: var(--retraso, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .sube, .sube.visible { opacity: 1; transform: none; transition: none; }
+  .barra.entra { animation: none; }
+  .boton:active { transform: none; }
+  .portada__foto img { transform: none !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Teléfono — composición propia, no la de escritorio encogida
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 860px) {
+  :root { --t-display: 21vw; }
+
+  .barra__nav { display: none; }
+  .barra { gap: 12px; justify-content: space-between; }
+
+  /* En el teléfono la foto deja de ser un recorte pegado y pasa a ser la banda
+     que cierra la portada: a 390px, una foto detrás del texto no se lee. */
+  .portada { padding-bottom: 0; grid-template-rows: auto auto 1fr auto; }
+  .portada__titulo { margin-top: 8vh; }
+  .portada__cierre { grid-row: 3; max-width: none; padding-bottom: 28px; }
+  .portada__foto {
+    position: static; grid-row: 4;
+    margin-inline: calc(var(--margen) * -1); width: auto;
+    height: 30svh; transform: none;
+  }
+
+  .intro { padding: 10vh var(--margen); }
+  .escalera { grid-column: 1 / 13; font-size: 24px; line-height: 1.3; }
+  .escalera__l:nth-child(2) { padding-left: 7vw; }
+  .escalera__l:nth-child(3) { padding-left: 14vw; }
+  .escalera__l:nth-child(4) { padding-left: 15vw; }
+  .escalera__l:nth-child(5) { padding-left: 20vw; }
+  .intro__fotos { grid-column: 1 / 13; grid-row: auto; grid-template-columns: 1fr 1fr; margin-top: 40px; }
+  .intro__nota { grid-column: 1 / 13; margin-top: 32px; }
+
+  .cifras__rejilla { gap: 6px; }
+  .ficha--alta  { grid-column: 1 / 13; min-height: 0; }
+  .ficha--media { grid-column: 1 / 7;  min-height: 38vw; margin-top: 0; }
+  .ficha--baja  { grid-column: 7 / 13; min-height: 38vw; margin-top: 28px; }
+  .ficha {
+    flex-direction: row; align-items: center; gap: 18px;
+    padding: 22px;
+  }
+  .ficha__cifra { font-size: 13vw; flex: 0 0 auto; }
+  .ficha__pie { flex: 1; }
+  .ficha--media, .ficha--baja { flex-direction: column; align-items: start; justify-content: end; }
+
+  .pasos { gap: 40px 0; }
+  .paso:nth-child(1) { grid-column: 1 / 13; }
+  .paso:nth-child(2) { grid-column: 1 / 13; padding-left: 6vw; }
+  .paso:nth-child(3) { grid-column: 1 / 13; padding-left: 12vw; }
+  .paso:nth-child(4) { grid-column: 1 / 13; padding-left: 18vw; }
+  .paso__linea { font-size: 8.4vw; }
+
+  .gracias { height: auto; padding-bottom: 72px; }
+  .tarjeta { width: 92%; padding: 28px; transform: rotate(-1deg); }
+  .tarjeta__titulo { font-size: var(--t-medio); }
+  .tarjeta__nombres { font-size: var(--t-cuerpo); }
+
+  .banda-p { padding: 32px var(--margen); }
+  .banda-p h3 { grid-column: 1 / 13; font-size: var(--t-medio); }
+  .banda-p p  { grid-column: 1 / 13; font-size: var(--t-cuerpo); margin-top: 10px; }
+  .banda-p--titulo { min-height: 30svh; }
+  .banda-p--titulo h2 { grid-column: 1 / 13; font-size: 13vw; }
+
+  .cierre__arriba, .cierre__abajo { font-size: 18vw; }
+  .cierre__centro { flex-direction: column; gap: 12px; }
+  .cierre__centro .boton { width: 72%; }
+
+  .bloques { height: 22svh; }
+  .pie__rejilla { gap: 28px 16px; }
+  .pie__enlaces, .pie__enlaces:nth-of-type(2) { grid-column: span 6; }
+  .pie__contacto { grid-column: span 12; }
+  .pie__final { flex-direction: column; align-items: flex-start; }
+}

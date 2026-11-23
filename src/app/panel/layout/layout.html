@@ -1,0 +1,97 @@
+<div class="adm" [class.adm--plegada]="plegada()" [class.adm--abierta]="abierto()">
+  <!-- Solo móvil: el velo que cierra el cajón al tocar fuera. -->
+  <div class="adm__velo" (click)="cerrarMovil()" aria-hidden="true"></div>
+
+  <!-- ── Barra lateral ───────────────────────────────────────────────── -->
+  <aside class="adm__barra" aria-label="Navegación principal">
+    <div class="adm__barra-alto">
+      <a class="adm__marca" routerLink="/dashboard" (click)="cerrarMovil()"
+         aria-label="EscalApp Eventos, ir al inicio">
+        <img class="adm__logo" src="images/marca/logo-horizontal-blanco.svg" alt=""
+             width="116" height="32">
+        <span class="adm__modulo">Eventos</span>
+      </a>
+
+      <button type="button" class="adm__plegar" (click)="alternarPlegada()"
+              [attr.aria-label]="plegada() ? 'Desplegar menú' : 'Plegar menú'"
+              [attr.aria-pressed]="plegada()">
+        @if (plegada()) {
+          <lucide-icon name="panel-left" [size]="18" aria-hidden="true" />
+        } @else {
+          <lucide-icon name="panel-left-close" [size]="18" aria-hidden="true" />
+        }
+      </button>
+    </div>
+
+    <!-- El organizador sobre el que se trabaja. Con uno solo no hay nada que elegir. -->
+    @if (negocios().length > 1) {
+      <label class="adm__negocio">
+        <span>Organizador</span>
+        <select (change)="cambiarNegocio($any($event.target).value)">
+          @for (n of negocios(); track n.id_negocio) {
+            <!-- [selected] por opción y no [value] en el select: en Angular el value se aplica
+                 antes de que existan las opciones y no selecciona ninguna. -->
+            <option [value]="n.id_negocio" [selected]="n.id_negocio === negocio()?.id_negocio">
+              {{ n.nombre }}
+            </option>
+          }
+        </select>
+      </label>
+    } @else if (negocio(); as n) {
+      <p class="adm__negocio-fijo" [title]="n.nombre">{{ n.nombre }}</p>
+    }
+
+    <nav class="adm__nav" aria-label="Secciones">
+      @for (m of menu(); track m.url) {
+        <a class="adm__nav-item" [routerLink]="m.url" routerLinkActive="is-active"
+           [title]="m.titulo" (click)="cerrarMovil()">
+          @if (m.icono) {
+            <lucide-icon [name]="m.icono" [size]="20" aria-hidden="true" />
+          } @else {
+            <span class="adm__nav-punto" aria-hidden="true"></span>
+          }
+          <span class="adm__nav-texto">{{ m.titulo }}</span>
+        </a>
+      }
+    </nav>
+
+    <div class="adm__barra-pie">
+      <button type="button" class="adm__nav-item adm__nav-item--salir" (click)="salir()"
+              title="Cerrar sesión">
+        <lucide-icon name="log-out" [size]="20" aria-hidden="true" />
+        <span class="adm__nav-texto">Cerrar sesión</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Columna principal ───────────────────────────────────────────── -->
+  <div class="adm__columna">
+    <header class="adm__cabecera">
+      <div class="adm__cabecera-izq">
+        <button type="button" class="adm__hamburguesa" (click)="abierto.set(!abierto())"
+                [attr.aria-expanded]="abierto()" aria-label="Abrir menú">
+          <lucide-icon name="menu" [size]="20" aria-hidden="true" />
+        </button>
+
+        <nav class="adm__miga" aria-label="Ruta de navegación">
+          <span class="adm__miga-raiz">Panel</span>
+          <lucide-icon name="chevron-right" [size]="15" class="adm__miga-sep" aria-hidden="true" />
+          <span class="adm__miga-actual">{{ tituloVista() }}</span>
+        </nav>
+      </div>
+
+      <div class="adm__cabecera-der">
+        @if (usuario(); as u) {
+          <div class="adm__persona" aria-label="Sesión activa">
+            <span class="adm__avatar" aria-hidden="true">{{ iniciales() }}</span>
+            <span class="adm__persona-nombre">{{ u.nombre }}</span>
+          </div>
+        }
+      </div>
+    </header>
+
+    <main class="adm__contenido" id="contenido">
+      <router-outlet />
+    </main>
+  </div>
+</div>
