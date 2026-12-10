@@ -886,6 +886,22 @@ export class EventoApiService {
     return res.data;
   }
 
+  /**
+   * Empezar una serie (`enJuego`, lo normal) o detenerla. Es lo que pone «EN VIVO» en la página
+   * pública: sin esto una serie solo llegaba a `en_juego` con un reporte a medias.
+   */
+  async empezarPartido(
+    idEvento: number, idNegocio: number, idPartido: number, enJuego = true,
+  ): Promise<{ partido: PartidoEvento }> {
+    const res = await firstValueFrom(
+      this.http.post<ApiResponse<{ partido: PartidoEvento }>>(
+        `${environment.apiUrl}/${idEvento}/partidos/${idPartido}/inicio`,
+        { id_negocio: idNegocio, en_juego: enJuego },
+      ),
+    );
+    return res.data;
+  }
+
   async programarPartido(
     idEvento: number, idNegocio: number, idPartido: number, datos: Record<string, unknown>,
   ): Promise<{ partido: PartidoEvento }> {

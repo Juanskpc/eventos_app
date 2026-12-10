@@ -361,6 +361,15 @@
                   } @else {
                     <div class="partido__acciones">
                       @if (sePuedeReportar(p)) {
+                        <!-- Empezar pone la serie EN VIVO en la página pública. Detener es para el
+                             «me equivoqué de serie»: con partidas anotadas el backend lo rechaza. -->
+                        @if (p.estado === 'en_juego') {
+                          <button class="enlace" type="button" [disabled]="trabajando()"
+                                  (click)="empezar(p, false)">Detener</button>
+                        } @else if (p.estado === 'pendiente' || p.estado === 'programado') {
+                          <button class="boton boton--chico boton--fantasma" type="button" [disabled]="trabajando()"
+                                  (click)="empezar(p)">Empezar</button>
+                        }
                         <button class="boton boton--chico" type="button"
                                 (click)="abrirMarcador(p, 'reporte')">Resultado</button>
                         @if (p.confirmacion) {

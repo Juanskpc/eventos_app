@@ -503,6 +503,24 @@ export class PanelCompeticion {
     }
   }
 
+/** Empezar la serie (la página pública la anuncia EN VIVO) o detenerla si fue un error. */
+  async empezar(partido: PartidoEvento, enJuego = true): Promise<void> {
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!idNegocio || !idEvento) return;
+
+    this.trabajando.set(true);
+    this.error.set(null);
+    try {
+      await this.api.empezarPartido(idEvento, idNegocio, partido.id_partido, enJuego);
+      await this.recargarFase();
+    } catch (err: unknown) {
+      this.error.set(this.mensaje(err, enJuego ? 'No pudimos empezar la serie.' : 'No pudimos detener la serie.'));
+    } finally {
+      this.trabajando.set(false);
+    }
+  }
+
   // ── Lo que la plantilla pregunta ──────────────────────────────────────
 
   /** Un partido se puede reportar cuando está abierto y tiene a sus dos participantes. */
