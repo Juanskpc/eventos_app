@@ -234,6 +234,32 @@ export function premiosDe(texto: string | null | undefined): { puestos: PremioPu
   return { puestos, ademas: puestos.length ? ademas : [] };
 }
 
+// ── Las piezas de un premio ──────────────────────────────────────────────────────
+
+/** Qué icono lleva cada pieza de un premio. Lo que no se reconoce es un regalo. */
+export type TipoPremio = 'dinero' | 'juego' | 'periferico' | 'ropa' | 'trofeo' | 'regalo';
+
+const TIPOS_PREMIO: [RegExp, TipoPremio][] = [
+  [/\$|\b(cop|usd|pesos?|d[oó]lares?|efectivo|dinero|bono)\b|\d{1,3}(\.\d{3})+/i, 'dinero'],
+  [/\b(skins?|rp|v-?bucks|gemas|diamantes|pase|battle ?pass|juegos?|steam|gift ?card|tarjeta de regalo|cr[eé]ditos?)\b/i, 'juego'],
+  [/\b(mouse|rat[oó]n|teclados?|aud[ií]fonos|headset|diadema|mousepad|pad|monitor|control|joystick|silla|perif[eé]ricos?)\b/i, 'periferico'],
+  [/\b(camisetas?|jersey|buzos?|gorras?|hoodie|sudadera|ropa|kit)\b/i, 'ropa'],
+  [/\b(trofeos?|medallas?|copa|placa|diploma)\b/i, 'trofeo'],
+];
+
+/**
+ * Parte un premio en sus piezas y le pone a cada una su icono: «$600.000 y una skin a elección»
+ * son dos piezas, dinero y juego. Se corta por « y », «+» y «, »; la coma pegada a un número no
+ * corta (`$1,500`). La pieza conserva el texto tal cual lo escribió el organizador.
+ */
+export function piezasDePremio(texto: string | null | undefined): { tipo: TipoPremio; texto: string }[] {
+  return (texto ?? '')
+    .split(/\s+y\s+|\s*\+\s*|,\s+/i)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .map((t) => ({ tipo: TIPOS_PREMIO.find(([re]) => re.test(t))?.[1] ?? 'regalo', texto: t }));
+}
+
 // ── El avatar ────────────────────────────────────────────────────────────────────
 
 /**

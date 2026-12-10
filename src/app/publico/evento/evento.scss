@@ -180,6 +180,21 @@ a { color: inherit; }
   }
 }
 
+/* ── LA MARCA — EscalApp arriba ───────────────────────────────────────── */
+
+/* Una barra fina: el logo de EscalApp y la palabra «Eventos». El héroe sigue siendo del evento. */
+.escalapp {
+  display: flex; align-items: center; gap: 12px;
+  padding: 18px var(--margen) 0;
+  position: relative; z-index: 2;
+}
+.escalapp__logo img { display: block; height: 46px; width: auto; }
+.escalapp__producto {
+  padding-left: 12px; border-left: 1px solid var(--ev-linea-fuerte);
+  font-size: 14px; font-weight: 700; font-style: italic; letter-spacing: 0.02em;
+  color: var(--ev-tinta-2);
+}
+
 /* ── HÉROE ────────────────────────────────────────────────────────────── */
 
 /*
@@ -544,12 +559,36 @@ a { color: inherit; }
   font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
   color: var(--ev-tinta-2);
 }
-.trofeo__premio {
-  margin-top: 6px;
-  font-size: clamp(19px, 1.7vw, 25px); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
+
+/* Cada pieza del premio con su icono: «$600.000» con billete, «una skin» con mando. */
+.trofeo > * { position: relative; z-index: 1; }
+.trofeo__piezas {
+  list-style: none; margin: 8px 0 0; padding: 0;
+  display: grid; gap: 8px; justify-items: center;
 }
-.trofeo--1 .trofeo__premio { font-size: clamp(22px, 2.2vw, 32px); }
+.pieza {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: clamp(17px, 1.5vw, 22px); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em;
+  overflow-wrap: anywhere; text-align: left;
+}
+.trofeo--1 .pieza { font-size: clamp(20px, 1.9vw, 27px); }
+.pieza__icono {
+  flex: none; width: 1.5em; height: 1.5em; padding: 0.28em;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--metal, var(--ev-acento)) 16%, transparent);
+  fill: var(--metal, var(--ev-acento));
+}
+/* El trofeo de verdad, detrás del campeón y desvanecido hacia abajo: decora, no compite. */
+.trofeo .trofeo__foto {
+  position: absolute; z-index: 0;
+  inset: auto -8% -10% auto; width: 38%; height: auto;
+  opacity: 0.2;
+  -webkit-mask-image: linear-gradient(transparent, #000 35%, transparent 96%);
+  mask-image: linear-gradient(transparent, #000 35%, transparent 96%);
+  pointer-events: none;
+}
+.premio__ademas li { display: inline-flex; align-items: center; gap: 8px; }
+.premio__ademas .pieza__icono { width: 22px; height: 22px; padding: 4px; border-radius: 6px; }
 .trofeo__ganador {
   display: inline-flex; align-items: center; gap: 8px;
   margin-top: 10px; padding: 6px 12px 6px 6px; border-radius: 999px;
@@ -703,67 +742,105 @@ a { color: inherit; }
   color: var(--ev-tinta-2);
 }
 
-/* ── PATROCINADORES — la banda escalonada ─────────────────────────────── */
+/* ── PATROCINADORES — el principal y la cinta ─────────────────────────── */
 
 /*
- * Un campo de acento con las esquinas recortadas en escalón, el «píxel» de un videojuego, como
- * la banda del patrocinador de la referencia. El escalón es un `clip-path` y no una imagen: se
- * tiñe con la plantilla y con el acento del organizador.
+ * El principal en una tarjeta con su logo (o su nombre, si no subió logo) y todos en una cinta
+ * que pasa sola, como la valla publicitaria de un estadio. La cinta es la lista pintada dos veces
+ * y desplazada media longitud: el bucle no tiene costura. Se pausa con el ratón.
  */
-.gracias { padding-inline: var(--margen); display: grid; gap: 18px; }
-.banda-patro {
-  --e: 10px;
-  position: relative;
-  display: flex; align-items: center; flex-wrap: wrap; gap: 14px clamp(18px, 3vw, 36px);
-  min-height: 110px;
-  padding: 22px clamp(24px, 4vw, 48px);
-  background: var(--ev-acento);
-  color: var(--ev-sobre-acento);
-  clip-path: polygon(
-    0 var(--e), var(--e) var(--e), var(--e) 0,
-    calc(100% - var(--e)) 0, calc(100% - var(--e)) var(--e), 100% var(--e),
-    100% calc(100% - var(--e)), calc(100% - var(--e)) calc(100% - var(--e)), calc(100% - var(--e)) 100%,
-    var(--e) 100%, var(--e) calc(100% - var(--e)), 0 calc(100% - var(--e))
-  );
-  filter: drop-shadow(0 0 30px var(--ev-brillo));
+.patros { padding-inline: var(--margen); display: grid; gap: 22px; }
+.patro-principal {
+  display: grid; grid-template-columns: minmax(160px, 260px) 1fr auto; align-items: center;
+  gap: clamp(18px, 3vw, 40px);
+  padding: clamp(18px, 2.4vw, 28px);
+  border-radius: var(--ev-radio-tarjeta);
+  border: 1px solid color-mix(in srgb, var(--ev-acento) 40%, transparent);
+  background:
+    radial-gradient(60% 140% at 0% 50%, color-mix(in srgb, var(--ev-acento) 12%, transparent), transparent 70%),
+    var(--ev-tarjeta);
+  box-shadow: 0 0 70px -36px var(--ev-brillo);
   @include m.revela(18px);
 }
-.banda-patro__marca {
-  font-size: clamp(30px, 4vw, 54px); font-weight: 700; letter-spacing: -0.04em; line-height: 0.9;
-  text-transform: uppercase;
-}
-.banda-patro__raya {
-  width: 3px; height: 54px; background: currentColor; transform: skewX(-16deg); opacity: 0.85;
-}
-.banda-patro__dicho {
-  font-size: clamp(18px, 2vw, 27px); font-weight: 700; font-style: italic;
-  line-height: 1; letter-spacing: -0.02em; text-transform: uppercase;
-}
-.banda-patro__ir {
-  margin-left: auto;
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 12px 22px; border-radius: 999px;
-  background: var(--ev-sobre-acento); color: var(--ev-acento);
-  font-weight: 700; text-decoration: none;
-  transition: transform 180ms var(--paso);
+.patro-principal__logo {
+  display: grid; place-items: center;
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--ev-radio-tarjeta) - 4px);
+  background: var(--ev-superficie-2);
+  padding: 14px;
 
-  &:hover { transform: translateX(3px); }
+  img { max-width: 100%; max-height: 100%; object-fit: contain; }
 }
-.apoyos { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; justify-content: center; }
-.apoyos__rotulo {
-  font-size: 12px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
+.patro-principal__nombre {
+  font-size: clamp(24px, 2.6vw, 38px); font-weight: 700; font-style: italic;
+  letter-spacing: -0.04em; text-transform: uppercase; text-align: center; line-height: 0.95;
+  color: var(--ev-acento);
+}
+.patro-principal__dicho {
+  display: grid; gap: 6px;
+
+  p { font-size: clamp(17px, 1.5vw, 21px); color: var(--ev-tinta-2); }
+  b { color: var(--ev-tinta); }
+}
+.patro-principal__nivel {
+  width: fit-content;
+  padding: 3px 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--ev-acento) 18%, transparent);
+  color: var(--ev-acento);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+}
+
+.cinta {
+  display: flex; overflow: hidden;
+  padding-block: 4px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+
+  &:hover .cinta__pista { animation-play-state: paused; }
+}
+.cinta__pista {
+  flex: none;
+  display: flex; gap: 12px;
+  margin: 0; padding: 0 12px 0 0; list-style: none;
+  animation: ev-cinta 32s linear infinite;
+}
+@keyframes ev-cinta { to { transform: translateX(-100%); } }
+.cinta--quieta {
+  justify-content: center;
+  -webkit-mask-image: none; mask-image: none;
+
+  .cinta__pista { animation: none; flex-wrap: wrap; justify-content: center; }
+  .cinta__pista + .cinta__pista { display: none; }
+}
+.cinta__item > a,
+.cinta__item:not(:has(> a)) {
+  display: flex; align-items: center; gap: 12px;
+  height: 72px; padding: 0 22px 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--ev-linea);
+  background: var(--ev-tarjeta);
+  color: var(--ev-tinta); text-decoration: none; white-space: nowrap;
+  transition: border-color 160ms linear, transform 200ms var(--paso);
+}
+.cinta__item > a:hover { border-color: var(--ev-acento); transform: translateY(-2px); }
+.cinta__logo { height: 40px; width: auto; max-width: 140px; object-fit: contain; }
+.cinta__inicial {
+  display: grid; place-items: center;
+  width: 42px; height: 42px; border-radius: 10px;
+  background: hsl(var(--tono, 260) 70% 56%);
+  color: var(--ev-tinta-fija);
+  font-size: 15px; font-weight: 700;
+}
+.cinta__nombre { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+.cinta__nivel {
+  font-size: 11px; font-weight: 600; font-style: italic; letter-spacing: 0.04em;
   color: var(--ev-tinta-2);
 }
-.apoyos__lista {
-  margin: 0; padding: 0; list-style: none;
-  display: flex; flex-wrap: wrap; gap: 8px;
 
-  li {
-    padding: 7px 14px; border-radius: 8px;
-    border: 1px solid var(--ev-linea); background: var(--ev-superficie);
-    font-weight: 700; letter-spacing: -0.01em;
-  }
-  a { text-decoration: none; &:hover { color: var(--ev-acento); } }
+@media (prefers-reduced-motion: reduce) {
+  .cinta { -webkit-mask-image: none; mask-image: none; justify-content: center; }
+  .cinta__pista { animation: none; flex-wrap: wrap; justify-content: center; }
+  .cinta__pista + .cinta__pista { display: none; }
 }
 
 /* ── INSCRIBIRSE — lo único que esta página escribe ───────────────────── */
@@ -1070,63 +1147,67 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   .acuse__texto, .acuse__nota { color: var(--ev-tinta-2); }
 }
 
-/* ── CIERRE ───────────────────────────────────────────────────────────── */
+/* ── CIERRE — una tarjeta con la foto del público ─────────────────────── */
 
-.cierre {
-  position: relative;
-  min-height: 86svh; background: var(--ev-fondo);
-  display: grid; grid-template-rows: auto 1fr auto;
-  padding: 32px var(--margen) 24px;
-  text-align: center;
-  overflow: clip;
+.cierre { padding: clamp(40px, 8vh, 96px) var(--margen); }
+.cierre__tarjeta {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; align-items: end;
+  min-height: clamp(320px, 44svh, 460px);
+  border-radius: calc(var(--ev-radio-tarjeta) + 6px);
+  border: 1px solid var(--ev-linea-fuerte);
+  box-shadow: var(--ev-sombra), 0 0 90px -46px var(--ev-brillo);
 }
-.cierre::before {
-  content: '';
-  position: absolute; inset: 0;
-  background: radial-gradient(44% 34% at 50% 50%, var(--ev-velo), transparent 70%);
-  pointer-events: none;
+.cierre__foto {
+  position: absolute; inset: 0; z-index: -2;
+  width: 100%; height: 100%; object-fit: cover;
 }
-.cierre__arriba, .cierre__abajo {
-  position: relative; z-index: 1;
-  font-size: var(--t-display); line-height: 1; letter-spacing: -0.04em;
+/* El velo va del fondo de la página hacia arriba: el texto queda sobre oscuro en las dos plantillas. */
+.cierre__tarjeta::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ev-fondo) 94%, transparent) 0%,
+    color-mix(in srgb, var(--ev-fondo) 72%, transparent) 46%,
+    transparent 100%
+  );
 }
-.cierre__centro {
-  position: relative; z-index: 1;
-  display: flex; align-items: center; justify-content: center; gap: 40px; flex-wrap: wrap;
+.cierre__dicho {
+  display: grid; gap: 14px; justify-items: start;
+  max-width: 560px;
+  padding: clamp(26px, 4vw, 52px);
 }
-.cierre__o { font-size: var(--t-cuerpo); color: var(--ev-tinta-2); }
+.cierre__titulo {
+  font-size: clamp(40px, 5.2vw, 72px); font-weight: 700; font-style: italic;
+  line-height: 0.95; letter-spacing: -0.045em;
+}
+.cierre__texto { font-size: clamp(16px, 1.4vw, 19px); color: var(--ev-tinta-2); }
+.cierre__botones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 
-/* ── PIE ──────────────────────────────────────────────────────────────── */
+/* ── PIE — el logo de EscalApp ────────────────────────────────────────── */
 
-/*
- * El pie se queda oscuro y las letras del nombre son las que llevan el color. Un pie entero de
- * acento era el segundo campo amarillo a pantalla completa de la página y, después del premio,
- * el acento dejaba de significar nada.
- */
 .pie {
   background: var(--ev-fondo);
   border-top: 1px solid var(--ev-linea);
   color: var(--ev-tinta);
-  padding: 8vh var(--margen) 28px;
+  padding: 56px var(--margen) 28px;
 }
-.bloques { display: flex; align-items: flex-end; gap: 4px; height: clamp(120px, 26svh, 260px); }
-.bloques__l {
-  flex: 1; height: var(--alto);
-  border-radius: var(--ev-radio) var(--ev-radio) 0 0;
-  background: var(--ev-acento); color: var(--ev-sobre-acento);
-  display: flex; align-items: flex-end; justify-content: center;
-  font-size: clamp(28px, 5vw, 76px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1;
-  transition: height 420ms var(--paso), box-shadow 320ms var(--paso);
-}
-.bloques__l:nth-child(even) {
-  background: var(--ev-superficie-2); color: var(--ev-tinta);
-  border: 1px solid var(--ev-linea); border-bottom: 0;
-}
-.bloques:hover .bloques__l { box-shadow: 0 0 50px -26px var(--ev-brillo); }
+.pie__rejilla { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px 16px; }
+.pie__marca {
+  grid-column: span 8; display: grid; gap: 14px; justify-items: start; align-content: start;
 
-.pie__rejilla { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-top: 56px; }
+  p { max-width: 52ch; font-size: var(--t-chico); line-height: 1.6; color: var(--ev-tinta-2); }
+  b { color: var(--ev-tinta); }
+}
+.pie__logo img { display: block; width: auto; height: 76px; }
+.pie__crea {
+  font-weight: 700; text-decoration: none; color: var(--ev-acento);
+  border-bottom: 1px solid transparent;
+  transition: border-color 160ms linear;
+
+  &:hover { border-color: var(--ev-acento); }
+}
 .pie__enlaces { grid-column: span 4; display: grid; gap: 8px; align-content: start; }
-.pie__contacto { grid-column: span 8; }
 .pie h2 { font-size: var(--t-cuerpo); margin-bottom: 8px; }
 .pie__enlaces a {
   font-size: var(--t-chico); text-decoration: none; width: fit-content;
@@ -1136,9 +1217,8 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
 
   &:hover { color: var(--ev-acento); border-color: var(--ev-acento); }
 }
-.pie__contacto p { font-size: var(--t-chico); color: var(--ev-tinta-2); }
 .pie__creditos {
-  margin-top: 48px; font-size: var(--t-chico); line-height: 1.6; max-width: 68ch;
+  margin-top: 40px; font-size: var(--t-chico); line-height: 1.6; max-width: 68ch;
   color: var(--ev-tinta-2); opacity: 0.7;
 }
 
@@ -1177,14 +1257,18 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   .pildora { margin-left: 0; }
   /* En la tabla el rótulo «En vivo» se comía el nombre: queda el punto, que ya dice lo mismo. */
   .tabla .vivo { font-size: 0; gap: 0; padding: 4px; }
+  .patro-principal { grid-template-columns: 1fr; }
+  .patro-principal__logo { aspect-ratio: 3 / 1; }
+  .patro-principal__ir { justify-content: center; }
+  .cierre__tarjeta::before { background: linear-gradient(0deg, color-mix(in srgb, var(--ev-fondo) 94%, transparent) 30%, color-mix(in srgb, var(--ev-fondo) 40%, transparent)); }
+  .cierre__tarjeta { min-height: 420px; }
+  .pie__marca, .pie__enlaces { grid-column: span 12; }
+  .pie__logo img { height: 60px; }
   .lideres { grid-template-columns: 1fr; }
   .lider { gap: 14px; }
   .podio-premios { grid-template-columns: 1fr; }
   .trofeo, .trofeo--1 { min-height: 0; }
   .trofeo--1 { order: -1; }
-  .banda-patro { --e: 7px; }
-  .banda-patro__raya { display: none; }
-  .banda-patro__ir { margin-left: 0; }
   .suizo { grid-template-columns: 1fr; gap: 32px; }
   .tabla__forma-c { display: none; }
   .partidas { min-width: 86px; }
@@ -1208,11 +1292,8 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   .jugador__hueco { display: none; }
 
 
-  .cierre__arriba, .cierre__abajo { font-size: 18vw; }
-  .cierre__centro { flex-direction: column; gap: 12px; .boton { width: 72%; } }
 
-  .bloques { height: 22svh; }
-  .pie__enlaces, .pie__contacto { grid-column: span 12; }
+
 }
 
 /* ── Campo claro («Arena») ────────────────────────────────────────────────
@@ -1222,6 +1303,7 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
  * el `:host` al aplicar la plantilla.
  */
 :host([data-campo='claro']) {
+
   --ev-brillo: transparent;
   --ev-velo: color-mix(in srgb, var(--ev-acento) 10%, transparent);
   --ev-linea: color-mix(in srgb, var(--ev-tinta) 14%, transparent);
@@ -1242,7 +1324,7 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
 @media (prefers-reduced-motion: reduce) {
   .boton:active, .boton:hover { transform: none; }
   .boton::after { display: none; }
-  .aviso:hover, .serie:hover, .fila:hover, .dato:hover, .lider:hover, .banda-patro__ir:hover,
+  .aviso:hover, .serie:hover, .fila:hover, .dato:hover, .lider:hover, .cinta__item > a:hover,
   .intro__fotos img:hover { transform: none; }
 }
 
@@ -1291,3 +1373,6 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   .ahora__lado--der { flex-direction: column-reverse; }
   .ahora__vs { font-size: 22px; }
 }
+
+/* El logo de EscalApp es blanco: sobre el campo claro («Arena») se invierte a negro. */
+:host([data-campo='claro']) :is(.escalapp__logo, .pie__logo) img { filter: invert(1); }

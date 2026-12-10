@@ -7,12 +7,13 @@ import { ActivatedRoute } from '@angular/router';
 
 import {
   AcuseInscripcion, CampoFormulario, ErrorDeCampo, ErrorInscripcion, EventoPublicoService,
-  FasePublica, MiembroEnviado, PaginaEvento, PartidoPublico,
+  FasePublica, MiembroEnviado, PaginaEvento, PartidoPublico, PatrocinadorPublico,
 } from '../../core/services/evento-publico.service';
 import { plantillaDe, tokensDe } from './plantillas';
+import { ICONOS_PREMIO } from './iconos-premio';
 import {
   PremioPuesto, Resultado, agendaDe, avatarDe, claveSerie, destinoDe, enJuego, huecoDe,
-  letrasDeFase, premiosDe, rachaDe,
+  letrasDeFase, piezasDePremio, premiosDe, rachaDe,
 } from './cuadro';
 
 /**
@@ -732,6 +733,25 @@ export class EventoPublico implements OnDestroy {
     const lista = this.patrocinadores();
     return lista.find((p) => /principal|oficial/i.test(p.nivel ?? '')) ?? lista[0] ?? null;
   });
+
+  /**
+   * Los patrocinadores de la cinta, repetidos hasta llenarla. La cinta pinta la lista DOS veces
+   * y se desliza media longitud; con tres nombres esa media longitud no llega al ancho de la
+   * pantalla y se ve el hueco del bucle. Con menos de cuatro no se mueve (`cinta--quieta`).
+   */
+  readonly cinta = computed(() => {
+    const lista = this.patrocinadores();
+    if (lista.length < 4) return lista;
+    const llena: PatrocinadorPublico[] = [];
+    while (llena.length < 10) llena.push(...lista);
+    return llena;
+  });
+
+  /** Las piezas de un premio con su icono (`piezasDePremio`). */
+  piezas(texto: string) {
+    return piezasDePremio(texto);
+  }
+  readonly iconos = ICONOS_PREMIO;
 
   readonly otrosPatrocinadores = computed(() => {
     const principal = this.patrocinadorPrincipal();

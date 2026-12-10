@@ -10,6 +10,17 @@
   check-in— bajó a la ficha técnica, que es donde se consulta. Antes estaba repartido por media
   página y por eso el evento «no se entendía» de un vistazo.
 -->
+<!-- ══ LA MARCA — EscalApp arriba, siempre ══════════════════════════════════
+  El portal es de un organizador, pero lo construye EscalApp y la marca tiene que verse. Una barra
+  fina y nada más: el héroe sigue siendo del evento.
+-->
+<header class="escalapp" data-testid="escalapp">
+  <a class="escalapp__logo" href="https://escalapp.cloud" rel="noopener" target="_blank" aria-label="EscalApp">
+    <img src="img/escalapp.svg" width="256" height="251" alt="EscalApp">
+  </a>
+  <span class="escalapp__producto">Eventos</span>
+</header>
+
 <section class="heroe" id="arriba" data-testid="portada">
   <div class="heroe__dicho">
     <span class="estado estado--{{ e.estado }}" data-testid="estado">{{ estadoEtiqueta() }}</span>
@@ -65,7 +76,7 @@
   </div>
 
   <figure class="heroe__cartel">
-    <img [src]="e.portada_url || 'img/portada-muestra.jpg'" width="1632" height="1232"
+    <img [src]="e.portada_url || 'img/escenario.webp'" width="1632" height="1232"
          [alt]="'Portada de ' + e.nombre" decoding="async">
   </figure>
 </section>
@@ -151,7 +162,18 @@
               </span>
               <p class="trofeo__puesto">{{ p.puesto }}<sup>º</sup></p>
               <p class="trofeo__titulo">{{ p.titulo }}</p>
-              <p class="trofeo__premio">{{ p.premio }}</p>
+              @if (p.puesto === 1) {
+                <img class="trofeo__foto" src="img/trofeo.webp" width="900" height="1835" alt=""
+                     loading="lazy" decoding="async">
+              }
+              <ul class="trofeo__piezas">
+                @for (pz of piezas(p.premio); track $index) {
+                  <li class="pieza pieza--{{ pz.tipo }}">
+                    <svg class="pieza__icono" viewBox="0 0 256 256" aria-hidden="true"><path [attr.d]="iconos[pz.tipo]" /></svg>
+                    <span>{{ pz.texto }}</span>
+                  </li>
+                }
+              </ul>
               @if (p.ganador; as g) {
                 <p class="trofeo__ganador">
                   <span class="avatar avatar--chico" [style.--tono]="avatar(g).tono">{{ avatar(g).iniciales }}</span>
@@ -163,7 +185,12 @@
         </ol>
         @if (premiosPorPuesto().ademas.length) {
           <ul class="premio__ademas">
-            @for (l of premiosPorPuesto().ademas; track $index) { <li>{{ l }}</li> }
+            @for (l of premiosPorPuesto().ademas; track $index) {
+              <li>
+                <svg class="pieza__icono" viewBox="0 0 256 256" aria-hidden="true"><path [attr.d]="iconos[piezas(l)[0]?.tipo ?? 'regalo']" /></svg>
+                {{ l }}
+              </li>
+            }
           </ul>
         }
       } @else {
@@ -487,11 +514,11 @@
         Lo organiza {{ e.organizador }}.
       </p>
       <div class="intro__fotos">
-        <img src="img/neon-vertical.jpg" width="1920" height="2560"
-             alt="Una calle estrecha de noche, cubierta de letreros de neón encendidos."
+        <img src="img/jugador.webp" width="1200" height="798"
+             alt="Un jugador con audífonos frente al computador, en plena partida."
              loading="lazy" decoding="async">
-        <img src="img/lan-party.jpg" width="1600" height="1200"
-             alt="Mesas largas con computadores y jugadores sentados hombro con hombro."
+        <img src="img/sala.webp" width="1400" height="931"
+             alt="Una sala de juego con filas de computadores y sillas gamer bajo luz violeta."
              loading="lazy" decoding="async">
       </div>
     </section>
@@ -500,8 +527,8 @@
   <!-- ══ AMBIENTE ═══════════════════════════════════════════════════════ -->
   <section class="banda" [style.order]="orden('ambiente')" aria-label="El ambiente del evento"
            data-testid="ambiente">
-    <img class="banda__foto" src="img/neon-horizontal.jpg" width="1920" height="1440"
-         alt="Una galería comercial de noche con letreros de neón a lado y lado."
+    <img class="banda__foto" src="img/publico.webp" width="2000" height="1333"
+         alt="El público de un torneo bajo las luces del escenario."
          loading="lazy" decoding="async">
     @if (e.fecha_inicio) {
       <p class="banda__pie">Empieza el {{ e.fecha_inicio | date: "d 'de' MMMM 'a las' h:mm a" }}, {{ donde() }}.</p>
@@ -860,76 +887,116 @@
     </section>
   }
 
-  <!-- ══ PATROCINADORES — la banda escalonada ══════════════════════════════
-    Desde 2026-12-10, como la banda del patrocinador de soloqchallenge.gg: un campo de acento con
-    las esquinas recortadas en escalón (el «píxel» de un juego), el principal en grande y el resto
-    debajo en una fila. La foto del teclado se fue: era relleno de banco de imágenes.
+  <!-- ══ PATROCINADORES — el principal y la cinta ═══════════════════════════
+    Desde 2026-12-10. El principal en una tarjeta propia (logo, nivel y enlace) y TODOS en una cinta
+    que pasa sola, como los letreros de la valla de un estadio. La cinta se pausa con el ratón y se
+    queda quieta con «reducir movimiento». Sin logo, el nombre hace de logo.
   -->
-  @if (patrocinadorPrincipal(); as pp) {
-    <section class="gracias" [style.order]="orden('patrocinadores')" aria-labelledby="gracias-h"
+  @if (patrocinadores().length) {
+    <section class="patros" [style.order]="orden('patrocinadores')" aria-labelledby="patros-h"
              data-testid="patrocinadores">
-      <div class="banda-patro">
-        <p class="banda-patro__marca">{{ pp.nombre }}</p>
-        <span class="banda-patro__raya" aria-hidden="true"></span>
-        <h2 class="banda-patro__dicho" id="gracias-h">Patrocina<br>{{ e.nombre }}</h2>
-        @if (pp.enlace_url) {
-          <a class="banda-patro__ir" [href]="pp.enlace_url" rel="noopener" target="_blank">Visitar <span aria-hidden="true">→</span></a>
-        }
+      <div class="cabeza">
+        <h2 class="seccion__titulo" id="patros-h">Patrocinadores</h2>
+        <p class="cabeza__meta">Hacen posible {{ e.nombre }}.</p>
       </div>
-      @if (otrosPatrocinadores().length) {
-        <div class="apoyos">
-          <p class="apoyos__rotulo">Con el apoyo de</p>
-          <ul class="apoyos__lista">
-            @for (p of otrosPatrocinadores(); track p.nombre) {
-              <li>
-                @if (p.enlace_url) { <a [href]="p.enlace_url" rel="noopener" target="_blank">{{ p.nombre }}</a> }
-                @else { {{ p.nombre }} }
+
+      @if (patrocinadorPrincipal(); as pp) {
+        <div class="patro-principal">
+          <div class="patro-principal__logo">
+            @if (pp.logo_url) {
+              <img [src]="pp.logo_url" [alt]="pp.nombre" loading="lazy" decoding="async">
+            } @else {
+              <span class="patro-principal__nombre">{{ pp.nombre }}</span>
+            }
+          </div>
+          <div class="patro-principal__dicho">
+            <span class="patro-principal__nivel">{{ pp.nivel || 'Patrocinador principal' }}</span>
+            <p><b>{{ pp.nombre }}</b> acompaña a {{ e.nombre }}.</p>
+          </div>
+          @if (pp.enlace_url) {
+            <a class="boton patro-principal__ir" [href]="pp.enlace_url" rel="noopener" target="_blank">Conocerlo&nbsp;<span aria-hidden="true">→</span></a>
+          }
+        </div>
+      }
+
+      <div class="cinta" [class.cinta--quieta]="cinta().length < 4">
+        @for (vuelta of [0, 1]; track vuelta) {
+          <ul class="cinta__pista" [attr.aria-hidden]="vuelta === 1 ? 'true' : null">
+            @for (p of cinta(); track $index) {
+              <li class="cinta__item">
+                @if (p.enlace_url) {
+                  <a [href]="p.enlace_url" rel="noopener" target="_blank" [attr.tabindex]="vuelta === 1 ? -1 : null">
+                    <ng-container *ngTemplateOutlet="patro; context: { $implicit: p }" />
+                  </a>
+                } @else {
+                  <ng-container *ngTemplateOutlet="patro; context: { $implicit: p }" />
+                }
               </li>
             }
           </ul>
-        </div>
-      }
+        }
+      </div>
+      <ng-template #patro let-p>
+        @if (p.logo_url) {
+          <img class="cinta__logo" [src]="p.logo_url" [alt]="p.nombre" loading="lazy" decoding="async">
+        } @else {
+          <span class="cinta__inicial" [style.--tono]="avatar(p.nombre).tono">{{ avatar(p.nombre).iniciales }}</span>
+          <span class="cinta__nombre">{{ p.nombre }}</span>
+        }
+        @if (p.nivel) { <span class="cinta__nivel">{{ p.nivel }}</span> }
+      </ng-template>
     </section>
   }
 
 </div>
 
-<!-- ══ CIERRE — la pregunta en los dos bordes ════════════════════════════ -->
+<!-- ══ CIERRE — una tarjeta, no un cartel ═══════════════════════════════
+  Hasta 2026-12-10 eran dos palabras a pantalla completa («¿Juegas … o miras?») y el nombre de
+  EscalApp en bloques de colores. Gustaba poco y no decía nada nuevo: ahora es una tarjeta con la
+  foto del público y los dos botones, y el pie lleva el logo de verdad.
+-->
 <section class="cierre" data-testid="cierre">
-  <h2 class="cierre__arriba">¿Juegas</h2>
-  <div class="cierre__centro">
-    @if (inscripcion()?.abierta) {
-      <a class="boton boton--grande" href="#inscripcion">Pedir mi cupo</a>
-      <span class="cierre__o">o</span>
-    }
-    <a class="boton boton--grande boton--hueco" href="#inscritos">Ver a los inscritos</a>
+  <div class="cierre__tarjeta">
+    <img class="cierre__foto" src="img/jugadores.webp" width="2000" height="1333" alt=""
+         loading="lazy" decoding="async">
+    <div class="cierre__dicho">
+      <h2 class="cierre__titulo">¿Juegas o miras?</h2>
+      <p class="cierre__texto">
+        @if (inscripcion()?.abierta) { Quedan cupos: pide el tuyo o sigue el torneo desde aquí. }
+        @else { Sigue el torneo desde aquí: el cuadro, los partidos y los resultados. }
+      </p>
+      <div class="cierre__botones">
+        @if (inscripcion()?.abierta) {
+          <a class="boton boton--grande" href="#inscripcion">Pedir mi cupo</a>
+        }
+        <a class="boton boton--grande boton--hueco" [href]="hayCuadro() ? '#cuadro' : '#inscritos'">
+          {{ hayCuadro() ? 'Ver la competición' : 'Ver a los inscritos' }}
+        </a>
+      </div>
+    </div>
   </div>
-  <h2 class="cierre__abajo">o miras?</h2>
 </section>
 
-<!-- ══ PIE — la marca construida en bloques ══════════════════════════════ -->
+<!-- ══ PIE — el logo de EscalApp ════════════════════════════════════════════ -->
 <footer class="pie" data-testid="pie">
-  <p class="bloques" aria-label="EscalApp">
-    @for (letra of ['E','s','c','a','l','A','p','p']; track $index) {
-      <span class="bloques__l" [style.--alto]="(60 + ($index * 37) % 41) + '%'">{{ letra }}</span>
-    }
-  </p>
   <div class="pie__rejilla">
+    <div class="pie__marca">
+      <a class="pie__logo" href="https://escalapp.cloud" rel="noopener" target="_blank" aria-label="EscalApp">
+        <img src="img/escalapp.svg" width="256" height="251" alt="EscalApp">
+      </a>
+      <p>Esta página la hizo {{ e.organizador }} con <b>EscalApp Eventos</b>: torneos con inscripción, cuadro y resultados en un solo enlace.</p>
+      <a class="pie__crea" href="https://escalapp.cloud" rel="noopener" target="_blank">Organiza tu torneo <span aria-hidden="true">→</span></a>
+    </div>
     <div class="pie__enlaces">
       <h2>El evento</h2>
       @if (inscripcion()?.abierta) { <a href="#inscripcion">Inscribirse</a> }
+      @if (hayCuadro()) { <a href="#cuadro">Competición</a> }
       <a href="#inscritos">Inscritos</a>
       @if (e.reglamento) { <a href="#reglas">Reglas</a> }
     </div>
-    <div class="pie__contacto">
-      <h2>EscalApp</h2>
-      <p>Esta página la hizo {{ e.organizador }} con EscalApp.</p>
-    </div>
   </div>
   <p class="pie__creditos">
-    Fotografías de muestra vía Wikimedia Commons: «Winter 2004 DreamHack LAN Party» de
-    Toffelginkgo (CC BY-SA 3.0) · «Osaka Neon» de lumoplank (CC0) · «LAN party in France in 2003»
-    de Syced (CC0).
+    Fotografías de muestra de Unsplash: Danny Pérez, ELLA DON, Kai Kuczera, Raman Shaunia y Nasif Tazwar.
   </p>
 </footer>
 

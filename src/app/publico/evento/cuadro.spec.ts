@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { FasePublica, PartidoPublico } from '../../core/services/evento-publico.service';
 import {
-  agendaDe, avatarDe, claveSerie, destinoDe, enJuego, huecoDe, letrasDeFase, premiosDe, rachaDe,
+  agendaDe, avatarDe, claveSerie, destinoDe, enJuego, huecoDe, letrasDeFase, piezasDePremio, premiosDe, rachaDe,
 } from './cuadro';
 
 function partido(over: Partial<PartidoPublico>): PartidoPublico {
@@ -163,5 +163,26 @@ describe('avatarDe', () => {
     expect(avatarDe('Kaiser#2077').tono).toBe(avatarDe('Kaiser#2077').tono);
     expect(avatarDe('Kaiser').tono).toBeGreaterThanOrEqual(0);
     expect(avatarDe('Kaiser').tono).toBeLessThan(360);
+  });
+});
+
+describe('piezasDePremio', () => {
+  it('parte el premio en piezas y le pone a cada una su icono', () => {
+    expect(piezasDePremio('$600.000 y una skin a elección')).toEqual([
+      { tipo: 'dinero', texto: '$600.000' },
+      { tipo: 'juego', texto: 'una skin a elección' },
+    ]);
+    expect(piezasDePremio('Mouse gamer + camiseta oficial, trofeo')).toEqual([
+      { tipo: 'periferico', texto: 'Mouse gamer' },
+      { tipo: 'ropa', texto: 'camiseta oficial' },
+      { tipo: 'trofeo', texto: 'trofeo' },
+    ]);
+  });
+
+  it('no corta un número con coma ni se inventa piezas', () => {
+    expect(piezasDePremio('$1,500 USD')).toEqual([{ tipo: 'dinero', texto: '$1,500 USD' }]);
+    expect(piezasDePremio('Una sorpresa')).toEqual([{ tipo: 'regalo', texto: 'Una sorpresa' }]);
+    expect(piezasDePremio('')).toEqual([]);
+    expect(piezasDePremio(null)).toEqual([]);
   });
 });
