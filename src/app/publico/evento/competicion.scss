@@ -1,0 +1,563 @@
+/**
+ * La competición del portal público: el cuadro de eliminación, la liga suiza y la agenda de
+ * partidos (2026-12-10, identidad tomada de soloqchallenge.gg: ver
+ * `admin_ws/docs/eventos/08-portal-publico-diseno.md`).
+ *
+ * Vive aparte de `evento.scss` solo por tamaño: juntos pasaban de los 50 kB que el presupuesto
+ * permite a una hoja de componente. Mismas reglas que allí —tokens `--ev-*` del `:host`, ni un
+ * color literal— y se carga ANTES que `evento.scss` en `styleUrls`, para que las adaptaciones al
+ * teléfono de aquella hoja sigan ganando a las reglas base de esta.
+ */
+@use './materia' as m;
+
+/* ── EL CUADRO ────────────────────────────────────────────────────────────
+ *
+ * Tres decisiones que no se ven en el código:
+ *
+ * · **El ganador no se pinta con un bloque de neón: se ILUMINA.** Campo teñido al 12 %, una
+ *   barra de acento en el canto izquierdo y el marcador encendido. El bloque lleno aplastaba el
+ *   nombre y dos ganadores seguidos hacían una pared amarilla.
+ * · **Cada ronda reparte sus tarjetas por todo el alto** (`space-around`), que es lo que deja
+ *   cuartos a la altura de los dos octavos que lo alimentan. Sin eso hay que ir contando.
+ * · **En el teléfono el cuadro se desliza de lado, no se apila.** Un cuadro apilado por rondas
+ *   deja de ser un cuadro: lo que cuenta es de dónde viene cada nombre.
+ */
+
+/* La cabecera de sección «arena»: el título en minúscula de frase y, al lado, su meta en una
+   línea con lo importante en el acento (como «Liga: terminada» en la referencia). */
+.cabeza {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 22px;
+}
+.cabeza__meta {
+  padding-bottom: 6px;
+  font-size: var(--t-chico); font-weight: 500; color: var(--ev-tinta-2);
+
+  b { color: var(--ev-acento); font-weight: 600; }
+}
+
+/* ── Piezas comunes: avatar, «Bo», «En vivo» ───────────────────────────── */
+
+/*
+ * El avatar es un cuadrito con las iniciales y un tono que sale del nombre (`avatarDe`). El tono
+ * es un ÁNGULO, no un color: se mezcla con el acento secundario para que todos los avatares
+ * pertenezcan a la misma paleta, sea cual sea la plantilla.
+ */
+.avatar {
+  --tono: 270;
+  flex-shrink: 0;
+  display: inline-grid; place-items: center;
+  width: 26px; height: 26px; border-radius: 7px;
+  background:
+    linear-gradient(150deg, transparent 40%, rgb(0 0 0 / 0.28)),
+    color-mix(in oklch, hsl(var(--tono) 70% 58%) 62%, var(--ev-acento-2));
+  color: var(--ev-tinta-fija);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.02em; font-style: normal;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ev-tinta-fija) 22%, transparent);
+}
+.avatar--chico { width: 22px; height: 22px; border-radius: 6px; font-size: 10px; }
+.avatar--grande { width: 44px; height: 44px; border-radius: 11px; font-size: 16px; }
+
+/* «Bo3»: la píldora diminuta sobre el nombre de cada ronda. */
+.bo {
+  display: inline-block;
+  padding: 1px 7px; border-radius: 999px;
+  border: 1px solid var(--ev-linea-fuerte);
+  background: var(--ev-superficie);
+  color: var(--ev-tinta);
+  font-size: 11px; font-weight: 600; font-style: normal; letter-spacing: 0;
+  line-height: 1.5;
+}
+
+/* «En vivo»: chip teñido del acento, con su punto que late. */
+.vivo {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 1px 7px; border-radius: 4px;
+  background: color-mix(in srgb, var(--ev-acento) 20%, transparent);
+  color: var(--ev-acento);
+  font-size: 10px; font-weight: 600; font-style: normal;
+  letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.6;
+  vertical-align: middle;
+
+  &::before {
+    content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor;
+    box-shadow: 0 0 8px var(--ev-brillo);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &::before { animation: ev-respira 1.4s ease-in-out infinite; }
+  }
+}
+
+/* La píldora de las fases: dos posiciones, la viva rellena del acento. Son anclas. */
+.pildora {
+  display: inline-flex; gap: 4px;
+  margin-left: auto;
+  padding: 4px; border-radius: 999px;
+  border: 1px solid var(--ev-linea);
+  background: var(--ev-superficie);
+}
+.pildora__a {
+  padding: 9px 22px; border-radius: 999px;
+  font-size: var(--t-chico); font-weight: 700; text-decoration: none;
+  color: var(--ev-tinta);
+  transition: background-color 180ms linear, color 180ms linear;
+
+  &:hover { background: var(--ev-superficie-2); }
+}
+.pildora__a--viva,
+.pildora__a--viva:hover {
+  background: var(--ev-acento); color: var(--ev-sobre-acento);
+  box-shadow: 0 0 30px -12px var(--ev-brillo);
+}
+
+/* ── La sección ───────────────────────────────────────────────────────── */
+
+.cuadro { padding-inline: var(--margen); display: grid; gap: 34px; }
+
+.fase { display: grid; gap: 22px; scroll-margin-top: 80px; }
+.fase + .fase { padding-top: 26px; border-top: 1px solid var(--ev-linea); }
+.fase__cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+.fase__nombre {
+  font-size: var(--t-medio); font-style: italic; letter-spacing: -0.02em;
+}
+.fase__resumen { color: var(--ev-tinta-2); font-size: var(--t-chico); max-width: 64ch; }
+
+/* ── El podio de la fase (con la fase terminada) ──────────────────────── */
+
+.podio {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;
+}
+.podio__puesto {
+  display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 4px 12px;
+  padding: 16px 18px; border-radius: var(--ev-radio-tarjeta);
+  @include m.marco;
+  @include m.revela(16px);
+}
+.podio__cifra {
+  grid-row: span 2;
+  font-size: 34px; font-weight: 700; font-style: italic; line-height: 1;
+  color: var(--ev-tinta-2); font-variant-numeric: tabular-nums;
+}
+.podio__puesto .avatar { grid-row: span 2; width: 38px; height: 38px; font-size: 14px; border-radius: 10px; }
+.podio__nombre { font-weight: 700; font-size: 19px; line-height: 1.1; }
+.podio__rotulo {
+  grid-column: 3; font-size: 12px; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--ev-tinta-2);
+}
+.podio__puesto--1 {
+  @include m.marco-vivo;
+  box-shadow: 0 0 60px -30px var(--ev-brillo);
+
+  .podio__cifra { @include m.cifra-viva; }
+  .podio__rotulo { color: var(--ev-acento); }
+}
+
+/* ── LA LLAVE ─────────────────────────────────────────────────────────── */
+
+/*
+ * Un recuadro propio (como en la referencia) con una columna por ronda. Lo que hace que se lea
+ * como una llave y no como cuatro listas:
+ *
+ * · **El conector en ángulo.** Cada PAR de series de una ronda es un bloque que reparte su alto
+ *   entre las dos (`space-around` ⇒ centros al 25 % y al 75 %) y dibuja con `::after` el corchete
+ *   que las une; la serie de la ronda siguiente cae justo a la mitad y recibe la línea con su
+ *   `::before`. Es geometría, no posicionamiento a mano: vale para 4, 8, 16 o 32.
+ * · **La zona final.** La última columna lleva su propio campo teñido, con la final en medio y el
+ *   bronce debajo.
+ * · **El foco.** Al pasar por una serie las demás se apagan y se enciende aquella a la que va el
+ *   ganador, con su etiqueta. Lo decide el componente (`papelEnFoco`).
+ *
+ * En el teléfono se desliza de lado y no se apila: un cuadro apilado por rondas deja de ser un
+ * cuadro, que es lo que cuenta de dónde viene cada nombre.
+ */
+.llave {
+  --hueco: clamp(28px, 3vw, 44px);
+  --alto-serie: 108px;
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(212px, 1fr);
+  column-gap: var(--hueco);
+  padding: 22px 20px 26px;
+  border-radius: 18px;
+  border: 1px solid var(--ev-linea);
+  background:
+    radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--ev-acento-2) 9%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ev-fondo) 70%, transparent);
+  overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ev-linea-fuerte) transparent;
+}
+.llave__ayuda { font-size: 14px; color: var(--ev-tinta-2); }
+@media (hover: none) { .llave__ayuda { display: none; } }
+
+.col { display: grid; grid-template-rows: auto 1fr; gap: 18px; scroll-snap-align: start; min-width: 0; }
+.col__cabeza { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.col__nombre {
+  font-size: clamp(20px, 1.7vw, 25px); font-weight: 700; font-style: italic;
+  letter-spacing: -0.02em; line-height: 1;
+}
+.col__cuerpo {
+  display: flex; flex-direction: column;
+  min-height: calc(var(--filas, 1) * (var(--alto-serie) + 18px));
+}
+
+.par {
+  position: relative; flex: 1;
+  display: flex; flex-direction: column; justify-content: space-around;
+}
+/* El corchete del par: del centro de la primera serie al de la segunda, y medio hueco a la derecha. */
+.par:not(.par--solo)::after {
+  content: '';
+  position: absolute; top: 25%; bottom: 25%;
+  right: calc(var(--hueco) / -2); width: calc(var(--hueco) / 2);
+  border: 2px solid var(--ev-conector); border-left: 0;
+  border-radius: 0 8px 8px 0;
+  pointer-events: none;
+}
+/* …y la media línea que llega a la serie de la ronda siguiente, desde el corchete. */
+.col:not(:first-child) .serie::before {
+  content: '';
+  position: absolute; top: 50%; right: 100%;
+  width: calc(var(--hueco) / 2 + 2px); height: 2px;
+  background: var(--ev-conector);
+  pointer-events: none;
+}
+.col:not(:first-child) .bronce .serie::before { display: none; }
+
+/* La zona final: campo teñido y los títulos en el acento. */
+.col--final .col__nombre { color: var(--ev-acento); text-shadow: 0 0 24px var(--ev-brillo); }
+.col__cuerpo--final {
+  position: relative;
+  justify-content: center;
+  border-radius: 14px;
+  outline: 1px dashed color-mix(in srgb, var(--ev-acento) 30%, transparent);
+  outline-offset: 10px;
+  background: radial-gradient(80% 50% at 50% 50%, color-mix(in srgb, var(--ev-acento) 7%, transparent), transparent 75%);
+}
+.bronce {
+  position: absolute; left: 0; right: 0;
+  top: calc(50% + var(--alto-serie) / 2 + 26px);
+  display: grid; gap: 8px;
+}
+.bronce__rotulo {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 14px; font-weight: 700; font-style: italic; color: var(--ev-acento-2);
+}
+
+/* ── La tarjeta de una serie ──────────────────────────────────────────── */
+
+.serie {
+  position: relative;
+  display: grid;
+  margin-block: 9px;
+  border-radius: var(--ev-radio-tarjeta);
+  border: 2px solid var(--ev-linea-fuerte);
+  background: var(--ev-tarjeta);
+  outline: none;
+  transition:
+    opacity 220ms var(--paso),
+    transform 220ms var(--paso),
+    border-color 200ms linear,
+    box-shadow 220ms var(--paso);
+
+  &:hover, &:focus-visible { transform: translateY(-2px); box-shadow: var(--ev-sombra); }
+}
+/* Lista para jugarse (con los dos nombres): filo del acento, como la referencia. */
+.serie--lista { border-color: color-mix(in srgb, var(--ev-acento) 70%, transparent); }
+.serie--bronce.serie--lista,
+.serie--bronce { border-color: color-mix(in srgb, var(--ev-acento-2) 75%, transparent); }
+.serie--final { border-color: var(--ev-acento); box-shadow: 0 0 50px -24px var(--ev-brillo); }
+.serie--cerrada { border-color: var(--ev-linea-fuerte); }
+.serie--bye { opacity: 0.6; border-style: dashed; }
+
+.serie__cabeza {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 34px; padding: 0 10px;
+  border-radius: calc(var(--ev-radio-tarjeta) - 3px) calc(var(--ev-radio-tarjeta) - 3px) 0 0;
+  background: var(--ev-superficie-2);
+  border-bottom: 1px solid var(--ev-linea);
+}
+.serie__letra {
+  display: inline-grid; place-items: center;
+  min-width: 19px; height: 19px; padding: 0 4px; border-radius: 5px;
+  background: var(--ev-superficie); border: 1px solid var(--ev-linea-fuerte);
+  font-size: 11px; font-weight: 700; color: var(--ev-tinta);
+}
+.serie__cuando {
+  font-size: 15px; font-weight: 700; font-style: italic; letter-spacing: -0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+.serie__donde { margin-left: auto; font-size: 12px; color: var(--ev-tinta-2); white-space: nowrap; }
+
+/* En vivo: la cabecera entera se rellena del acento y late. Es lo único que se mueve en el cuadro. */
+.serie--viva {
+  border-color: var(--ev-acento);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ev-acento) 12%, transparent), 0 0 60px -20px var(--ev-brillo);
+
+  .serie__cabeza { background: var(--ev-acento); color: var(--ev-sobre-acento); border-color: var(--ev-acento); }
+  .serie__letra {
+    background: var(--ev-sobre-acento); color: var(--ev-acento); border-color: transparent;
+  }
+  .serie__cuando::before {
+    content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px;
+    border-radius: 50%; background: currentColor; vertical-align: 2px;
+  }
+  .serie__donde { color: var(--ev-sobre-acento); opacity: 0.75; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .serie--viva .serie__cuando::before { animation: ev-respira 1.2s ease-in-out infinite; }
+}
+.serie--final .serie__cabeza {
+  background: color-mix(in srgb, var(--ev-acento) 16%, var(--ev-superficie-2));
+  .serie__cuando { color: var(--ev-acento); }
+}
+
+.lado {
+  position: relative;
+  display: flex; align-items: center; gap: 9px;
+  min-height: 36px; padding: 0 10px;
+  font-size: 16px;
+}
+.lado + .lado { border-top: 1px solid var(--ev-linea); }
+.lado__nombre {
+  flex: 1; min-width: 0;
+  font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lado__hueco {
+  flex: 1; min-width: 0; font-weight: 600; color: var(--ev-tinta);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+
+  i { font-style: italic; font-weight: 700; color: var(--ev-acento); margin-right: 3px; }
+}
+.serie--bronce .lado__hueco i { color: var(--ev-acento-2); }
+.lado__marca {
+  margin-left: auto; min-width: 22px; text-align: center;
+  font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums;
+}
+.lado--gana {
+  .lado__nombre { color: var(--ev-tinta); }
+  .lado__marca { @include m.cifra-viva; --ev-brillo-radio: 16px; }
+  &::before {
+    content: '';
+    position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 0 2px 2px 0;
+    background: var(--ev-acento);
+    box-shadow: 0 0 12px var(--ev-brillo);
+  }
+}
+.lado--pierde { color: var(--ev-tinta-2); .avatar { filter: saturate(0.25); opacity: 0.7; } }
+
+/* El foco: las demás se apagan; la de origen y la de destino quedan encendidas. */
+.llave--foco .serie:not(.serie--origen):not(.serie--destino) { opacity: 0.28; }
+.serie--origen {
+  border-color: var(--ev-acento-2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ev-acento-2) 30%, transparent);
+}
+.serie--destino {
+  border-color: var(--ev-acento);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ev-acento) 25%, transparent), 0 0 40px -14px var(--ev-brillo);
+}
+.serie__va {
+  position: absolute; z-index: 2; left: 10px; top: -13px;
+  padding: 2px 9px; border-radius: 999px;
+  background: var(--ev-acento); color: var(--ev-sobre-acento);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .serie__va { animation: ev-entra 220ms var(--paso) both; }
+}
+
+/* ── LA LIGA (suizo) ──────────────────────────────────────────────────── */
+
+/* Los tres primeros, en tarjetas: la cifra de puntos enorme, como en la referencia. */
+.lideres {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+}
+.lider {
+  position: relative; overflow: hidden;
+  display: grid; gap: 22px;
+  padding: 22px 24px 26px;
+  border-radius: var(--ev-radio-tarjeta);
+  border: 1px solid color-mix(in srgb, var(--ev-acento) 25%, transparent);
+  background: color-mix(in srgb, var(--ev-fondo) 60%, transparent);
+  transition: transform 300ms var(--paso), border-color 300ms linear, box-shadow 300ms var(--paso);
+  @include m.revela(18px);
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--ev-acento) 45%, transparent);
+    box-shadow: 0 14px 40px rgb(0 0 0 / 0.45);
+  }
+}
+.lider--1 {
+  background:
+    radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--ev-acento) 10%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ev-fondo) 60%, transparent);
+}
+.lider__cabeza { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.lider__puesto {
+  display: inline-grid; place-items: center;
+  width: 26px; height: 26px; flex-shrink: 0;
+  font-size: 18px; font-weight: 700; font-style: italic; color: var(--ev-tinta-2);
+
+  svg { width: 22px; height: 22px; color: var(--ev-acento); filter: drop-shadow(0 0 8px var(--ev-brillo)); }
+}
+.lider--2 .lider__puesto { color: var(--ev-plata); }
+.lider--3 .lider__puesto { color: var(--ev-bronce); }
+.lider__nombre {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  font-size: 19px; font-weight: 700; line-height: 1.15; min-width: 0; overflow-wrap: anywhere;
+}
+.lider__pts {
+  justify-self: center;
+  font-size: 20px; font-weight: 700; text-transform: uppercase;
+  b { font-size: 56px; letter-spacing: -0.03em; line-height: 1; margin-right: 6px; font-variant-numeric: tabular-nums; }
+}
+.lider--1 .lider__pts b { @include m.cifra-viva; }
+.lider__cifras {
+  margin: 0; display: flex; gap: 22px;
+  dt { font-size: 13px; font-weight: 700; }
+  dd { margin: 0; font-size: 12px; color: var(--ev-tinta-2); }
+}
+.lider__barra {
+  height: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--ev-acento) var(--pct, 0%), var(--ev-linea) var(--pct, 0%));
+  box-shadow: 0 0 12px -2px var(--ev-brillo);
+}
+
+/*
+ * Tabla y jornadas **en paralelo**, no una debajo de otra. Apiladas, la tabla se estiraba al
+ * ancho entero y dejaba el nombre a la izquierda y sus cifras a 1.200 px de distancia.
+ */
+.suizo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.tabla {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.tabla__pie {
+  caption-side: bottom; margin-top: 12px;
+  text-align: left; font-size: 14px; color: var(--ev-tinta-2);
+}
+.tabla thead th {
+  padding: 8px 12px; text-align: left;
+  font-size: 13px; font-weight: 700; color: var(--ev-tinta);
+  border-bottom: 1px solid var(--ev-linea);
+}
+.tabla td { padding: 12px; border-bottom: 1px solid var(--ev-linea); vertical-align: middle; }
+.tabla tbody tr { transition: background-color 180ms linear; }
+.tabla tbody tr:hover { background: color-mix(in srgb, var(--ev-acento) 5%, transparent); }
+.tabla__num { text-align: right; width: 1%; white-space: nowrap; }
+.tabla thead .tabla__num { text-align: right; }
+.tabla__pos { font-size: 19px; font-weight: 700; font-style: italic; text-align: center !important; color: var(--ev-tinta-2); }
+.tabla__num--fuerte { font-weight: 700; font-size: 19px; }
+/* El flex va en un span de dentro: un <td> con display:flex rompe los bordes de la fila. */
+.tabla__nombre { font-weight: 700; max-width: 0; width: 40%; }
+.tabla__quien { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tabla__nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabla__forma-c { width: 1%; }
+.tabla__partidas-c { width: 26%; }
+
+/* Quien clasifica: la posición en el acento y en cursiva, como la referencia. */
+.tabla__fila--clasifica {
+  .tabla__pos { @include m.cifra-viva; --ev-brillo-radio: 14px; }
+  .tabla__num--fuerte { color: var(--ev-acento); }
+}
+
+/* La racha: barritas inclinadas, verde victoria, rosa derrota, gris empate o pase. */
+.forma { display: inline-flex; gap: 4px; padding-inline: 4px; }
+.forma__r {
+  width: 5px; height: 20px; border-radius: 1px;
+  transform: skewX(-14deg);
+  background: var(--ev-linea-fuerte);
+}
+.forma__r--v { background: var(--ev-gana); }
+.forma__r--d { background: var(--ev-pierde); }
+.forma__r--b { background: color-mix(in srgb, var(--ev-gana) 40%, var(--ev-linea-fuerte)); }
+
+/* Las partidas: el porcentaje en cursiva encima y la barra partida en dos debajo. */
+.partidas { display: grid; gap: 5px; min-width: 120px; }
+.partidas__dato {
+  text-align: center; font-size: 12px; font-weight: 700; color: var(--ev-pierde);
+  b { font-size: 14px; font-style: italic; color: var(--ev-gana); margin-right: 4px; }
+}
+.partidas--baja .partidas__dato b { color: var(--ev-pierde); }
+.partidas__barra {
+  height: 4px; border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--ev-gana) 0 calc(var(--pct) - 1px),
+    transparent calc(var(--pct) - 1px) calc(var(--pct) + 1px),
+    var(--ev-pierde) calc(var(--pct) + 1px)
+  );
+}
+.partidas__nada { color: var(--ev-tinta-2); }
+
+.jornadas { display: grid; gap: 22px; }
+.jornadas { gap: 10px; }
+.jornada {
+  border-bottom: 1px solid var(--ev-linea);
+  padding-bottom: 10px;
+}
+.jornada__nombre {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 0;
+  font-size: 18px; font-weight: 700; font-style: italic;
+  cursor: pointer; list-style: none;
+
+  &::-webkit-details-marker { display: none; }
+  &::after {
+    content: '+'; margin-left: auto;
+    font-style: normal; font-weight: 600; color: var(--ev-acento);
+  }
+}
+.jornada[open] > .jornada__nombre::after { content: '−'; }
+.jornada__cuenta { font-size: 13px; font-weight: 500; font-style: normal; color: var(--ev-tinta-2); }
+.jornada__partidos {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 12px;
+}
+.serie { min-width: 0; }
+
+/* ── PARTIDOS — próximos y resultados ─────────────────────────────────── */
+
+.partidos { padding-inline: var(--margen); display: grid; gap: 28px; }
+.partidos__cols {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 18px 40px;
+}
+.agenda { display: grid; gap: 0; align-content: start; }
+.agenda__titulo { font-size: 24px; margin-bottom: 10px; }
+.agenda__vacio { color: var(--ev-tinta-2); font-size: var(--t-chico); padding: 14px 0; }
+.cita {
+  display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 2px 16px;
+  padding: 14px 6px;
+  border-bottom: 1px solid var(--ev-linea);
+  @include m.revela(10px);
+}
+.cita__cuando {
+  grid-row: span 2;
+  font-size: 15px; font-weight: 700; color: var(--ev-acento);
+  font-variant-numeric: tabular-nums; text-transform: uppercase;
+}
+.cita__que { font-size: 12px; font-weight: 600; color: var(--ev-tinta-2); }
+.cita__lados { grid-column: 2; display: grid; gap: 6px; }
+.cita__lado {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 700;
+}
+.cita__nick { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cita__marca { font-size: 18px; font-variant-numeric: tabular-nums; }
+.cita__lado--gana { color: var(--ev-acento); }
+.cita__lado--pierde { color: var(--ev-tinta-2); }
+.cita--viva { background: linear-gradient(90deg, color-mix(in srgb, var(--ev-acento) 8%, transparent), transparent 70%); }
+

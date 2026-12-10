@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, DOCUMENT, ElementRef, OnDestroy,
   PLATFORM_ID, computed, inject, signal,
 } from '@angular/core';
-import { DatePipe, isPlatformBrowser } from '@angular/common';
+import { DatePipe, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 
 import {
@@ -10,6 +10,10 @@ import {
   FasePublica, MiembroEnviado, PaginaEvento, PartidoPublico,
 } from '../../core/services/evento-publico.service';
 import { plantillaDe, tokensDe } from './plantillas';
+import {
+  PremioPuesto, Resultado, agendaDe, avatarDe, claveSerie, destinoDe, enJuego, huecoDe,
+  letrasDeFase, premiosDe, rachaDe,
+} from './cuadro';
 
 /**
  * El portal público de un evento: `/e/:slug`.
@@ -27,9 +31,9 @@ import { plantillaDe, tokensDe } from './plantillas';
  */
 @Component({
   selector: 'ev-evento-publico',
-  imports: [DatePipe],
+  imports: [DatePipe, NgTemplateOutlet],
   templateUrl: './evento.html',
-  styleUrl: './evento.scss',
+  styleUrls: ['./competicion.scss', './evento.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventoPublico implements OnDestroy {
@@ -286,7 +290,7 @@ export class EventoPublico implements OnDestroy {
 
     if (e.estado === 'en_curso') {
       return this.hayCuadro()
-        ? { fuerte: true, dicho: 'El torneo se está jugando ahora mismo.', boton: 'Ver el cuadro', ancla: '#cuadro' }
+        ? { fuerte: true, dicho: 'El torneo se está jugando ahora mismo.', boton: 'Ver la competición', ancla: '#cuadro' }
         : { fuerte: true, dicho: 'El torneo se está jugando ahora mismo.', boton: 'Ver a los inscritos', ancla: '#inscritos' };
     }
 
@@ -390,8 +394,8 @@ export class EventoPublico implements OnDestroy {
     inscripcion_abierta: ['avisos', 'inscripcion', 'vista-general', 'premios', 'sobre', 'inscritos', 'reglas', 'ambiente', 'patrocinadores'],
     lleno: ['avisos', 'premios', 'vista-general', 'inscripcion', 'inscritos', 'sobre', 'reglas', 'ambiente', 'patrocinadores'],
     inscripcion_cerrada: ['avisos', 'vista-general', 'inscritos', 'premios', 'sobre', 'reglas', 'ambiente', 'patrocinadores', 'inscripcion'],
-    en_curso: ['avisos', 'cuadro', 'inscritos', 'vista-general', 'premios', 'reglas', 'sobre', 'ambiente', 'patrocinadores'],
-    finalizado: ['avisos', 'cuadro', 'premios', 'inscritos', 'vista-general', 'sobre', 'reglas', 'ambiente', 'patrocinadores'],
+    en_curso: ['avisos', 'cuadro', 'partidos', 'premios', 'inscritos', 'vista-general', 'reglas', 'sobre', 'ambiente', 'patrocinadores'],
+    finalizado: ['avisos', 'cuadro', 'premios', 'partidos', 'inscritos', 'vista-general', 'sobre', 'reglas', 'ambiente', 'patrocinadores'],
   };
 
   private readonly guion = computed<readonly string[]>(() => {
@@ -418,6 +422,7 @@ export class EventoPublico implements OnDestroy {
     const hay: Record<string, boolean> = {
       'vista-general': this.datos().length > 0,
       cuadro: this.hayCuadro(),
+      partidos: this.hayAgenda(),
       inscripcion: this.formularioAbierto() || Boolean(this.acuse()),
       premios: Boolean(e.premios),
       sobre: Boolean(e.descripcion),
@@ -426,9 +431,10 @@ export class EventoPublico implements OnDestroy {
     };
     const texto: Record<string, string> = {
       'vista-general': 'Vista general',
-      cuadro: 'El cuadro',
+      cuadro: 'Competición',
+      partidos: 'Partidos',
       inscripcion: 'Inscripción',
-      premios: 'El premio',
+      premios: 'Premios',
       sobre: 'El torneo',
       inscritos: 'Inscritos',
       reglas: 'Las reglas',
@@ -554,6 +560,183 @@ export class EventoPublico implements OnDestroy {
     if (claves.length === 1) return `Los empates los decide ${claves[0]}.`;
     return `Los empates los decide ${claves[0]}, y después ${claves.slice(1).join(', ')}.`;
   }
+
+  // ── La identidad «arena» (2026-12-10) ───────────────────────────────────────
+  //
+  // Lo que el rediseño inspirado en soloqchallenge.gg necesita del cuadro: letras por serie,
+  // huecos cortos («Gan. C»), a dónde va el ganador al pasar el ratón, la racha de cada uno, quién
+  // juega ahora y la agenda. La lógica vive en `cuadro.ts`, que es puro y tiene sus pruebas; aquí
+  // solo se ata a las señales.
+
+  /** La letra de cada serie, una tabla por fase (mismo índice que `fases()`). */
+  readonly letras = computed(() =>
+    this.fases().map((f) => (f.formato === 'eliminacion_simple' ? letrasDeFase(f) : new Map<string, string>())),
+  );
+
+  /** Los nombres que están jugando ahora mismo: llevan la marca «En vivo» en todas partes. */
+  readonly vivos = computed(() => enJuego(this.fases()));
+
+  /** Próximos y resultados, la sección «Partidos». */
+  readonly agenda = computed(() => agendaDe(this.fases()));
+  readonly hayAgenda = computed(
+    () => this.agenda().proximos.length + this.agenda().resultados.length > 0,
+  );
+  /** La serie que se está jugando ahora, para el héroe. La primera si hay varias. */
+  readonly enVivo = computed(() => {
+    const s = this.agenda().proximos[0];
+    return s && s.partido.estado === 'en_juego' ? s : null;
+  });
+
+  readonly bloquesAgenda = computed(() => [
+    { titulo: 'Próximos', lista: this.agenda().proximos, vacio: 'No queda nada por jugar.' },
+    { titulo: 'Resultados', lista: this.agenda().resultados, vacio: 'Todavía no se ha cerrado ningún partido.' },
+  ]);
+
+  /**
+   * La serie bajo el ratón (o con el foco del teclado), y lo que se ilumina con ella.
+   *
+   * Es una señal y no un `:hover` de CSS porque lo que se enciende es OTRA tarjeta —la serie a la
+   * que va el ganador— y CSS no sabe llegar a una tarjeta de otra columna.
+   */
+  private readonly _foco = signal<{ fase: number; clave: string } | null>(null);
+
+  private readonly destinoFoco = computed(() => {
+    const f = this._foco();
+    if (!f) return null;
+    const fase = this.fases()[f.fase];
+    const partido = fase?.rondas.flatMap((r) => r.partidos).find((p) => claveSerie(p) === f.clave);
+    if (!fase || !partido) return null;
+    return { fase: f.fase, origen: f.clave, ...destinoDe(fase, partido) };
+  });
+
+  enfocar(fase: number, partido: PartidoPublico): void {
+    if (this.fases()[fase]?.formato !== 'eliminacion_simple' || this.esBye(partido)) return;
+    this._foco.set({ fase, clave: claveSerie(partido) });
+  }
+
+  soltar(): void { this._foco.set(null); }
+
+  /** ¿Hay una serie enfocada en esta fase con algún destino? Atenúa a las demás. */
+  hayFoco(fase: number): boolean {
+    const d = this.destinoFoco();
+    return Boolean(d && d.fase === fase && (d.gana || d.pierde));
+  }
+
+  /** El papel de una serie mientras otra está enfocada. */
+  papelEnFoco(fase: number, partido: PartidoPublico): 'origen' | 'gana' | 'pierde' | null {
+    const d = this.destinoFoco();
+    if (!d || d.fase !== fase) return null;
+    const k = claveSerie(partido);
+    if (k === d.origen) return 'origen';
+    if (k === d.gana) return 'gana';
+    if (k === d.pierde) return 'pierde';
+    return null;
+  }
+
+  letraDe(fase: number, partido: PartidoPublico): string {
+    return this.letras()[fase]?.get(claveSerie(partido)) ?? '';
+  }
+
+  /** «Gan. C» para un hueco, o `null` si no se puede decir de dónde sale. */
+  hueco(fase: number, partido: PartidoPublico, lado: 'a' | 'b') {
+    const f = this.fases()[fase];
+    return f ? huecoDe(f, partido, lado, this.letras()[fase]) : null;
+  }
+
+  avatar(nombre: string | null | undefined) { return avatarDe(nombre); }
+
+  racha(fase: FasePublica, nombre: string): Resultado[] { return rachaDe(fase, nombre); }
+
+  /** Las rondas de la llave principal, sin el tercer puesto (que va dentro de la zona final). */
+  rondasPrincipales(fase: FasePublica) {
+    return fase.rondas.filter((r) => r.llave !== 'tercero');
+  }
+
+  /** La serie por el bronce, si la fase la juega. */
+  bronce(fase: FasePublica): PartidoPublico | null {
+    return fase.rondas.find((r) => r.llave === 'tercero')?.partidos[0] ?? null;
+  }
+
+  /**
+   * Las series de una ronda de dos en dos. Cada par es un bloque con su conector en ángulo (la
+   * «llave» dibujada de verdad), y por eso el par —no la serie— es lo que se reparte el alto: así
+   * cada serie de la ronda siguiente cae exactamente a la altura de las dos que la alimentan.
+   */
+  pares(partidos: PartidoPublico[]): PartidoPublico[][] {
+    const fuera: PartidoPublico[][] = [];
+    for (let i = 0; i < partidos.length; i += 2) fuera.push(partidos.slice(i, i + 2));
+    return fuera;
+  }
+
+  /** El «al mejor de» de una ronda: el de su primera serie, que el organizador puede subir. */
+  mejorDeRonda(partidos: PartidoPublico[], fase: FasePublica): number {
+    return partidos.find((p) => p.mejor_de)?.mejor_de ?? fase.mejor_de;
+  }
+
+  /** Cuántas series tiene la primera ronda: fija el alto del cuadro. */
+  filasDe(fase: FasePublica): number {
+    return Math.max(1, this.rondasPrincipales(fase)[0]?.partidos.length ?? 1);
+  }
+
+  /** La cabecera de la tarjeta: la hora, «En vivo», «W.O.»… */
+  cuandoSerie(partido: PartidoPublico): string {
+    switch (partido.estado) {
+      case 'en_juego': return 'En vivo';
+      case 'bye': return 'Pase directo';
+      case 'walkover': return 'W.O.';
+      case 'doble_ausencia': return 'Sin rivales';
+      case 'en_disputa': return 'En revisión';
+    }
+    const hora = this.horaCorta(partido.programado_en);
+    if (hora) return hora;
+    if (partido.cerrado) return 'Terminado';
+    return partido.nombre_a && partido.nombre_b ? 'Por programar' : 'Por definir';
+  }
+
+  /** «sáb 12 · 7:00 p. m.», en la hora del evento (como el resto de la página). */
+  horaCorta(valor: string | null | undefined): string {
+    const dia = this.enZona(valor, { weekday: 'short', day: 'numeric' });
+    const hora = this.enZona(valor, { hour: 'numeric', minute: '2-digit' });
+    return dia ? `${dia.replace(/[.,]/g, '')} · ${hora}` : '';
+  }
+
+  /** El porcentaje de partidas ganadas, entero. `null` si todavía no jugó ninguna. */
+  porcentaje(ganadas: number, perdidas: number): number | null {
+    const total = ganadas + perdidas;
+    return total ? Math.round((ganadas / total) * 100) : null;
+  }
+
+  /** Los premios, por puesto, sacados del texto libre del organizador. */
+  readonly premiosPorPuesto = computed(() => premiosDe(this.evento()?.premios));
+
+  /**
+   * El podio de premios en el orden en que se dibuja: segundo, primero, tercero —el campeón en
+   * medio y más alto— y del cuarto en adelante detrás. Cada uno con su ganador cuando lo hay.
+   */
+  readonly podioPremios = computed<(PremioPuesto & { ganador: string | null })[]>(() => {
+    const { puestos } = this.premiosPorPuesto();
+    const fases = this.fases();
+    const podio = fases.length ? fases[fases.length - 1].podio : [];
+    const conGanador = puestos.map((p) => ({
+      ...p,
+      ganador: podio.find((x) => x.puesto === p.puesto)?.nombre ?? null,
+    }));
+    const delante = [2, 1, 3]
+      .map((n) => conGanador.find((p) => p.puesto === n))
+      .filter((p): p is PremioPuesto & { ganador: string | null } => p !== undefined);
+    return [...delante, ...conGanador.filter((p) => p.puesto > 3)];
+  });
+
+  /** El patrocinador que encabeza: el de nivel «Principal», o el primero de la lista. */
+  readonly patrocinadorPrincipal = computed(() => {
+    const lista = this.patrocinadores();
+    return lista.find((p) => /principal|oficial/i.test(p.nivel ?? '')) ?? lista[0] ?? null;
+  });
+
+  readonly otrosPatrocinadores = computed(() => {
+    const principal = this.patrocinadorPrincipal();
+    return this.patrocinadores().filter((p) => p !== principal);
+  });
 
   // ── La inscripción ───────────────────────────────────────────────────────────
   //

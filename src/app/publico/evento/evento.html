@@ -39,6 +39,24 @@
       </div>
     }
 
+    <!-- En curso el reloj no tiene a qué contar, y ese sitio lo ocupa la serie que se juega ahora. -->
+    @if (enVivo(); as v) {
+      <a class="ahora" href="#cuadro" data-testid="ahora">
+        <span class="ahora__rotulo"><span class="vivo">En vivo</span> {{ v.fase }} · {{ v.ronda }} · Bo{{ v.partido.mejor_de }}</span>
+        <span class="ahora__duelo">
+          <span class="ahora__lado">
+            <span class="avatar avatar--grande" [style.--tono]="avatar(v.partido.nombre_a).tono">{{ avatar(v.partido.nombre_a).iniciales }}</span>
+            <b>{{ v.partido.nombre_a }}</b>
+          </span>
+          <span class="ahora__vs">VS</span>
+          <span class="ahora__lado ahora__lado--der">
+            <b>{{ v.partido.nombre_b }}</b>
+            <span class="avatar avatar--grande" [style.--tono]="avatar(v.partido.nombre_b).tono">{{ avatar(v.partido.nombre_b).iniciales }}</span>
+          </span>
+        </span>
+      </a>
+    }
+
     @if (accion(); as a) {
       <a class="boton boton--grande heroe__boton" [href]="a.ancla">{{ a.boton }}</a>
     }
@@ -113,8 +131,44 @@
   @if (e.premios) {
     <section class="premio" id="premios" [style.order]="orden('premios')"
              aria-labelledby="premio-h" data-testid="premios">
-      <h2 class="seccion__titulo" id="premio-h">El premio</h2>
-      <p class="premio__texto">{{ e.premios }}</p>
+      <div class="cabeza">
+        <h2 class="seccion__titulo" id="premio-h">Premios</h2>
+        <p class="cabeza__meta">Lo que se lleva cada puesto.</p>
+      </div>
+
+      @if (podioPremios().length) {
+        <!-- El podio de premios: segundo, campeón y tercero, con el campeón en medio y más alto.
+             Sale del texto del organizador cuando escribe una línea por puesto (`premiosDe`). -->
+        <ol class="podio-premios" data-testid="podio-premios">
+          @for (p of podioPremios(); track p.puesto) {
+            <li class="trofeo trofeo--{{ p.puesto <= 3 ? p.puesto : 'resto' }}">
+              <span class="trofeo__icono" aria-hidden="true">
+                @if (p.puesto === 1) {
+                  <svg viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7z" fill="currentColor"/><rect x="5" y="19.5" width="14" height="2" rx="1" fill="currentColor"/></svg>
+                } @else {
+                  <svg viewBox="0 0 24 24"><path d="M7 2h4l1 5-3 1zM17 2h-4l-1 5 3 1z" fill="currentColor" opacity=".55"/><circle cx="12" cy="15" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="18.2" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor">{{ p.puesto }}</text></svg>
+                }
+              </span>
+              <p class="trofeo__puesto">{{ p.puesto }}<sup>º</sup></p>
+              <p class="trofeo__titulo">{{ p.titulo }}</p>
+              <p class="trofeo__premio">{{ p.premio }}</p>
+              @if (p.ganador; as g) {
+                <p class="trofeo__ganador">
+                  <span class="avatar avatar--chico" [style.--tono]="avatar(g).tono">{{ avatar(g).iniciales }}</span>
+                  {{ g }}
+                </p>
+              }
+            </li>
+          }
+        </ol>
+        @if (premiosPorPuesto().ademas.length) {
+          <ul class="premio__ademas">
+            @for (l of premiosPorPuesto().ademas; track $index) { <li>{{ l }}</li> }
+          </ul>
+        }
+      } @else {
+        <p class="premio__texto">{{ e.premios }}</p>
+      }
       @if (cupos(); as c) {
         <p class="premio__pie">
           {{ c.confirmados }} {{ c.confirmados === 1 ? 'inscrito' : 'inscritos' }}@if (c.maximo) {&nbsp;de {{ c.maximo }}}@if (c.con_checkin) {&nbsp;· {{ c.con_checkin }} ya pasaron lista}.
@@ -123,138 +177,196 @@
     </section>
   }
 
-  <!-- ══ EL CUADRO — el resultado impreso, columna por ronda ════════════ -->
+  <!-- ══ LA COMPETICIÓN — llave, liga y podio ═══════════════════════════════
+    Identidad «arena» (2026-12-10), tomada de soloqchallenge.gg: cada serie es una tarjeta con su
+    LETRA y su hora en la cabecera, los huecos dicen «Gan. C», la llave se dibuja con conectores en
+    ángulo y la zona final va en su propio recuadro. Al pasar por una serie se apagan las demás y
+    se enciende aquella a la que va el ganador (y el perdedor, si hay tercer puesto).
+  -->
   @if (hayCuadro()) {
     <section class="cuadro" id="cuadro" [style.order]="orden('cuadro')"
              aria-labelledby="cuadro-h" data-testid="cuadro">
-      <div class="cuadro__cabeza">
-        <h2 class="seccion__titulo" id="cuadro-h">El cuadro</h2>
+      <div class="cabeza">
+        <h2 class="seccion__titulo" id="cuadro-h">Competición</h2>
+        <p class="cabeza__meta">
+          @if (e.estado === 'en_curso') { <b>En juego</b> · } @else if (e.estado === 'finalizado') { <b>Terminado</b> · }
+          {{ fases().length === 1 ? '1 fase' : fases().length + ' fases' }}{{ e.juego ? ' de ' + e.juego : '' }}
+        </p>
+
+        <!-- Las fases como píldora de dos posiciones. Son ANCLAS, no pestañas: lo que esconde una
+             pestaña no existe para el crawler de WhatsApp. -->
+        @if (fases().length > 1) {
+          <nav class="pildora" aria-label="Fases de la competición">
+            @for (fase of fases(); track fase.orden) {
+              <a class="pildora__a" [class.pildora__a--viva]="fase.estado === 'en_curso'"
+                 [href]="'#fase-' + fase.orden">{{ fase.nombre }}</a>
+            }
+          </nav>
+        }
       </div>
 
-      @for (fase of fases(); track fase.orden) {
-        <div class="fase" [class.fase--abierta]="fase.abierta">
-          <h3 class="fase__nombre">{{ fase.nombre }}</h3>
-          <p class="fase__resumen">{{ resumenFase(fase) }}</p>
+      @for (fase of fases(); track fase.orden; let fi = $index, ultimaFase = $last) {
+        <div class="fase" [id]="'fase-' + fase.orden" [class.fase--abierta]="fase.abierta">
+          <div class="fase__cabeza">
+            <h3 class="fase__nombre">{{ fase.nombre }}</h3>
+            <p class="fase__resumen">{{ resumenFase(fase) }}</p>
+          </div>
 
-          <!-- El podio, solo con la fase terminada -->
-          @if (fase.podio.length) {
+          <!-- El podio, solo con la fase terminada y si es la ÚLTIMA: el «campeón» de una fase
+               clasificatoria no es campeón de nada, y en un suizo ya lo dicen los líderes. -->
+          @if (fase.podio.length && ultimaFase) {
             <ol class="podio">
               @for (p of fase.podio; track p.puesto) {
-                <li class="podio__puesto" [class.podio__puesto--uno]="p.puesto === 1">
+                <li class="podio__puesto podio__puesto--{{ p.puesto }}">
                   <span class="podio__cifra">{{ p.puesto }}</span>
+                  <span class="avatar" [style.--tono]="avatar(p.nombre).tono">{{ avatar(p.nombre).iniciales }}</span>
                   <span class="podio__nombre">{{ p.nombre }}</span>
+                  <span class="podio__rotulo">{{ p.puesto === 1 ? 'Campeón' : p.puesto === 2 ? 'Subcampeón' : p.puesto + '.º puesto' }}</span>
                 </li>
               }
             </ol>
           }
 
-          <!-- La llave: una columna por ronda, cada una repartida por el alto para quedar a la
-               altura de las dos que la alimentan -->
+          <!-- ── LA LLAVE ─────────────────────────────────────────────────── -->
           @if (fase.formato === 'eliminacion_simple') {
-            <div class="rondas" data-testid="llave" role="group" [attr.aria-label]="'Cuadro de ' + fase.nombre">
-              @for (ronda of fase.rondas; track ronda.ronda + (ronda.llave || '')) {
-                <div class="ronda">
-                  <h4 class="ronda__nombre">{{ ronda.nombre }}</h4>
-                  <div class="ronda__partidos">
-                    @for (p of ronda.partidos; track p.ronda + '-' + p.orden_en_ronda + (p.llave || '')) {
-                      <article class="serie" [class.serie--bye]="esBye(p)"
-                               [class.serie--abierta]="!p.cerrado">
-                        <div class="lado" [class.lado--gana]="esGanador(p, 'a')"
-                             [class.lado--pierde]="p.ganador === 'b'"
-                             [class.lado--hueco]="!p.nombre_a">
-                          <span class="lado__nombre">{{ nombreLado(p, 'a') }}</span>
-                          @if (p.cerrado && !esBye(p)) {
-                            <span class="lado__marca">{{ p.marcador_a }}</span>
+            <div class="llave" data-testid="llave" role="group"
+                 [attr.aria-label]="'Cuadro de ' + fase.nombre"
+                 [class.llave--foco]="hayFoco(fi)"
+                 [style.--filas]="filasDe(fase)"
+                 (mouseleave)="soltar()" (focusout)="soltar()">
+              @for (ronda of rondasPrincipales(fase); track ronda.ronda; let ultima = $last) {
+                <div class="col" [class.col--final]="ultima">
+                  <header class="col__cabeza">
+                    <span class="bo">Bo{{ mejorDeRonda(ronda.partidos, fase) }}</span>
+                    <h4 class="col__nombre">{{ ronda.nombre }}</h4>
+                  </header>
+
+                  @if (!ultima) {
+                    <div class="col__cuerpo">
+                      @for (par of pares(ronda.partidos); track $index) {
+                        <div class="par" [class.par--solo]="par.length === 1">
+                          @for (p of par; track p.orden_en_ronda) {
+                            <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: p, fi: fi }" />
                           }
                         </div>
-                        @if (!esBye(p)) {
-                          <div class="lado" [class.lado--gana]="esGanador(p, 'b')"
-                               [class.lado--pierde]="p.ganador === 'a'"
-                               [class.lado--hueco]="!p.nombre_b">
-                            <span class="lado__nombre">{{ nombreLado(p, 'b') }}</span>
-                            @if (p.cerrado) {
-                              <span class="lado__marca">{{ p.marcador_b }}</span>
-                            }
-                          </div>
-                        }
-                        @if (notaPartido(p); as nota) {
-                          <p class="serie__nota">{{ nota }}</p>
-                        }
-                      </article>
-                    }
-                  </div>
+                      }
+                    </div>
+                  } @else {
+                    <!-- La zona final: la final en medio, el bronce debajo -->
+                    <div class="col__cuerpo col__cuerpo--final">
+                      @for (p of ronda.partidos; track p.orden_en_ronda) {
+                        <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: p, fi: fi, final: true }" />
+                      }
+                      @if (bronce(fase); as b) {
+                        <div class="bronce">
+                          <p class="bronce__rotulo"><span class="bo">Bo{{ b.mejor_de || fase.mejor_de }}</span> Tercer puesto</p>
+                          <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: b, fi: fi, bronce: true }" />
+                        </div>
+                      }
+                    </div>
+                  }
                 </div>
               }
             </div>
+            <p class="llave__ayuda">Pasa el ratón por una serie para ver a dónde va el ganador.</p>
           }
 
-          <!-- El suizo: manda la tabla, y las rondas se leen como resultados -->
+          <!-- ── LA LIGA (suizo): líderes, tabla y jornadas ──────────────────── -->
           @if (fase.formato === 'suizo') {
+            @if (fase.clasificacion.length >= 3) {
+              <ol class="lideres" aria-label="Los tres primeros">
+                @for (fila of fase.clasificacion.slice(0, 3); track fila.nombre; let i = $index) {
+                  <li class="lider lider--{{ i + 1 }}">
+                    <div class="lider__cabeza">
+                      <span class="lider__puesto" aria-label="Puesto {{ i + 1 }}">
+                        @if (i === 0) {
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7z" fill="currentColor"/></svg>
+                        } @else { {{ i + 1 }} }
+                      </span>
+                      <span class="avatar avatar--grande" [style.--tono]="avatar(fila.nombre).tono">{{ avatar(fila.nombre).iniciales }}</span>
+                      <span class="lider__nombre">
+                        {{ fila.nombre }}
+                        @if (vivos().has(fila.nombre)) { <span class="vivo">En vivo</span> }
+                      </span>
+                    </div>
+                    <p class="lider__pts"><b>{{ fila.puntos }}</b> pts</p>
+                    <dl class="lider__cifras">
+                      <div><dt>{{ fila.victorias }}V {{ fila.derrotas }}D</dt><dd>series</dd></div>
+                      <div><dt>{{ fila.partidas_ganadas }}–{{ fila.partidas_perdidas }}</dt><dd>partidas</dd></div>
+                      @if (porcentaje(fila.partidas_ganadas, fila.partidas_perdidas); as pct) {
+                        <div><dt>{{ pct }}%</dt><dd>ganadas</dd></div>
+                      }
+                    </dl>
+                    <span class="lider__barra" aria-hidden="true"
+                          [style.--pct]="(porcentaje(fila.partidas_ganadas, fila.partidas_perdidas) ?? 0) + '%'"></span>
+                  </li>
+                }
+              </ol>
+            }
+
             <div class="suizo">
               <table class="tabla" data-testid="clasificacion">
-              <caption class="tabla__pie">{{ reglaDesempate(fase) }}</caption>
-              <thead>
-                <tr>
-                  <th scope="col" class="tabla__num">#</th>
-                  <th scope="col">Participante</th>
-                  <th scope="col" class="tabla__num">V</th>
-                  <th scope="col" class="tabla__num">E</th>
-                  <th scope="col" class="tabla__num">D</th>
-                  <th scope="col" class="tabla__num">Pts</th>
-                  @for (clave of desempatesDe(fase); track clave) {
-                    <th scope="col" class="tabla__num tabla__col-extra">
-                      {{ nombreDesempate(clave) }}
-                    </th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (fila of fase.clasificacion; track fila.nombre; let i = $index) {
-                  <tr [class.tabla__fila--clasifica]="fila.clasificado">
-                    <td class="tabla__num">{{ fila.posicion_final ?? i + 1 }}</td>
-                    <td class="tabla__nombre">{{ fila.nombre }}</td>
-                    <td class="tabla__num">{{ fila.victorias }}</td>
-                    <td class="tabla__num">{{ fila.empates }}</td>
-                    <td class="tabla__num">{{ fila.derrotas }}</td>
-                    <td class="tabla__num tabla__num--fuerte">{{ fila.puntos }}</td>
+                <caption class="tabla__pie">{{ reglaDesempate(fase) }}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="tabla__num">#</th>
+                    <th scope="col">Jugador</th>
+                    <th scope="col" class="tabla__forma-c">Forma</th>
+                    <th scope="col" class="tabla__partidas-c">Partidas</th>
                     @for (clave of desempatesDe(fase); track clave) {
-                      <td class="tabla__num tabla__col-extra">{{ fila.desempate[clave] ?? '—' }}</td>
+                      <th scope="col" class="tabla__num tabla__col-extra">{{ nombreDesempate(clave) }}</th>
                     }
+                    <th scope="col" class="tabla__num">Pts</th>
                   </tr>
-                }
-              </tbody>
-            </table>
-
-              <div class="jornadas">
-                @for (ronda of fase.rondas; track ronda.ronda) {
-                  <div class="jornada">
-                <h4 class="jornada__nombre">{{ ronda.nombre }}</h4>
-                <div class="jornada__partidos">
-                  @for (p of ronda.partidos; track p.ronda + '-' + p.orden_en_ronda) {
-                    <div class="cruce" [class.cruce--abierto]="!p.cerrado">
-                      <span class="cruce__lado" [class.cruce__lado--gana]="esGanador(p, 'a')">
-                        {{ nombreLado(p, 'a') }}
-                      </span>
-                      @if (esBye(p)) {
-                        <span class="cruce__marca">pasa directo</span>
-                      } @else {
-                        <span class="cruce__marca">
-                          @if (p.cerrado) {
-                            {{ p.marcador_a }}&#8202;–&#8202;{{ p.marcador_b }}
-                          } @else { vs }
+                </thead>
+                <tbody>
+                  @for (fila of fase.clasificacion; track fila.nombre; let i = $index) {
+                    <tr [class.tabla__fila--clasifica]="fila.clasificado">
+                      <td class="tabla__num tabla__pos">{{ fila.posicion_final ?? i + 1 }}</td>
+                      <td class="tabla__nombre"><span class="tabla__quien">
+                        <span class="avatar" [style.--tono]="avatar(fila.nombre).tono">{{ avatar(fila.nombre).iniciales }}</span>
+                        <span class="tabla__nick">{{ fila.nombre }}</span>
+                        @if (vivos().has(fila.nombre)) { <span class="vivo">En vivo</span> }
+                      </span></td>
+                      <td class="tabla__forma-c">
+                        <span class="forma" [attr.aria-label]="'Últimos resultados: ' + racha(fase, fila.nombre).join(' ')">
+                          @for (r of racha(fase, fila.nombre); track $index) {
+                            <i class="forma__r forma__r--{{ r }}"></i>
+                          }
                         </span>
-                        <span class="cruce__lado cruce__lado--der"
-                              [class.cruce__lado--gana]="esGanador(p, 'b')">
-                          {{ nombreLado(p, 'b') }}
-                        </span>
+                      </td>
+                      <td class="tabla__partidas-c">
+                        @if (porcentaje(fila.partidas_ganadas, fila.partidas_perdidas); as pct) {
+                          <span class="partidas" [class.partidas--baja]="pct < 50" [style.--pct]="pct + '%'">
+                            <span class="partidas__dato"><b>{{ pct }}%</b> {{ fila.partidas_ganadas }}G {{ fila.partidas_perdidas }}P</span>
+                            <span class="partidas__barra" aria-hidden="true"></span>
+                          </span>
+                        } @else { <span class="partidas__nada">—</span> }
+                      </td>
+                      @for (clave of desempatesDe(fase); track clave) {
+                        <td class="tabla__num tabla__col-extra">{{ fila.desempate[clave] ?? '—' }}</td>
                       }
-                      @if (!esBye(p) && notaPartido(p); as nota) {
-                        <span class="cruce__nota">{{ nota }}</span>
-                      }
-                    </div>
+                      <td class="tabla__num tabla__num--fuerte">{{ fila.puntos }}</td>
+                    </tr>
                   }
+                </tbody>
+              </table>
+
+              <!-- Las jornadas, plegadas salvo la última: un suizo de 16 a 4 rondas son 32 partidos, y
+                   abiertos todos la columna medía tres veces la tabla. -->
+              <div class="jornadas">
+                @for (ronda of fase.rondas; track ronda.ronda; let ultimaRonda = $last) {
+                  <details class="jornada" [open]="ultimaRonda">
+                    <summary class="jornada__nombre">
+                      <span class="bo">Bo{{ mejorDeRonda(ronda.partidos, fase) }}</span> {{ ronda.nombre }}
+                      <span class="jornada__cuenta">{{ ronda.partidos.length }} {{ ronda.partidos.length === 1 ? 'partido' : 'partidos' }}</span>
+                    </summary>
+                    <div class="jornada__partidos">
+                      @for (p of ronda.partidos; track p.ronda + '-' + p.orden_en_ronda) {
+                        <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: p, fi: fi, suelta: true }" />
+                      }
                     </div>
-                  </div>
+                  </details>
                 }
               </div>
             </div>
@@ -263,6 +375,97 @@
       }
     </section>
   }
+
+  <!-- ══ PARTIDOS — próximos y resultados ════════════════════════════════════ -->
+  @if (hayAgenda()) {
+    <section class="partidos" id="partidos" [style.order]="orden('partidos')"
+             aria-labelledby="partidos-h" data-testid="partidos">
+      <div class="cabeza">
+        <h2 class="seccion__titulo" id="partidos-h">Partidos</h2>
+        <p class="cabeza__meta">Horas de {{ e.ciudad || 'Colombia' }}.</p>
+      </div>
+      <div class="partidos__cols">
+        @for (bloque of bloquesAgenda(); track bloque.titulo) {
+          <div class="agenda">
+            <h3 class="agenda__titulo">{{ bloque.titulo }}</h3>
+            @for (s of bloque.lista; track s.fase + s.ronda + s.partido.orden_en_ronda + (s.partido.llave || '')) {
+              <article class="cita" [class.cita--viva]="s.partido.estado === 'en_juego'">
+                <p class="cita__cuando">
+                  @if (s.partido.estado === 'en_juego') { <span class="vivo">En vivo</span> }
+                  @else if (s.partido.cerrado) { {{ s.partido.marcador_a }}–{{ s.partido.marcador_b }} }
+                  @else { {{ horaCorta(s.partido.programado_en) || 'Por programar' }} }
+                </p>
+                <p class="cita__que">{{ s.fase }} · {{ s.ronda }} · Bo{{ s.partido.mejor_de }}</p>
+                <div class="cita__lados">
+                  @for (lado of ['a', 'b']; track lado) {
+                    @let nombre = lado === 'a' ? s.partido.nombre_a : s.partido.nombre_b;
+                    <p class="cita__lado"
+                       [class.cita__lado--gana]="s.partido.ganador === lado"
+                       [class.cita__lado--pierde]="s.partido.cerrado && s.partido.ganador && s.partido.ganador !== lado">
+                      <span class="avatar avatar--chico" [style.--tono]="avatar(nombre).tono">{{ avatar(nombre).iniciales }}</span>
+                      <span class="cita__nick">{{ nombre }}</span>
+                      @if (s.partido.cerrado) {
+                        <b class="cita__marca">{{ lado === 'a' ? s.partido.marcador_a : s.partido.marcador_b }}</b>
+                      }
+                    </p>
+                  }
+                </div>
+              </article>
+            } @empty {
+              <p class="agenda__vacio">{{ bloque.vacio }}</p>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- La tarjeta de una serie. Una sola plantilla para la llave, la zona final, el bronce y las
+       jornadas del suizo: si cada sitio pintara la suya, en dos semanas serían cuatro tarjetas. -->
+  <ng-template #tarjeta let-p let-fi="fi" let-final="final" let-bronce="bronce" let-suelta="suelta">
+    @let papel = papelEnFoco(fi, p);
+    <article class="serie"
+             tabindex="0"
+             [attr.aria-label]="'Serie ' + letraDe(fi, p) + ': ' + nombreLado(p, 'a') + (esBye(p) ? '' : ' contra ' + nombreLado(p, 'b'))"
+             [class.serie--viva]="p.estado === 'en_juego'"
+             [class.serie--cerrada]="p.cerrado"
+             [class.serie--lista]="!p.cerrado && p.nombre_a && p.nombre_b"
+             [class.serie--bye]="esBye(p)"
+             [class.serie--final]="final"
+             [class.serie--bronce]="bronce"
+             [class.serie--suelta]="suelta"
+             [class.serie--origen]="papel === 'origen'"
+             [class.serie--destino]="papel === 'gana' || papel === 'pierde'"
+             (mouseenter)="enfocar(fi, p)" (focusin)="enfocar(fi, p)">
+      @if (papel === 'gana' || papel === 'pierde') {
+        <span class="serie__va">{{ papel === 'gana' ? 'Va el ganador' : 'Va el perdedor' }}</span>
+      }
+      <header class="serie__cabeza">
+        @if (letraDe(fi, p); as l) { <span class="serie__letra">{{ l }}</span> }
+        <span class="serie__cuando">{{ cuandoSerie(p) }}</span>
+        @if (p.estacion && !p.cerrado) { <span class="serie__donde">{{ p.estacion }}</span> }
+      </header>
+      @for (lado of (esBye(p) ? ['a'] : ['a', 'b']); track lado) {
+        @let nombre = lado === 'a' ? p.nombre_a : p.nombre_b;
+        <div class="lado"
+             [class.lado--gana]="esGanador(p, $any(lado)) && !esBye(p)"
+             [class.lado--pierde]="p.cerrado && p.ganador && p.ganador !== lado">
+          @if (nombre) {
+            <span class="avatar" [style.--tono]="avatar(nombre).tono">{{ avatar(nombre).iniciales }}</span>
+            <span class="lado__nombre">{{ nombre }}</span>
+          } @else if (hueco(fi, p, $any(lado)); as h) {
+            <span class="lado__hueco"><i>{{ h.que }}</i> {{ h.letra }}</span>
+          } @else {
+            <span class="lado__hueco">{{ nombreLado(p, $any(lado)) }}</span>
+          }
+          @if (p.cerrado && !esBye(p)) {
+            <span class="lado__marca">{{ lado === 'a' ? p.marcador_a : p.marcador_b }}</span>
+          }
+        </div>
+      }
+    </article>
+  </ng-template>
+
 
   <!-- ══ QUÉ ES — escalera de afirmaciones ══════════════════════════════ -->
   @if (e.descripcion) {
@@ -657,23 +860,35 @@
     </section>
   }
 
-  <!-- ══ PATROCINADORES — la lista impresa ══════════════════════════════ -->
-  @if (patrocinadores().length) {
+  <!-- ══ PATROCINADORES — la banda escalonada ══════════════════════════════
+    Desde 2026-12-10, como la banda del patrocinador de soloqchallenge.gg: un campo de acento con
+    las esquinas recortadas en escalón (el «píxel» de un juego), el principal en grande y el resto
+    debajo en una fila. La foto del teclado se fue: era relleno de banco de imágenes.
+  -->
+  @if (patrocinadorPrincipal(); as pp) {
     <section class="gracias" [style.order]="orden('patrocinadores')" aria-labelledby="gracias-h"
              data-testid="patrocinadores">
-      <div class="tarjeta">
-        <h2 class="tarjeta__titulo" id="gracias-h">Quienes lo hacen posible</h2>
-        <img class="tarjeta__foto" src="img/teclado.jpg" width="1920" height="1280"
-             alt="Un teclado mecánico con las teclas retroiluminadas." loading="lazy" decoding="async">
-        <p class="tarjeta__nombres">
-          @for (p of patrocinadores(); track p.nombre; let ultimo = $last) {
-            @if (p.enlace_url) {
-              <a [href]="p.enlace_url" rel="noopener">{{ p.nombre }}</a>
-            } @else { {{ p.nombre }} }@if (!ultimo) {<span class="tarjeta__sep">&nbsp;·&nbsp;</span>}
-          }
-        </p>
-        <p class="tarjeta__pie">Y {{ e.organizador }}, que lo organiza.</p>
+      <div class="banda-patro">
+        <p class="banda-patro__marca">{{ pp.nombre }}</p>
+        <span class="banda-patro__raya" aria-hidden="true"></span>
+        <h2 class="banda-patro__dicho" id="gracias-h">Patrocina<br>{{ e.nombre }}</h2>
+        @if (pp.enlace_url) {
+          <a class="banda-patro__ir" [href]="pp.enlace_url" rel="noopener" target="_blank">Visitar <span aria-hidden="true">→</span></a>
+        }
       </div>
+      @if (otrosPatrocinadores().length) {
+        <div class="apoyos">
+          <p class="apoyos__rotulo">Con el apoyo de</p>
+          <ul class="apoyos__lista">
+            @for (p of otrosPatrocinadores(); track p.nombre) {
+              <li>
+                @if (p.enlace_url) { <a [href]="p.enlace_url" rel="noopener" target="_blank">{{ p.nombre }}</a> }
+                @else { {{ p.nombre }} }
+              </li>
+            }
+          </ul>
+        </div>
+      }
     </section>
   }
 
@@ -714,7 +929,7 @@
   <p class="pie__creditos">
     Fotografías de muestra vía Wikimedia Commons: «Winter 2004 DreamHack LAN Party» de
     Toffelginkgo (CC BY-SA 3.0) · «Osaka Neon» de lumoplank (CC0) · «LAN party in France in 2003»
-    de Syced (CC0) · «Lingbao JIGUANSHI Mechanical Gaming Keyboard» de Morn (CC BY-SA 4.0).
+    de Syced (CC0).
   </p>
 </footer>
 

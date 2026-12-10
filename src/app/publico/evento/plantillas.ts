@@ -39,6 +39,7 @@ const NOCTURNA: Plantilla = {
     '--ev-papel': '#E7E7E7',
     '--ev-sobre-papel': '#000000',
     '--ev-papel-2': '#4a4a4a',
+    '--ev-acento-2': '#A06DFF',
   },
 };
 
@@ -62,6 +63,11 @@ const ARENA: Plantilla = {
     '--ev-papel': '#111111',
     '--ev-sobre-papel': '#FFFFFF',
     '--ev-papel-2': '#9a9a9a',
+    '--ev-acento-2': '#7C3AED',
+    '--ev-gana': '#059669',
+    '--ev-pierde': '#E11D48',
+    '--ev-plata': '#6B7280',
+    '--ev-bronce': '#B45309',
   },
 };
 
