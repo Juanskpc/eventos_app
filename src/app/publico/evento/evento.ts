@@ -16,6 +16,9 @@ import {
   letrasDeFase, piezasDePremio, premiosDe, rachaDe,
 } from './cuadro';
 
+/** Cada cuánto se vuelve a pedir la página mientras el torneo se juega. */
+const REFRESCO_EN_VIVO_MS = 30_000;
+
 /**
  * El portal público de un evento: `/e/:slug`.
  *
@@ -48,6 +51,10 @@ export class EventoPublico implements OnDestroy {
   private readonly _error = signal<string | null>(null);
   private readonly _ahora = signal(Date.now());
   private reloj: ReturnType<typeof setInterval> | null = null;
+  private refresco: ReturnType<typeof setInterval> | null = null;
+  private readonly alVolver = () => {
+    if (this.doc.visibilityState === 'visible') void this.refrescarEnVivo();
+  };
   private slug = '';
 
   readonly pagina = this._pagina.asReadonly();
@@ -1113,11 +1120,15 @@ export class EventoPublico implements OnDestroy {
 
     if (this.esNavegador) {
       this.reloj = setInterval(() => this._ahora.set(Date.now()), 1000);
+      this.refresco = setInterval(() => void this.refrescarEnVivo(), REFRESCO_EN_VIVO_MS);
+      this.doc.addEventListener('visibilitychange', this.alVolver);
     }
   }
 
   ngOnDestroy(): void {
     if (this.reloj) clearInterval(this.reloj);
+    if (this.refresco) clearInterval(this.refresco);
+    this.doc.removeEventListener('visibilitychange', this.alVolver);
     this.doc.body.removeAttribute('data-ev-claro');
   }
 
@@ -1131,6 +1142,20 @@ export class EventoPublico implements OnDestroy {
     } catch {
       this._error.set('No encontramos ese evento.');
     }
+  }
+
+  /**
+   * El torneo en vivo se actualiza solo: el cuadro, los marcadores y la serie EN VIVO del héroe.
+   *
+   * Solo mientras el evento está `en_curso` y la pestaña se ve: antes y después no cambia nada
+   * que valga una petición, y una pestaña olvidada no debe gastar. Es una consulta normal y no un
+   * SSE porque la respuesta pública ya está cacheada en el servidor Y se invalida en cada escritura
+   * del staff (`publicoService.invalidarEvento`): lo que llega es lo último, sin conexión abierta
+   * por visitante. Sin «cargando»: lo de pantalla se sustituye cuando llega lo nuevo.
+   */
+  private async refrescarEnVivo(): Promise<void> {
+    if (this.evento()?.estado !== 'en_curso' || this.doc.visibilityState !== 'visible') return;
+    await this.recargar();
   }
 
   /** Lo que ya se sabe del evento, sin tocar lo que la persona haya escrito. */
