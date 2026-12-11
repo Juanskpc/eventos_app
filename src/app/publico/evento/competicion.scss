@@ -537,7 +537,18 @@
 }
 .agenda { display: grid; gap: 0; align-content: start; }
 .agenda__titulo { font-size: 24px; margin-bottom: 10px; }
-.agenda__vacio { color: var(--ev-tinta-2); font-size: var(--t-chico); padding: 14px 0; }
+.agenda__vacio {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px; margin-top: 6px;
+  border: 1px dashed var(--ev-linea-fuerte); border-radius: var(--ev-radio);
+  color: var(--ev-tinta-2); font-size: var(--t-chico);
+
+  svg {
+    flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 8px;
+    background: var(--ev-velo);
+    fill: none; stroke: var(--ev-acento); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+}
 .cita {
   display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 2px 16px;
   padding: 14px 6px;

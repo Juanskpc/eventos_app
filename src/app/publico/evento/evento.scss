@@ -183,12 +183,24 @@ a { color: inherit; }
 /* ── LA MARCA — EscalApp arriba ───────────────────────────────────────── */
 
 /* Una barra fina: el logo de EscalApp y la palabra «Eventos». El héroe sigue siendo del evento. */
-.escalapp {
-  display: flex; align-items: center; gap: 12px;
-  padding: 18px var(--margen) 0;
-  position: relative; z-index: 2;
+/* ── LA BARRA — marca, índice y acción (2026-12-10) ─────────────────────
+ * Antes era el logo suelto sobre medio metro de vacío y, aparte, una píldora con el índice. Ahora
+ * es UNA barra pegajosa: la marca a la izquierda, los saltos en medio y el estado con el botón
+ * que toca a la derecha. Lo de arriba deja de estar vacío y el botón está siempre a mano. */
+.barra {
+  position: sticky; top: 0; z-index: 30;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: clamp(12px, 2vw, 32px);
+  min-height: 72px; padding: 10px var(--margen);
+  background: color-mix(in srgb, var(--ev-fondo) 82%, transparent);
+  backdrop-filter: blur(16px) saturate(140%);
+  border-bottom: 1px solid var(--ev-linea);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ev-acento) 18%, transparent);
 }
-.escalapp__logo img { display: block; height: 46px; width: auto; }
+.barra__marca { display: flex; align-items: center; gap: 12px; }
+.barra__lado { display: flex; align-items: center; gap: 14px; justify-self: end; }
+.barra__boton { min-height: 44px; padding: 0 20px; font-size: 15px; }
+.escalapp__logo img { display: block; height: 40px; width: auto; }
 .escalapp__producto {
   padding-left: 12px; border-left: 1px solid var(--ev-linea-fuerte);
   font-size: 14px; font-weight: 700; font-style: italic; letter-spacing: 0.02em;
@@ -211,8 +223,8 @@ a { color: inherit; }
   grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
   align-items: center;
   gap: clamp(28px, 5vw, 72px);
-  min-height: min(84svh, 760px);
-  padding: 13vh var(--margen) 9vh;
+  min-height: min(80svh, 820px);
+  padding: clamp(36px, 7vh, 88px) var(--margen) clamp(32px, 5vh, 64px);
   overflow: clip;
   isolation: isolate;
 }
@@ -262,24 +274,6 @@ a { color: inherit; }
   font-size: var(--t-chico); font-weight: 700;
   letter-spacing: 0.12em; text-transform: uppercase; color: var(--ev-tinta-2);
 }
-.reloj__bloques { display: flex; align-items: flex-end; gap: 10px; }
-.reloj__bloque {
-  display: flex; align-items: baseline; gap: 2px;
-
-  b {
-    font-size: clamp(34px, 3.6vw, 56px); font-weight: 700;
-    line-height: 0.9; letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
-    color: var(--ev-acento);
-    text-shadow: 0 0 var(--ev-brillo-radio) var(--ev-brillo);
-  }
-  i {
-    font-style: normal; font-weight: 700;
-    font-size: var(--t-chico); color: var(--ev-tinta-2);
-  }
-}
-.reloj__bloque + .reloj__bloque { padding-left: 8px; }
-
 .heroe__cartel {
   position: relative; z-index: 1;
   margin: 0;
@@ -335,16 +329,8 @@ a { color: inherit; }
  * un trazo del acento, inclinado y en cursiva, como marcado a mano.
  */
 .saltos {
-  position: sticky; top: 12px; z-index: 20;
-  display: flex; gap: 2px;
-  width: fit-content; max-width: calc(100% - 2 * var(--margen));
-  margin: 14px auto 0;
-  padding: 5px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--ev-linea-fuerte);
-  background: color-mix(in srgb, var(--ev-fondo) 78%, transparent);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.8);
+  display: flex; justify-content: center; gap: 2px;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 
@@ -386,12 +372,18 @@ a { color: inherit; }
  * cambiara según qué par cayera junto: eso es lo que se veía como «sin simetría».
  */
 .cuerpo {
-  display: flex; flex-direction: column;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(72px, 10vh, 132px);
   padding-block: clamp(64px, 9vh, 116px);
 }
 /* Bajo la barra pegajosa: sin esto, un salto deja el título debajo del índice. */
-.cuerpo > * { scroll-margin-top: 72px; }
+.cuerpo > * { grid-column: 1 / -1; min-width: 0; scroll-margin-top: 90px; }
+/* Inscritos y reglas van seguidos en todos los estados (PRIORIDAD) y en pantalla ancha comparten
+   fila: sueltos, cada uno dejaba media pantalla vacía. */
+@media (min-width: 1100px) {
+  .cuerpo > .mitad { grid-column: span 1; }
+  .cuerpo > .mitad .lista { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+}
 
 /*
  * Un solo tratamiento de título para TODAS las secciones. Antes cada una tenía el suyo —el
@@ -456,15 +448,14 @@ a { color: inherit; }
  * Estaba repartido por media página y por eso el evento «no se entendía». Aquí va junto y en
  * fichas del MISMO tamaño: la simetría es la mitad del orden.
  */
-.vista { padding-inline: var(--margen); display: grid; gap: 28px; }
-.vista__rejilla {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 12px;
+.vista {
+  grid-column: 1 / -1;
+  position: relative; z-index: 2;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px;
 }
 .dato {
-  display: grid; gap: 6px; align-content: start;
-  padding: 18px 20px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-content: start;
+  padding: 16px 18px;
   @include m.marco;
   @include m.revela(16px);
   transition: transform 240ms var(--paso), box-shadow 240ms var(--paso);
@@ -475,7 +466,17 @@ a { color: inherit; }
   font-size: 12px; font-weight: 700;
   letter-spacing: 0.1em; text-transform: uppercase; color: var(--ev-acento);
 }
-.dato__valor { font-size: var(--t-cuerpo); font-weight: 600; line-height: 1.35; }
+.dato__valor { grid-column: 2; font-size: 16px; font-weight: 600; line-height: 1.35; }
+.dato__icono {
+  grid-row: span 2; width: 36px; height: 36px; padding: 7px;
+  border-radius: 8px;
+  background: var(--ev-velo);
+  fill: none; stroke: var(--ev-acento); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
 
 /* ── PREMIOS ──────────────────────────────────────────────────────────── */
 
@@ -514,7 +515,7 @@ a { color: inherit; }
 
 .podio-premios {
   list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 16px;
+  display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); align-items: end; gap: 16px;
 }
 .trofeo {
   --metal: var(--ev-tinta-2);
@@ -587,6 +588,30 @@ a { color: inherit; }
   mask-image: linear-gradient(transparent, #000 35%, transparent 96%);
   pointer-events: none;
 }
+/* Del 4.º en adelante: tarjetas bajas en una fila centrada bajo el podio. */
+.premios-resto {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 16px;
+}
+.puesto-extra {
+  flex: 0 1 clamp(300px, 32%, 560px);
+  display: flex; align-items: center; gap: 18px;
+  padding: 16px 22px;
+  border-radius: var(--ev-radio-tarjeta);
+  border: 1px solid var(--ev-linea-fuerte);
+  background: var(--ev-tarjeta);
+  @include m.revela(16px);
+}
+.puesto-extra__num {
+  font-size: 46px; font-weight: 700; font-style: italic; line-height: 0.9; letter-spacing: -0.04em;
+  color: var(--ev-tinta-2);
+  sup { font-size: 0.4em; vertical-align: 0.95em; }
+}
+.puesto-extra__dicho { display: grid; gap: 6px; justify-items: start; }
+.puesto-extra__titulo {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ev-tinta-2);
+}
+.puesto-extra__ganador { margin-left: auto; font-weight: 700; color: var(--ev-acento); }
 .premio__ademas li { display: inline-flex; align-items: center; gap: 8px; }
 .premio__ademas .pieza__icono { width: 22px; height: 22px; padding: 4px; border-radius: 6px; }
 .trofeo__ganador {
@@ -690,6 +715,13 @@ a { color: inherit; }
 
 .inscritos { padding-inline: var(--margen); display: grid; gap: 18px; }
 .inscritos__nota { color: var(--ev-tinta-2); font-size: var(--t-chico); max-width: 62ch; }
+.inscritos { align-content: start; }
+.inscritos__vacio {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+  padding: 18px 20px;
+  @include m.marco-vivo(var(--ev-superficie));
+}
+
 
 .lista {
   display: grid; gap: 6px;
@@ -734,11 +766,12 @@ a { color: inherit; }
  * 40svh con el título abajo. Leía bien suelta y mal en una página que ahora abre todas sus
  * secciones igual. El acento no se pierde: lo llevan la franja de acción y el premio.
  */
-.reglas { padding-inline: var(--margen); display: grid; gap: 24px; }
+.reglas { padding-inline: var(--margen); display: grid; gap: 18px; align-content: start; }
 .reglas__texto {
   padding: clamp(24px, 3vw, 40px);
   @include m.marco;
-  max-width: 80ch; white-space: pre-line; line-height: 1.7;
+  white-space: pre-line; line-height: 1.7; font-size: 17px;
+  border-left: 3px solid var(--ev-acento);
   color: var(--ev-tinta-2);
 }
 
@@ -854,8 +887,8 @@ a { color: inherit; }
   position: relative;
   padding-inline: var(--margen);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
-  gap: clamp(32px, 5vw, 80px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 620px);
+  gap: clamp(28px, 3.5vw, 64px);
   align-items: start;
   overflow: clip;
 }
@@ -867,20 +900,9 @@ a { color: inherit; }
 }
 
 .inscribirse__dicho {
-  position: sticky; top: 90px; z-index: 1;
-  display: grid; gap: 14px; justify-items: start;
+  position: sticky; top: 96px; z-index: 1;
+  display: grid; gap: 18px; justify-items: stretch;
 }
-.inscribirse__pasa { max-width: 26ch; color: var(--ev-acento); }
-
-.inscribirse__cifra { display: flex; align-items: baseline; gap: 12px; margin-top: 12px; }
-.inscribirse__cifra strong {
-  font-size: var(--t-cifra); font-weight: 700; letter-spacing: -0.05em; line-height: 0.82;
-  font-variant-numeric: tabular-nums;
-  @include m.cifra-viva;
-}
-.inscribirse__cifra span { color: var(--ev-tinta-2); }
-.inscribirse__cola { font-size: var(--t-chico); color: var(--ev-tinta-2); }
-.inscribirse__letra { max-width: 34ch; font-size: var(--t-chico); color: var(--ev-tinta-2); }
 
 /*
  * El panel del formulario.
@@ -1184,44 +1206,6 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
 .cierre__texto { font-size: clamp(16px, 1.4vw, 19px); color: var(--ev-tinta-2); }
 .cierre__botones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 
-/* ── PIE — el logo de EscalApp ────────────────────────────────────────── */
-
-.pie {
-  background: var(--ev-fondo);
-  border-top: 1px solid var(--ev-linea);
-  color: var(--ev-tinta);
-  padding: 56px var(--margen) 28px;
-}
-.pie__rejilla { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px 16px; }
-.pie__marca {
-  grid-column: span 8; display: grid; gap: 14px; justify-items: start; align-content: start;
-
-  p { max-width: 52ch; font-size: var(--t-chico); line-height: 1.6; color: var(--ev-tinta-2); }
-  b { color: var(--ev-tinta); }
-}
-.pie__logo img { display: block; width: auto; height: 76px; }
-.pie__crea {
-  font-weight: 700; text-decoration: none; color: var(--ev-acento);
-  border-bottom: 1px solid transparent;
-  transition: border-color 160ms linear;
-
-  &:hover { border-color: var(--ev-acento); }
-}
-.pie__enlaces { grid-column: span 4; display: grid; gap: 8px; align-content: start; }
-.pie h2 { font-size: var(--t-cuerpo); margin-bottom: 8px; }
-.pie__enlaces a {
-  font-size: var(--t-chico); text-decoration: none; width: fit-content;
-  color: var(--ev-tinta-2);
-  border-bottom: 1px solid transparent;
-  transition: color 160ms linear, border-color 160ms linear;
-
-  &:hover { color: var(--ev-acento); border-color: var(--ev-acento); }
-}
-.pie__creditos {
-  margin-top: 40px; font-size: var(--t-chico); line-height: 1.6; max-width: 68ch;
-  color: var(--ev-tinta-2); opacity: 0.7;
-}
-
 /* ── Teléfono: composición propia, no la de escritorio encogida ───────── */
 
 @media (max-width: 860px) {
@@ -1240,7 +1224,7 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   .franja { padding: 18px var(--margen); }
   .franja__boton { width: 100%; }
 
-  .vista__rejilla { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .vista { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .dato { padding: 14px 16px; }
 
   .escalera { font-size: 23px; line-height: 1.3; padding: 24px; }
@@ -1262,7 +1246,13 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   .patro-principal__ir { justify-content: center; }
   .cierre__tarjeta::before { background: linear-gradient(0deg, color-mix(in srgb, var(--ev-fondo) 94%, transparent) 30%, color-mix(in srgb, var(--ev-fondo) 40%, transparent)); }
   .cierre__tarjeta { min-height: 420px; }
-  .pie__marca, .pie__enlaces { grid-column: span 12; }
+  .pie__rejilla { grid-template-columns: 1fr; }
+  .pie__arriba { margin-left: 0; }
+  .barra { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding-block: 8px 4px; }
+  .barra .saltos { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; margin-inline: -8px; }
+  .barra__lado .estado { display: none; }
+  .puesto-extra { flex-basis: 100%; }
+  .marcador--grande .marcador__dos { display: none; }
   .pie__logo img { height: 60px; }
   .lideres { grid-template-columns: 1fr; }
   .lider { gap: 14px; }

@@ -14,11 +14,29 @@
   El portal es de un organizador, pero lo construye EscalApp y la marca tiene que verse. Una barra
   fina y nada más: el héroe sigue siendo del evento.
 -->
-<header class="escalapp" data-testid="escalapp">
-  <a class="escalapp__logo" href="https://escalapp.cloud" rel="noopener" target="_blank" aria-label="EscalApp">
-    <img src="img/escalapp.svg" width="256" height="251" alt="EscalApp">
-  </a>
-  <span class="escalapp__producto">Eventos</span>
+<header class="barra" data-testid="escalapp">
+  <div class="barra__marca">
+    <a class="escalapp__logo" href="https://escalapp.cloud" rel="noopener" target="_blank" aria-label="EscalApp">
+      <img src="img/escalapp.svg" width="256" height="251" alt="EscalApp">
+    </a>
+    <span class="escalapp__producto">Eventos</span>
+  </div>
+  <!-- LOS SALTOS — el índice vive en la barra desde 2026-12-10: arriba ya no queda un hueco vacío
+       y la barra entera es la que se pega al bajar. Son anclas, no pestañas: lo que no está en el
+       documento no existe para el crawler de WhatsApp. -->
+  @if (saltos().length > 1) {
+    <nav class="saltos" data-testid="saltos" aria-label="Secciones del evento">
+      @for (s of saltos(); track s.ancla) {
+        <a class="saltos__a" [href]="s.ancla">{{ s.texto }}</a>
+      }
+    </nav>
+  }
+  <div class="barra__lado">
+    <span class="estado estado--{{ e.estado }}">{{ estadoEtiqueta() }}</span>
+    @if (accion(); as a) {
+      <a class="boton barra__boton" [href]="a.ancla">{{ a.boton }}</a>
+    }
+  </div>
 </header>
 
 <section class="heroe" id="arriba" data-testid="portada">
@@ -41,12 +59,7 @@
     @if (cuenta(); as k) {
       <div class="reloj" data-testid="reloj" aria-live="off">
         <p class="reloj__rotulo">{{ k.rotulo }}</p>
-        <time class="reloj__bloques" [attr.datetime]="k.hasta">
-          <span class="reloj__bloque"><b>{{ k.dias }}</b><i>d</i></span>
-          <span class="reloj__bloque"><b>{{ k.horas }}</b><i>h</i></span>
-          <span class="reloj__bloque"><b>{{ k.min }}</b><i>m</i></span>
-          <span class="reloj__bloque"><b>{{ k.seg }}</b><i>s</i></span>
-        </time>
+        <ng-container *ngTemplateOutlet="marcador; context: { $implicit: k }" />
       </div>
     }
 
@@ -79,7 +92,49 @@
     <img [src]="e.portada_url || 'img/escenario.webp'" width="1632" height="1232"
          [alt]="'Portada de ' + e.nombre" decoding="async">
   </figure>
+
+  <!-- ══ VISTA GENERAL — la ficha técnica, en el héroe desde 2026-12-10: es lo primero que se
+       pregunta (qué juego, cuándo, dónde, cuántos) y abajo quedaba lejos. -->
+  @if (datos().length) {
+    <div class="vista" id="vista-general" data-testid="vista-general">
+      <h2 class="sr-only">Vista general</h2>
+      @for (d of datos(); track d.rotulo) {
+        <div class="dato">
+          <svg class="dato__icono" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconoDato(d.rotulo)" /></svg>
+          <p class="dato__rotulo">{{ d.rotulo }}</p>
+          <p class="dato__valor">{{ d.valor }}</p>
+        </div>
+      }
+    </div>
+  }
 </section>
+
+<!-- El marcador: cuatro casillas con dos cifras, como el reloj de una final. Lo usan el héroe y
+     la inscripción; `grande` lo hace del ancho de su columna. -->
+<ng-template #marcador let-k let-grande="grande">
+  <time class="marcador" [class.marcador--grande]="grande" [attr.datetime]="k.hasta">
+    @for (b of [{ n: k.dias, t: 'días' }, { n: k.horas, t: 'horas' }, { n: k.min, t: 'min' }, { n: k.seg, t: 'seg' }]; track b.t; let ultimo = $last) {
+      <span class="marcador__casilla">
+        <b>{{ dos(b.n) }}</b>
+        <i>{{ b.t }}</i>
+      </span>
+      @if (!ultimo) { <span class="marcador__dos" aria-hidden="true">:</span> }
+    }
+  </time>
+</ng-template>
+
+<!-- Un estado sin datos: icono, frase y, si toca, qué hacer. Mejor que una línea de texto gris. -->
+<ng-template #sinDatos let-icono="icono" let-titulo="titulo" let-texto="texto">
+  <div class="sin-datos">
+    <span class="sin-datos__icono" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path [attr.d]="icono" /></svg>
+    </span>
+    <div>
+      <p class="sin-datos__titulo">{{ titulo }}</p>
+      <p class="sin-datos__texto">{{ texto }}</p>
+    </div>
+  </div>
+</ng-template>
 
 <!-- ══ LA FRANJA — una sola cosa que hacer, la que toca ahora ═══════════ -->
 @if (accion(); as a) {
@@ -89,18 +144,6 @@
   </section>
 }
 
-<!-- ══ LOS SALTOS — índice pegajoso ══════════════════════════════════════
-  Son anclas, no pestañas. Unas pestañas esconderían la mitad de la página, y esta página se
-  comparte por WhatsApp y la lee un crawler que no pulsa nada: lo que no está en el documento no
-  existe. El orden es el mismo en que se van a encontrar al bajar.
--->
-@if (saltos().length > 1) {
-  <nav class="saltos" data-testid="saltos" aria-label="Secciones del evento">
-    @for (s of saltos(); track s.ancla) {
-      <a class="saltos__a" [href]="s.ancla">{{ s.texto }}</a>
-    }
-  </nav>
-}
 
 <!--
   EL CUERPO. El orden de las secciones lo decide el estado del evento (`orden()`), con `order` de
@@ -122,22 +165,6 @@
     </section>
   }
 
-  <!-- ══ VISTA GENERAL — la ficha técnica ═══════════════════════════════ -->
-  @if (datos().length) {
-    <section class="vista" id="vista-general" [style.order]="orden('vista-general')"
-             aria-labelledby="vista-h" data-testid="vista-general">
-      <h2 class="seccion__titulo" id="vista-h">Vista general</h2>
-      <div class="vista__rejilla">
-        @for (d of datos(); track d.rotulo) {
-          <div class="dato">
-            <p class="dato__rotulo">{{ d.rotulo }}</p>
-            <p class="dato__valor">{{ d.valor }}</p>
-          </div>
-        }
-      </div>
-    </section>
-  }
-
   <!-- ══ EL PREMIO ══════════════════════════════════════════════════════ -->
   @if (e.premios) {
     <section class="premio" id="premios" [style.order]="orden('premios')"
@@ -150,8 +177,8 @@
       @if (podioPremios().length) {
         <!-- El podio de premios: segundo, campeón y tercero, con el campeón en medio y más alto.
              Sale del texto del organizador cuando escribe una línea por puesto (`premiosDe`). -->
-        <ol class="podio-premios" data-testid="podio-premios">
-          @for (p of podioPremios(); track p.puesto) {
+        <ol class="podio-premios" data-testid="podio-premios" [style.--n]="podioArriba().length">
+          @for (p of podioArriba(); track p.puesto) {
             <li class="trofeo trofeo--{{ p.puesto <= 3 ? p.puesto : 'resto' }}">
               <span class="trofeo__icono" aria-hidden="true">
                 @if (p.puesto === 1) {
@@ -183,6 +210,27 @@
             </li>
           }
         </ol>
+        <!-- Del 4.º en adelante: una fila propia y centrada. Dentro de la rejilla del podio el
+             cuarto caía debajo del segundo y la composición se torcía. -->
+        @if (podioResto().length) {
+          <ol class="premios-resto">
+            @for (p of podioResto(); track p.puesto) {
+              <li class="puesto-extra">
+                <span class="puesto-extra__num">{{ p.puesto }}<sup>º</sup></span>
+                <span class="puesto-extra__dicho">
+                  <span class="puesto-extra__titulo">{{ p.titulo }}</span>
+                  @for (pz of piezas(p.premio); track $index) {
+                    <span class="pieza">
+                      <svg class="pieza__icono" viewBox="0 0 256 256" aria-hidden="true"><path [attr.d]="iconos[pz.tipo]" /></svg>
+                      <span>{{ pz.texto }}</span>
+                    </span>
+                  }
+                </span>
+                @if (p.ganador; as g) { <span class="puesto-extra__ganador">{{ g }}</span> }
+              </li>
+            }
+          </ol>
+        }
         @if (premiosPorPuesto().ademas.length) {
           <ul class="premio__ademas">
             @for (l of premiosPorPuesto().ademas; track $index) {
@@ -439,7 +487,10 @@
                 </div>
               </article>
             } @empty {
-              <p class="agenda__vacio">{{ bloque.vacio }}</p>
+              <div class="agenda__vacio">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /></svg>
+                <p>{{ bloque.vacio }}</p>
+              </div>
             }
           </div>
         }
@@ -537,17 +588,32 @@
 
   <!-- ══ INSCRITOS — palabra gigante y filas ════════════════════════════ -->
   <section class="inscritos" id="inscritos" [style.order]="orden('inscritos')"
-           data-testid="inscritos">
+           [class.mitad]="parejaReglas()" data-testid="inscritos">
     <h2 class="seccion__titulo">Inscritos</h2>
-    <p class="inscritos__nota">
-      @if (participantes().length) {
+    @if (participantes().length) {
+      <p class="inscritos__nota">
         {{ participantes().length }} confirmados.
         @if (cupos()?.en_espera) { {{ cupos()?.en_espera }} en lista de espera. }
         @if (cupos()?.con_checkin) { {{ cupos()?.con_checkin }} ya pasaron lista. }
-      } @else {
-        Todavía no hay nadie confirmado. El primero que pida el cupo abre la lista.
-      }
-    </p>
+      </p>
+    } @else {
+      <!-- Vacío: el icono y los huecos del cupo, para que se vea el sitio que falta llenar. -->
+      <div class="inscritos__vacio">
+        <ng-container *ngTemplateOutlet="sinDatos; context: {
+          icono: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6',
+          titulo: 'Aún no hay inscritos',
+          texto: inscripcion()?.abierta ? 'El primero que pida el cupo abre la lista.' : 'La lista se llena cuando abran las inscripciones.'
+        }" />
+        @if (inscripcion()?.abierta) {
+          <a class="boton" href="#inscripcion">Sé el primero</a>
+        }
+      </div>
+      <ol class="huecos" aria-hidden="true">
+        @for (n of huecosVacios(); track n) {
+          <li class="hueco"><span class="hueco__num">{{ dos(n) }}</span><span class="hueco__txt">Libre</span></li>
+        }
+      </ol>
+    }
 
     @if (participantes().length) {
       <div class="lista">
@@ -583,18 +649,39 @@
       @if (formularioAbierto()) {
         <p class="inscribirse__pasa">{{ quePasaAlEnviar() }}</p>
       }
-      @if (cupos(); as c) {
-        <p class="inscribirse__cifra">
-          <strong>{{ libres() }}</strong><span>{{ textoCupo() }}</span>
-        </p>
-        @if (c.en_espera) {
-          <p class="inscribirse__cola">{{ c.en_espera }} en lista de espera.</p>
-        }
-      }
-      @if (cuentaAtras(); as falta) {
+
+      <!-- EL MARCADOR (2026-12-10): el cierre en casillas grandes y el cupo en un medidor. Antes
+           era una línea de texto pequeña y la columna quedaba vacía junto al formulario. -->
+      @if (relojCierre(); as k) {
+        <div class="panel-cierre" data-testid="reloj-cierre">
+          <p class="panel-cierre__rotulo"><span class="vivo">Abiertas</span> Las inscripciones cierran en</p>
+          <ng-container *ngTemplateOutlet="marcador; context: { $implicit: k, grande: true }" />
+        </div>
+      } @else if (cuentaAtras(); as falta) {
         <p class="inscribirse__cola">
           Cierra en <time [attr.datetime]="e.inscripcion_hasta">{{ falta }}</time>.
         </p>
+      }
+
+      @if (cupos(); as c) {
+        <div class="cupo">
+          <p class="cupo__cifras">
+            <strong>{{ libres() }}</strong><span>{{ textoCupo() }}</span>
+            @if (c.maximo) { <em>{{ c.confirmados }} / {{ c.maximo }}</em> }
+          </p>
+          @if (casillasCupo().length) {
+            <ol class="cupo__casillas" aria-hidden="true">
+              @for (lleno of casillasCupo(); track $index) {
+                <li [class.lleno]="lleno"></li>
+              }
+            </ol>
+          } @else if (c.maximo) {
+            <div class="cupo__barra" aria-hidden="true"><span [style.width.%]="porcentajeCupo()"></span></div>
+          }
+          @if (c.en_espera) {
+            <p class="inscribirse__cola">{{ c.en_espera }} en lista de espera.</p>
+          }
+        </div>
       }
       <p class="inscribirse__letra">
         Lo que escribas lo ve {{ e.organizador }}, que organiza el torneo. En esta página solo
@@ -892,7 +979,7 @@
 
   <!-- ══ REGLAMENTO ═════════════════════════════════════════════════════ -->
   @if (e.reglamento) {
-    <section class="reglas" id="reglas" [style.order]="orden('reglas')"
+    <section class="reglas mitad" id="reglas" [style.order]="orden('reglas')"
              aria-labelledby="reglas-h" data-testid="reglas">
       <h2 class="seccion__titulo" id="reglas-h">Las reglas</h2>
       <p class="reglas__texto">{{ e.reglamento }}</p>
@@ -989,27 +1076,57 @@
   </div>
 </section>
 
-<!-- ══ PIE — el logo de EscalApp ════════════════════════════════════════════ -->
+<!-- ══ PIE — de torneo, no de documento (2026-12-10) ═════════════════════════
+  El nombre del evento enorme y en contorno de fondo, cuatro columnas que se reparten la pantalla
+  (marca, el evento, cuándo y dónde, compartir) y una base con los créditos y «volver arriba».
+-->
 <footer class="pie" data-testid="pie">
+  <p class="pie__gigante" aria-hidden="true">{{ e.nombre }}</p>
+
   <div class="pie__rejilla">
     <div class="pie__marca">
       <a class="pie__logo" href="https://escalapp.cloud" rel="noopener" target="_blank" aria-label="EscalApp">
         <img src="img/escalapp.svg" width="256" height="251" alt="EscalApp">
       </a>
       <p>Esta página la hizo {{ e.organizador }} con <b>EscalApp Eventos</b>: torneos con inscripción, cuadro y resultados en un solo enlace.</p>
-      <a class="pie__crea" href="https://escalapp.cloud" rel="noopener" target="_blank">Organiza tu torneo <span aria-hidden="true">→</span></a>
+      <a class="boton boton--hueco pie__crea" href="https://escalapp.cloud" rel="noopener" target="_blank">Organiza tu torneo <span aria-hidden="true">→</span></a>
     </div>
-    <div class="pie__enlaces">
+
+    <nav class="pie__col" aria-label="El evento">
       <h2>El evento</h2>
       @if (inscripcion()?.abierta) { <a href="#inscripcion">Inscribirse</a> }
       @if (hayCuadro()) { <a href="#cuadro">Competición</a> }
+      @if (datos().length) { <a href="#vista-general">Vista general</a> }
+      @if (e.premios || e.premios_lista?.length) { <a href="#premios">Premios</a> }
       <a href="#inscritos">Inscritos</a>
       @if (e.reglamento) { <a href="#reglas">Reglas</a> }
+    </nav>
+
+    <div class="pie__col">
+      <h2>Cuándo y dónde</h2>
+      @if (e.juego) { <p><span class="pie__clave">Juego</span>{{ e.juego }}</p> }
+      @if (fechaTexto()) { <p><span class="pie__clave">Empieza</span>{{ fechaTexto() }}</p> }
+      <p><span class="pie__clave">Dónde</span>{{ donde() }}</p>
+      <p><span class="pie__clave">Organiza</span>{{ e.organizador }}</p>
+    </div>
+
+    <div class="pie__col">
+      <h2>Comparte el torneo</h2>
+      <p class="pie__nota">Pásalo a tu grupo: entre más jugadores, mejor la llave.</p>
+      <div class="pie__compartir">
+        <a class="boton pie__wa" [href]="enlaceWhatsApp()" rel="noopener" target="_blank">Enviar por WhatsApp</a>
+        <button type="button" class="boton boton--hueco" (click)="copiarEnlace()">
+          {{ copiado() ? '¡Enlace copiado!' : 'Copiar enlace' }}
+        </button>
+      </div>
     </div>
   </div>
-  <p class="pie__creditos">
-    Fotografías de muestra de Unsplash: Danny Pérez, ELLA DON, Kai Kuczera, Raman Shaunia y Nasif Tazwar.
-  </p>
+
+  <div class="pie__base">
+    <p>© {{ anio }} {{ e.organizador }} · Hecho con <b>EscalApp Eventos</b></p>
+    <p class="pie__creditos">Fotografías de muestra de Unsplash: Danny Pérez, ELLA DON, Kai Kuczera, Raman Shaunia y Nasif Tazwar.</p>
+    <a class="pie__arriba" href="#arriba">Volver arriba <span aria-hidden="true">↑</span></a>
+  </div>
 </footer>
 
 } @else {

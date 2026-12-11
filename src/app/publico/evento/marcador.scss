@@ -1,0 +1,138 @@
+@use './materia' as m;
+
+/* El marcador de la cuenta atrás, el medidor de cupo y los estados vacíos (2026-12-10). En hoja propia por el
+   presupuesto de 40 kB por hoja del componente. */
+
+/* EL MARCADOR — casillas con dos cifras, filo de acento y esquinas cortadas, como el reloj de
+   una final. El héroe lo usa a su tamaño; la inscripción, a lo ancho de su columna. */
+.marcador {
+  display: flex; align-items: stretch; gap: clamp(6px, 0.8vw, 12px);
+  font-variant-numeric: tabular-nums;
+}
+.marcador__casilla {
+  position: relative;
+  display: grid; justify-items: center; align-content: center; gap: 4px;
+  min-width: clamp(64px, 5.4vw, 92px);
+  padding: 12px 10px 10px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ev-acento) 12%, transparent), transparent 55%),
+    var(--ev-superficie-2);
+  border: 1px solid color-mix(in srgb, var(--ev-acento) 45%, transparent);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow: inset 0 0 26px -12px var(--ev-brillo);
+
+  b {
+    font-size: clamp(34px, 3.4vw, 54px); font-weight: 700; line-height: 0.9; letter-spacing: -0.04em;
+    color: var(--ev-acento);
+    text-shadow: 0 0 var(--ev-brillo-radio) var(--ev-brillo);
+  }
+  i {
+    font-style: normal; font-weight: 700; font-size: 11px;
+    letter-spacing: 0.16em; text-transform: uppercase; color: var(--ev-tinta-2);
+  }
+}
+.marcador__dos {
+  align-self: center;
+  font-size: clamp(26px, 2.4vw, 40px); font-weight: 700; color: var(--ev-acento);
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marcador__dos { animation: ev-parpadeo 1s steps(2, start) infinite; }
+}
+@keyframes ev-parpadeo { to { opacity: 0.15; } }
+
+.marcador--grande {
+  width: 100%;
+  .marcador__casilla { flex: 1; min-width: 0; padding: clamp(16px, 2vw, 28px) 8px clamp(14px, 1.6vw, 22px); }
+  .marcador__casilla b { font-size: clamp(48px, 6vw, 120px); }
+  .marcador__casilla i { font-size: clamp(11px, 0.9vw, 14px); }
+  .marcador__dos { font-size: clamp(34px, 4vw, 80px); }
+}
+
+
+/* El cierre de las inscripciones, grande: lo que se mira de reojo mientras se decide. */
+.panel-cierre {
+  display: grid; gap: 14px;
+  padding: clamp(18px, 2vw, 30px);
+  @include m.marco-vivo(var(--ev-superficie));
+  box-shadow: var(--ev-sombra), 0 0 80px -40px var(--ev-brillo);
+}
+.panel-cierre__rotulo {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ev-tinta-2);
+}
+
+/* El cupo: la cifra grande y un medidor de casillas, una por plaza. */
+.cupo { display: grid; gap: 12px; }
+.cupo__cifras {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px;
+
+  strong {
+    font-size: clamp(48px, 4.4vw, 80px); font-weight: 700; letter-spacing: -0.05em; line-height: 0.85;
+    font-variant-numeric: tabular-nums;
+    @include m.cifra-viva;
+  }
+  span { color: var(--ev-tinta-2); }
+  em {
+    margin-left: auto; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums;
+    color: var(--ev-tinta-2);
+  }
+}
+.cupo__casillas {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(14px, 1fr)); gap: 5px;
+
+  li {
+    height: 14px;
+    background: color-mix(in srgb, var(--ev-tinta) 10%, transparent);
+    transform: skewX(-18deg);
+  }
+  li.lleno { background: var(--ev-acento); box-shadow: 0 0 12px var(--ev-brillo); }
+}
+.cupo__barra {
+  height: 12px; background: color-mix(in srgb, var(--ev-tinta) 10%, transparent); transform: skewX(-18deg);
+  span { display: block; height: 100%; background: var(--ev-acento); box-shadow: 0 0 14px var(--ev-brillo); }
+}
+.inscribirse__pasa { max-width: 26ch; color: var(--ev-acento); }
+
+.inscribirse__cifra { display: flex; align-items: baseline; gap: 12px; margin-top: 12px; }
+.inscribirse__cifra strong {
+  font-size: var(--t-cifra); font-weight: 700; letter-spacing: -0.05em; line-height: 0.82;
+  font-variant-numeric: tabular-nums;
+  @include m.cifra-viva;
+}
+.inscribirse__cifra span { color: var(--ev-tinta-2); }
+.inscribirse__cola { font-size: var(--t-chico); color: var(--ev-tinta-2); }
+.inscribirse__letra { max-width: 34ch; font-size: var(--t-chico); color: var(--ev-tinta-2); }
+
+
+/* Un estado sin datos: icono en su casilla encendida, título y frase. */
+.sin-datos { display: flex; align-items: center; gap: 16px; }
+.sin-datos__icono {
+  flex: none; display: grid; place-items: center;
+  width: 56px; height: 56px; border-radius: 14px;
+  background: var(--ev-velo);
+  border: 1px solid color-mix(in srgb, var(--ev-acento) 40%, transparent);
+  box-shadow: 0 0 30px -12px var(--ev-brillo);
+
+  svg { width: 28px; height: 28px; fill: none; stroke: var(--ev-acento); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+}
+.sin-datos__titulo { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.sin-datos__texto { font-size: var(--t-chico); color: var(--ev-tinta-2); }
+
+/* Los huecos del cupo: casillas punteadas que dibujan la lista antes de que llegue nadie. */
+.huecos {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+}
+@media (max-width: 560px) { .huecos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hueco {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 52px; padding: 0 16px;
+  border: 1px dashed var(--ev-linea-fuerte);
+  border-radius: var(--ev-radio);
+  color: var(--ev-tinta-2);
+}
+.hueco__num { font-weight: 700; font-style: italic; color: color-mix(in srgb, var(--ev-acento) 70%, transparent); }
+.hueco__txt { font-size: var(--t-chico); text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.7; }

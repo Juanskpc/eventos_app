@@ -1,0 +1,90 @@
+/* El pie del portal (2026-12-10). Va en su propia hoja por el presupuesto de 40 kB por hoja de
+   estilos del componente; las reglas de teléfono siguen en evento.scss. */
+
+/* ── PIE — el logo de EscalApp ────────────────────────────────────────── */
+
+.pie {
+  position: relative; overflow: hidden; isolation: isolate;
+  padding: clamp(56px, 9vh, 110px) var(--margen) 26px;
+  color: var(--ev-tinta);
+  background:
+    radial-gradient(50% 80% at 0% 100%, color-mix(in srgb, var(--ev-acento) 10%, transparent), transparent 70%),
+    radial-gradient(40% 70% at 100% 0%, color-mix(in srgb, var(--ev-acento-2) 14%, transparent), transparent 70%),
+    linear-gradient(var(--ev-linea) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, var(--ev-linea) 1px, transparent 1px) 0 0 / 48px 48px,
+    var(--ev-fondo);
+
+  /* El filo de arriba: una línea del acento que se enciende en el centro. */
+  &::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--ev-acento) 30%, var(--ev-acento) 70%, transparent);
+    box-shadow: 0 0 24px var(--ev-brillo);
+  }
+}
+/* El nombre del evento enorme y en contorno, detrás de todo: firma el pie sin pedir lectura. */
+.pie__gigante {
+  position: absolute; z-index: -1; left: var(--margen); right: var(--margen); bottom: 46px;
+  font-size: clamp(72px, 13vw, 260px); font-weight: 700; font-style: italic;
+  line-height: 0.8; letter-spacing: -0.05em; white-space: nowrap; overflow: hidden;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--ev-acento) 22%, transparent);
+  pointer-events: none; user-select: none;
+}
+.pie__rejilla {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.6fr) repeat(3, minmax(200px, 1fr));
+  gap: clamp(28px, 4vw, 64px);
+}
+.pie__marca {
+  display: grid; gap: 16px; justify-items: start; align-content: start;
+
+  p { max-width: 46ch; font-size: var(--t-chico); line-height: 1.6; color: var(--ev-tinta-2); }
+  b { color: var(--ev-tinta); }
+}
+.pie__logo img { display: block; width: auto; height: 64px; }
+.pie__crea { min-height: 48px; font-size: 15px; }
+.pie__col {
+  display: grid; gap: 10px; align-content: start;
+
+  h2 {
+    margin-bottom: 6px; padding-bottom: 10px;
+    font-size: 13px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--ev-acento);
+    border-bottom: 1px solid var(--ev-linea);
+  }
+  a:not(.boton) {
+    width: fit-content; font-size: var(--t-chico); text-decoration: none; color: var(--ev-tinta-2);
+    transition: color 160ms linear, transform 160ms var(--paso);
+
+    &::before { content: '▸ '; color: var(--ev-acento); opacity: 0; transition: opacity 160ms linear; }
+    &:hover { color: var(--ev-tinta); transform: translateX(4px); }
+    &:hover::before { opacity: 1; }
+  }
+  p { font-size: var(--t-chico); color: var(--ev-tinta); line-height: 1.45; }
+}
+.pie__clave {
+  display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ev-tinta-2);
+}
+.pie__nota { color: var(--ev-tinta-2) !important; }
+.pie__compartir { display: grid; gap: 10px; }
+.pie__compartir .boton { min-height: 46px; font-size: 15px; width: 100%; }
+.pie__base {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px 28px;
+  margin-top: clamp(80px, 14vw, 240px);
+  padding-top: 18px;
+  border-top: 1px solid var(--ev-linea);
+  font-size: 14px; color: var(--ev-tinta-2);
+
+  b { color: var(--ev-tinta); }
+}
+.pie__creditos { opacity: 0.7; }
+.pie__arriba {
+  margin-left: auto; font-weight: 700; text-decoration: none; color: var(--ev-acento);
+  &:hover { text-decoration: underline; }
+}
+
+@media (max-width: 1200px) {
+  .pie__rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+

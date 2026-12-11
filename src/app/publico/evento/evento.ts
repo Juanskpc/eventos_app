@@ -11,6 +11,7 @@ import {
 } from '../../core/services/evento-publico.service';
 import { plantillaDe, tokensDe } from './plantillas';
 import { ICONOS_PREMIO } from './iconos-premio';
+import { environment } from '../../../environments/environment';
 import {
   PremioPuesto, Resultado, agendaDe, avatarDe, claveSerie, destinoDe, enJuego, huecoDe,
   letrasDeFase, piezasDePremio, premiosDe, premiosDeLista, rachaDe,
@@ -35,9 +36,10 @@ const REFRESCO_EN_VIVO_MS = 30_000;
  */
 @Component({
   selector: 'ev-evento-publico',
+  host: { '(click)': 'alClic($event)' },
   imports: [DatePipe, NgTemplateOutlet],
   templateUrl: './evento.html',
-  styleUrls: ['./competicion.scss', './evento.scss'],
+  styleUrls: ['./competicion.scss', './evento.scss', './pie.scss', './marcador.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventoPublico implements OnDestroy {
@@ -398,12 +400,14 @@ export class EventoPublico implements OnDestroy {
    * natural, que es el que leen el crawler de WhatsApp y quien navega sin hoja de estilos.
    */
   private static readonly PRIORIDAD: Record<string, readonly string[]> = {
-    publicado: ['avisos', 'vista-general', 'premios', 'sobre', 'reglas', 'inscripcion', 'ambiente', 'inscritos', 'patrocinadores'],
-    inscripcion_abierta: ['avisos', 'inscripcion', 'vista-general', 'premios', 'sobre', 'inscritos', 'reglas', 'ambiente', 'patrocinadores'],
-    lleno: ['avisos', 'premios', 'vista-general', 'inscripcion', 'inscritos', 'sobre', 'reglas', 'ambiente', 'patrocinadores'],
-    inscripcion_cerrada: ['avisos', 'vista-general', 'inscritos', 'premios', 'sobre', 'reglas', 'ambiente', 'patrocinadores', 'inscripcion'],
-    en_curso: ['avisos', 'cuadro', 'partidos', 'premios', 'inscritos', 'vista-general', 'reglas', 'sobre', 'ambiente', 'patrocinadores'],
-    finalizado: ['avisos', 'cuadro', 'premios', 'partidos', 'inscritos', 'vista-general', 'sobre', 'reglas', 'ambiente', 'patrocinadores'],
+    // Desde 2026-12-10 la vista general va en el héroe, y «inscritos» y «reglas» van SIEMPRE
+    // seguidos: en pantalla ancha comparten fila (`.mitad`), y separados dejarían media fila vacía.
+    publicado: ['avisos', 'premios', 'sobre', 'inscripcion', 'inscritos', 'reglas', 'ambiente', 'patrocinadores'],
+    inscripcion_abierta: ['avisos', 'inscripcion', 'premios', 'sobre', 'inscritos', 'reglas', 'ambiente', 'patrocinadores'],
+    lleno: ['avisos', 'premios', 'inscripcion', 'inscritos', 'reglas', 'sobre', 'ambiente', 'patrocinadores'],
+    inscripcion_cerrada: ['avisos', 'inscritos', 'reglas', 'premios', 'sobre', 'ambiente', 'patrocinadores', 'inscripcion'],
+    en_curso: ['avisos', 'cuadro', 'partidos', 'premios', 'inscritos', 'reglas', 'sobre', 'ambiente', 'patrocinadores'],
+    finalizado: ['avisos', 'cuadro', 'premios', 'partidos', 'inscritos', 'reglas', 'sobre', 'ambiente', 'patrocinadores'],
   };
 
   private readonly guion = computed<readonly string[]>(() => {
@@ -428,7 +432,6 @@ export class EventoPublico implements OnDestroy {
     const e = this.evento();
     if (!e) return [];
     const hay: Record<string, boolean> = {
-      'vista-general': this.datos().length > 0,
       cuadro: this.hayCuadro(),
       partidos: this.hayAgenda(),
       inscripcion: this.formularioAbierto() || Boolean(this.acuse()),
@@ -1140,6 +1143,111 @@ export class EventoPublico implements OnDestroy {
       this.doc.addEventListener('visibilitychange', this.alVolver);
     }
   }
+
+  // ── Rediseño del 2026-12-10 ───────────────────────────────────────────────
+
+  /**
+   * Las anclas de la página (`href="#inscripcion"`) se resuelven contra `<base href="/">`, así
+   * que el navegador iba a `eventos.escalapp.cloud/#inscripcion` —el PANEL, que pide sesión— en
+   * vez de bajar por esta misma página. Se atrapan aquí todas a la vez: un `href` nuevo con `#`
+   * funciona sin acordarse de nada.
+   */
+  alClic(ev: MouseEvent): void {
+    if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+    const a = (ev.target as HTMLElement | null)?.closest?.('a[href^="#"]');
+    if (!a) return;
+    ev.preventDefault();
+    const id = (a.getAttribute('href') ?? '').slice(1);
+    const destino = id ? this.doc.getElementById(id) : null;
+    const vista = this.doc.defaultView;
+    if (destino) destino.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else vista?.scrollTo({ top: 0, behavior: 'smooth' });
+    vista?.history.replaceState(null, '', vista.location.pathname + vista.location.search + (id ? '#' + id : ''));
+  }
+
+  /** Dos cifras siempre: «07», como un marcador. */
+  dos(n: number): string {
+    return String(n).padStart(2, '0');
+  }
+
+  /** El reloj grande de la inscripción: solo mientras cuenta al cierre. */
+  readonly relojCierre = computed(() => {
+    const k = this.cuenta();
+    return k && this.evento()?.estado === 'inscripcion_abierta' && this.evento()?.inscripcion_hasta ? k : null;
+  });
+
+  /** Las casillas del medidor de cupo: una por plaza cuando caben (hasta 64). */
+  readonly casillasCupo = computed(() => {
+    const c = this.cupos();
+    if (!c?.maximo || c.maximo > 64) return [];
+    return Array.from({ length: c.maximo }, (_, i) => i < c.confirmados);
+  });
+
+  /** Lo ocupado, en porcentaje, para el medidor continuo. */
+  readonly porcentajeCupo = computed(() => {
+    const c = this.cupos();
+    return c?.maximo ? Math.min(100, Math.round((c.confirmados / c.maximo) * 100)) : 0;
+  });
+
+  /** Los huecos de la lista vacía de inscritos: dibujan el cupo antes de que llegue nadie. */
+  readonly huecosVacios = computed(() => {
+    const c = this.cupos();
+    const n = c?.maximo ? Math.min(c.maximo, 16) : 8;
+    return Array.from({ length: n }, (_, i) => i + 1);
+  });
+
+  /** El podio (1.º a 3.º) y, aparte, los demás puestos en una fila centrada. */
+  readonly podioArriba = computed(() => this.podioPremios().filter((p) => p.puesto <= 3));
+  readonly podioResto = computed(() => this.podioPremios().filter((p) => p.puesto > 3));
+
+  /** ¿Inscritos y reglas comparten fila? Solo si hay reglas: si no, los inscritos van enteros. */
+  readonly parejaReglas = computed(() => Boolean(this.evento()?.reglamento));
+
+  /** El icono de cada dato de la vista general (trazos de 24 px). */
+  iconoDato(rotulo: string): string {
+    const iconos: Record<string, string> = {
+      Modalidad: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4',
+      Juego: 'M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.4 2l1.1-1.5h7l1.1 1.5A3 3 0 0 0 22 15l-.7-6.4A4 4 0 0 0 17.3 5z',
+      Participan: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+      Formato: 'M4 4h5v6H4zM4 14h5v6H4zM9 7h4v10H9M13 12h7',
+      Cupo: 'M20 7h-9M14 17H5M17 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM7 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+      Empieza: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+      Termina: 'M8 2v4M16 2v4M3 10h18M9 16l2 2 4-4M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+      'Dónde': 'M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+      Inscripciones: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
+      'Check-in': 'M9 11l3 3 8-8M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9',
+      Resultados: 'M3 3v18h18M7 15l4-4 3 3 5-6',
+    };
+    return iconos[rotulo] ?? 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 8v4M12 16h.01';
+  }
+
+  // ── El pie: compartir ──────────────────────────────────────────────────
+
+  /** El enlace público del evento, el que se comparte. Sale del entorno: funciona en el servidor. */
+  readonly enlacePublico = computed(() => {
+    const e = this.evento();
+    return e ? environment.portalUrl + '/' + e.slug : '';
+  });
+
+  readonly enlaceWhatsApp = computed(() => {
+    const e = this.evento();
+    return e ? 'https://wa.me/?text=' + encodeURIComponent(e.nombre + ' — ' + this.enlacePublico()) : '';
+  });
+
+  private readonly _copiado = signal(false);
+  readonly copiado = this._copiado.asReadonly();
+
+  async copiarEnlace(): Promise<void> {
+    try {
+      await this.doc.defaultView?.navigator.clipboard.writeText(this.enlacePublico());
+      this._copiado.set(true);
+      setTimeout(() => this._copiado.set(false), 2200);
+    } catch {
+      /* Sin permiso de portapapeles: el enlace sigue a la vista en el botón de WhatsApp. */
+    }
+  }
+
+  readonly anio = new Date().getFullYear();
 
   ngOnDestroy(): void {
     if (this.reloj) clearInterval(this.reloj);
