@@ -96,15 +96,19 @@ a { color: inherit; }
   transition: transform 160ms var(--paso), background-color 160ms linear,
     border-color 160ms linear, box-shadow 220ms var(--paso);
 }
-.boton:hover:not(:disabled) {
-  background: var(--ev-tinta); border-color: var(--ev-tinta);
-  transform: translateY(-1px);
-  box-shadow: 0 0 36px -14px var(--ev-brillo);
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover:not(:disabled) {
+    background: var(--ev-tinta); border-color: var(--ev-tinta);
+    transform: translateY(-1px);
+    box-shadow: 0 0 36px -14px var(--ev-brillo);
+  }
 }
 .boton:active:not(:disabled) { transform: translateY(2px); }
 .boton:disabled { opacity: 0.5; cursor: progress; }
 .boton--hueco { background: transparent; color: var(--ev-acento-texto); }
-.boton--hueco:hover:not(:disabled) { background: var(--ev-acento); color: var(--ev-sobre-acento); }
+@media (hover: hover) and (pointer: fine) {
+  .boton--hueco:hover:not(:disabled) { background: var(--ev-acento); color: var(--ev-sobre-acento); }
+}
 
 .enlace {
   color: var(--ev-acento-texto); font-size: var(--t-chico);
@@ -230,7 +234,9 @@ a { color: inherit; }
 .decidir__botones .boton { flex: 1 1 160px; }
 /* Sobre papel, el «no» hueco tiene que verse: el acento amarillo sobre claro no contrasta. */
 .decidir .boton--hueco { color: var(--ev-sobre-papel); border-color: var(--ev-sobre-papel); }
-.decidir .boton--hueco:hover { background: var(--ev-sobre-papel); color: var(--ev-papel); }
+@media (hover: hover) and (pointer: fine) {
+  .decidir .boton--hueco:hover { background: var(--ev-sobre-papel); color: var(--ev-papel); }
+}
 .decidir__plazo { font-size: 13px; opacity: 0.7; }
 
 /* ── Escribir el marcador ──────────────────────────────────────────────── */
@@ -254,7 +260,9 @@ a { color: inherit; }
   border: 2px solid var(--ev-sobre-papel); border-radius: var(--ev-radio);
   font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer;
 }
-.paso__btn:hover { background: var(--ev-sobre-papel); color: var(--ev-papel); }
+@media (hover: hover) and (pointer: fine) {
+  .paso__btn:hover { background: var(--ev-sobre-papel); color: var(--ev-papel); }
+}
 .paso__cifra {
   min-width: 52px; text-align: center;
   font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums;
@@ -263,7 +271,9 @@ a { color: inherit; }
 .marcador__botones { display: flex; gap: 10px; flex-wrap: wrap; }
 .marcador__botones .boton { flex: 1 1 160px; }
 .marcador .boton--hueco { color: var(--ev-sobre-papel); border-color: var(--ev-sobre-papel); }
-.marcador .boton--hueco:hover { background: var(--ev-sobre-papel); color: var(--ev-papel); }
+@media (hover: hover) and (pointer: fine) {
+  .marcador .boton--hueco:hover { background: var(--ev-sobre-papel); color: var(--ev-papel); }
+}
 .marcador__ojo { font-size: 13px; opacity: 0.7; }
 
 /* ── Fichas ────────────────────────────────────────────────────────────── */
@@ -330,17 +340,30 @@ a { color: inherit; }
  * Lo mismo que el portal: superficies planas que se separan por tono, el magma en el botón, en
  * lo que pide algo y en el marcador propio, y Bricolage en el nombre del equipo y el marcador.
  */
-.boton { font-family: var(--ev-texto); font-weight: 600; }
-.boton:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
-  border-color: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
-  color: var(--ev-sobre-acento);
-  transform: none; box-shadow: none;
+.boton {
+  font-family: var(--ev-texto); font-weight: 600;
+  transition: transform 160ms var(--paso), background-color 160ms var(--paso),
+    border-color 160ms var(--paso), color 160ms var(--paso);
 }
-.boton:active:not(:disabled) { transform: scale(0.97); }
+.paso__btn {
+  transition: background-color 160ms var(--paso), color 160ms var(--paso), transform 160ms var(--paso);
+}
+.boton:hover:not(:disabled) { transform: none; box-shadow: none; }
+.boton:active:not(:disabled), .paso__btn:active { transform: scale(0.97); }
 .boton--hueco { border-color: var(--ev-linea-fuerte); color: var(--ev-tinta); }
-.boton--hueco:hover:not(:disabled) {
-  background: var(--ev-superficie); border-color: var(--ev-tinta-2); color: var(--ev-tinta);
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
+    border-color: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
+    color: var(--ev-sobre-acento);
+  }
+  .boton--hueco:hover:not(:disabled) {
+    background: var(--ev-superficie-2); border-color: var(--ev-tinta-2); color: var(--ev-tinta);
+  }
+  /* Sobre la ficha (basalto), el hueco se invierte a ceniza: el basalto-2 apenas se notaba. */
+  :is(.decidir, .marcador) .boton--hueco:hover:not(:disabled) {
+    background: var(--ev-sobre-papel); border-color: var(--ev-sobre-papel); color: var(--ev-papel);
+  }
 }
 .cabeza__motivo, .chip { border-color: transparent; }
 .partido { border-color: transparent; border-left-color: transparent; }
@@ -350,5 +373,5 @@ a { color: inherit; }
 .ficha__caja { border-color: transparent; }
 .partido__contra { font-weight: 700; letter-spacing: -0.01em; }
 @media (prefers-reduced-motion: reduce) {
-  .boton:active:not(:disabled) { transform: none; }
+  .boton:active:not(:disabled), .paso__btn:active { transform: none; }
 }
