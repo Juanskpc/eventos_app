@@ -41,6 +41,17 @@
   </div>
 </header>
 
+<!-- Duotono noche → rescoldo para las fotos (ronda 2): color de marca en vez de gris plano. -->
+<svg class="sr-only" aria-hidden="true" focusable="false" width="0" height="0">
+  <filter id="ev-duotono" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix"
+      values="0.200 0.674 0.068 0 0.059
+              0.115 0.389 0.039 0 0.067
+              0.084 0.282 0.029 0 0.075
+              0     0     0     1 0" />
+  </filter>
+</svg>
+
 <section class="heroe" id="arriba" data-testid="portada">
   <div class="heroe__dicho">
     <span class="estado estado--{{ e.estado }}" data-testid="estado">{{ estadoEtiqueta() }}</span>
@@ -91,7 +102,7 @@
   </div>
 
   <figure class="heroe__cartel" [class.foto-muestra]="!e.portada_url">
-    <img [src]="e.portada_url || 'img/escenario.webp'" width="1632" height="1232"
+    <img [class.foto-tinte]="!e.portada_url" [src]="e.portada_url || 'img/escenario.webp'" width="1632" height="1232"
          [alt]="'Portada de ' + e.nombre" decoding="async">
   </figure>
 
@@ -100,12 +111,39 @@
   @if (datos().length) {
     <div class="vista" id="vista-general" data-testid="vista-general">
       <h2 class="sr-only">Vista general</h2>
-      @for (d of datos(); track d.rotulo) {
-        <div class="dato">
-          <svg class="dato__icono" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconoDato(d.rotulo)" /></svg>
-          <p class="dato__rotulo">{{ d.rotulo }}</p>
-          <p class="dato__valor">{{ d.valor }}</p>
-        </div>
+      <div class="vista__clave">
+        @for (d of datosClave(); track d.rotulo) {
+          @if (d.rotulo === 'Empieza' && fechaClave(); as f) {
+            <div class="clave clave--fecha" [class.clave--vivo]="f.vivo">
+              <p class="clave__rotulo">{{ f.rotulo }}</p>
+              <p class="clave__valor">{{ f.valor }}</p>
+              @if (f.pie) { <p class="clave__pie">{{ f.pie }}</p> }
+            </div>
+          } @else {
+            <div class="clave" [class.clave--cupo]="d.rotulo === 'Cupo'">
+              <p class="clave__rotulo">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconoDato(d.rotulo)" /></svg>
+                {{ d.rotulo }}
+              </p>
+              <p class="clave__valor">{{ d.valor }}</p>
+              @if (d.rotulo === 'Cupo' && cupoPct() !== null) {
+                <span class="clave__barra" aria-hidden="true" [style.--pct]="cupoPct() + '%'"></span>
+                <p class="clave__pie">{{ cupoPct() === 100 ? 'Cupo lleno' : cupoPct() + ' % lleno' }}</p>
+              }
+            </div>
+          }
+        }
+      </div>
+      @if (datosResto().length) {
+        <ul class="vista__resto">
+          @for (d of datosResto(); track d.rotulo) {
+            <li class="dato">
+              <svg class="dato__icono" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconoDato(d.rotulo)" /></svg>
+              <span class="dato__rotulo">{{ d.rotulo }}</span>
+              <span class="dato__valor">{{ d.valor }}</span>
+            </li>
+          }
+        </ul>
       }
     </div>
   }
@@ -182,33 +220,33 @@
         <ol class="podio-premios" data-testid="podio-premios" [style.--n]="podioArriba().length">
           @for (p of podioArriba(); track p.puesto) {
             <li class="trofeo trofeo--{{ p.puesto <= 3 ? p.puesto : 'resto' }}">
-              <span class="trofeo__icono" aria-hidden="true">
-                @if (p.puesto === 1) {
-                  <svg viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7z" fill="currentColor"/><rect x="5" y="19.5" width="14" height="2" rx="1" fill="currentColor"/></svg>
-                } @else {
-                  <svg viewBox="0 0 24 24"><path d="M7 2h4l1 5-3 1zM17 2h-4l-1 5 3 1z" fill="currentColor" opacity=".55"/><circle cx="12" cy="15" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="18.2" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor">{{ p.puesto }}</text></svg>
-                }
-              </span>
-              <p class="trofeo__puesto">{{ p.puesto }}<sup>º</sup></p>
-              <p class="trofeo__titulo">{{ p.titulo }}</p>
-              @if (p.puesto === 1) {
-                <img class="trofeo__foto" src="img/trofeo.webp" width="900" height="1835" alt=""
-                     loading="lazy" decoding="async">
-              }
-              <ul class="trofeo__piezas">
-                @for (pz of piezas(p.premio); track $index) {
-                  <li class="pieza pieza--{{ pz.tipo }}">
-                    <svg class="pieza__icono" viewBox="0 0 256 256" aria-hidden="true"><path [attr.d]="iconos[pz.tipo]" /></svg>
-                    <span>{{ pz.texto }}</span>
-                  </li>
-                }
-              </ul>
-              @if (p.ganador; as g) {
-                <p class="trofeo__ganador">
-                  <span class="avatar avatar--chico" [style.--tono]="avatar(g).tono">{{ avatar(g).iniciales }}</span>
-                  {{ g }}
+              <div class="trofeo__tarjeta">
+                <p class="trofeo__titulo">
+                  <span class="trofeo__icono" aria-hidden="true">
+                    @if (p.puesto === 1) {
+                      <svg viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7z" fill="currentColor"/><rect x="5" y="19.5" width="14" height="2" rx="1" fill="currentColor"/></svg>
+                    } @else {
+                      <svg viewBox="0 0 24 24"><path d="M7 2h4l1 5-3 1zM17 2h-4l-1 5 3 1z" fill="currentColor" opacity=".55"/><circle cx="12" cy="15" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+                    }
+                  </span>
+                  {{ p.titulo }}
                 </p>
-              }
+                <ul class="trofeo__piezas">
+                  @for (pz of piezas(p.premio); track $index) {
+                    <li class="pieza pieza--{{ pz.tipo }}">
+                      <svg class="pieza__icono" viewBox="0 0 256 256" aria-hidden="true"><path [attr.d]="iconos[pz.tipo]" /></svg>
+                      <span>{{ pz.texto }}</span>
+                    </li>
+                  }
+                </ul>
+                @if (p.ganador; as g) {
+                  <p class="trofeo__ganador">
+                    <span class="avatar avatar--chico" [style.--tono]="avatar(g).tono">{{ avatar(g).iniciales }}</span>
+                    {{ g }}
+                  </p>
+                }
+              </div>
+              <p class="trofeo__escalon" aria-hidden="true"><span class="trofeo__puesto">{{ p.puesto }}</span></p>
             </li>
           }
         </ol>
@@ -233,23 +271,26 @@
             }
           </ol>
         }
-        @if (premiosPorPuesto().ademas.length) {
-          <ul class="premio__ademas">
-            @for (l of premiosPorPuesto().ademas; track $index) {
-              <li>
-                <svg class="pieza__icono" viewBox="0 0 256 256" aria-hidden="true"><path [attr.d]="iconos[piezas(l)[0]?.tipo ?? 'regalo']" /></svg>
-                {{ l }}
-              </li>
-            }
-          </ul>
-        }
+        <div class="premio__extra">
+          @for (l of premiosPorPuesto().ademas; track $index) {
+            <p class="premio__ademas">
+              <svg class="pieza__icono" viewBox="0 0 256 256" aria-hidden="true"><path [attr.d]="iconos[piezas(l)[0]?.tipo ?? 'regalo']" /></svg>
+              {{ l }}
+            </p>
+          }
+          @if (cupos(); as c) {
+            <p class="premio__pie">
+              <b>{{ c.confirmados }}</b>@if (c.maximo) {/{{ c.maximo }}} {{ c.confirmados === 1 ? 'inscrito' : 'inscritos' }}@if (c.con_checkin) {&nbsp;· {{ c.con_checkin }} ya pasaron lista}
+            </p>
+          }
+        </div>
       } @else {
         <p class="premio__texto">{{ e.premios }}</p>
-      }
-      @if (cupos(); as c) {
-        <p class="premio__pie">
-          {{ c.confirmados }} {{ c.confirmados === 1 ? 'inscrito' : 'inscritos' }}@if (c.maximo) {&nbsp;de {{ c.maximo }}}@if (c.con_checkin) {&nbsp;· {{ c.con_checkin }} ya pasaron lista}.
-        </p>
+        @if (cupos(); as c) {
+          <p class="premio__pie">
+            {{ c.confirmados }} {{ c.confirmados === 1 ? 'inscrito' : 'inscritos' }}@if (c.maximo) {&nbsp;de {{ c.maximo }}}.
+          </p>
+        }
       }
     </section>
   }
@@ -398,6 +439,11 @@
                 </thead>
                 <tbody>
                   @for (fila of fase.clasificacion; track fila.nombre; let i = $index) {
+                    @if (i > 0 && !fila.clasificado && fase.clasificacion[i - 1].clasificado) {
+                      <tr class="tabla__corte" aria-hidden="true">
+                        <td colspan="20"><span>Pasan a la siguiente fase</span></td>
+                      </tr>
+                    }
                     <tr [class.tabla__fila--clasifica]="fila.clasificado">
                       <td class="tabla__num tabla__pos">{{ fila.posicion_final ?? i + 1 }}</td>
                       <td class="tabla__nombre"><span class="tabla__quien">
@@ -408,7 +454,7 @@
                       <td class="tabla__forma-c">
                         <span class="forma" [attr.aria-label]="'Últimos resultados: ' + racha(fase, fila.nombre).join(' ')">
                           @for (r of racha(fase, fila.nombre); track $index) {
-                            <i class="forma__r forma__r--{{ r }}"></i>
+                            <i class="forma__r forma__r--{{ r }}" aria-hidden="true">{{ r === 'v' ? 'G' : r === 'd' ? 'P' : r === 'e' ? 'E' : 'L' }}</i>
                           }
                         </span>
                       </td>
@@ -423,7 +469,8 @@
                       @for (clave of desempatesDe(fase); track clave) {
                         <td class="tabla__num tabla__col-extra">{{ fila.desempate[clave] ?? '—' }}</td>
                       }
-                      <td class="tabla__num tabla__num--fuerte">{{ fila.puntos }}</td>
+                      <td class="tabla__num tabla__num--fuerte"
+                          [attr.title]="desempateTexto(fase, fila)">{{ fila.puntos }}</td>
                     </tr>
                   }
                 </tbody>
@@ -461,42 +508,74 @@
         <h2 class="seccion__titulo" id="partidos-h">Partidos</h2>
         <p class="cabeza__meta">Horas de {{ e.ciudad || 'Colombia' }}.</p>
       </div>
+      @if (enVivo(); as v) {
+        <article class="emision" data-testid="emision">
+          <p class="emision__que"><span class="vivo">En vivo</span> {{ v.fase }} · {{ v.ronda }} · Bo{{ v.partido.mejor_de }}</p>
+          <div class="emision__marcador">
+            <p class="emision__lado">
+              <span class="avatar avatar--grande" [style.--tono]="avatar(v.partido.nombre_a).tono">{{ avatar(v.partido.nombre_a).iniciales }}</span>
+              <b>{{ v.partido.nombre_a }}</b>
+            </p>
+            <p class="emision__cifras" [attr.aria-label]="'Marcador ' + v.partido.marcador_a + ' a ' + v.partido.marcador_b">
+              <b>{{ v.partido.marcador_a }}</b><span aria-hidden="true">:</span><b>{{ v.partido.marcador_b }}</b>
+            </p>
+            <p class="emision__lado emision__lado--b">
+              <b>{{ v.partido.nombre_b }}</b>
+              <span class="avatar avatar--grande" [style.--tono]="avatar(v.partido.nombre_b).tono">{{ avatar(v.partido.nombre_b).iniciales }}</span>
+            </p>
+          </div>
+          @if (v.partido.estacion) { <p class="emision__pie">{{ v.partido.estacion }}</p> }
+        </article>
+      }
       <div class="partidos__cols">
-        @for (bloque of bloquesAgenda(); track bloque.titulo) {
+        @if (proximosSinVivo().length || !enVivo()) {
           <div class="agenda">
-            <h3 class="agenda__titulo">{{ bloque.titulo }}</h3>
-            @for (s of bloque.lista; track s.fase + s.ronda + s.partido.orden_en_ronda + (s.partido.llave || '')) {
-              <article class="cita" [class.cita--viva]="s.partido.estado === 'en_juego'">
-                <p class="cita__cuando">
-                  @if (s.partido.estado === 'en_juego') { <span class="vivo">En vivo</span> }
-                  @else if (s.partido.cerrado) { {{ s.partido.marcador_a }}–{{ s.partido.marcador_b }} }
-                  @else { {{ horaCorta(s.partido.programado_en) || 'Por programar' }} }
-                </p>
-                <p class="cita__que">{{ s.fase }} · {{ s.ronda }} · Bo{{ s.partido.mejor_de }}</p>
-                <div class="cita__lados">
-                  @for (lado of ['a', 'b']; track lado) {
-                    @let nombre = lado === 'a' ? s.partido.nombre_a : s.partido.nombre_b;
-                    <p class="cita__lado"
-                       [class.cita__lado--gana]="s.partido.ganador === lado"
-                       [class.cita__lado--pierde]="s.partido.cerrado && s.partido.ganador && s.partido.ganador !== lado">
-                      <span class="avatar avatar--chico" [style.--tono]="avatar(nombre).tono">{{ avatar(nombre).iniciales }}</span>
-                      <span class="cita__nick">{{ nombre }}</span>
-                      @if (s.partido.cerrado) {
-                        <b class="cita__marca">{{ lado === 'a' ? s.partido.marcador_a : s.partido.marcador_b }}</b>
-                      }
-                    </p>
-                  }
-                </div>
-              </article>
-            } @empty {
-              <div class="agenda__vacio">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /></svg>
-                <p>{{ bloque.vacio }}</p>
-              </div>
-            }
+            <h3 class="agenda__titulo">Próximos</h3>
+            <div class="cruces">
+              @for (s of proximosSinVivo(); track s.fase + s.ronda + s.partido.orden_en_ronda + (s.partido.llave || '')) {
+                <ng-container *ngTemplateOutlet="cruce; context: { $implicit: s }" />
+              } @empty {
+                <p class="agenda__vacio">No queda nada por jugar.</p>
+              }
+            </div>
           </div>
         }
+        <div class="agenda">
+          <h3 class="agenda__titulo">Resultados</h3>
+          <div class="cruces">
+            @for (s of agenda().resultados; track s.fase + s.ronda + s.partido.orden_en_ronda + (s.partido.llave || '')) {
+              <ng-container *ngTemplateOutlet="cruce; context: { $implicit: s }" />
+            } @empty {
+              <p class="agenda__vacio">Todavía no se ha cerrado ningún partido.</p>
+            }
+          </div>
+        </div>
       </div>
+      <ng-template #cruce let-s>
+        <article class="cruce" [class.cruce--cerrado]="s.partido.cerrado">
+          <p class="cruce__que">{{ s.fase }} · {{ s.ronda }} · Bo{{ s.partido.mejor_de }}</p>
+          <div class="cruce__fila">
+            @for (lado of ['a', 'b']; track lado) {
+              @let nombre = lado === 'a' ? s.partido.nombre_a : s.partido.nombre_b;
+              <p class="cruce__lado cruce__lado--{{ lado }}"
+                 [class.cruce__lado--gana]="s.partido.ganador === lado"
+                 [class.cruce__lado--pierde]="s.partido.cerrado && s.partido.ganador && s.partido.ganador !== lado">
+                <span class="avatar avatar--chico" [style.--tono]="avatar(nombre).tono">{{ avatar(nombre).iniciales }}</span>
+                <span class="cruce__nick">{{ nombre || 'Por definir' }}</span>
+              </p>
+              @if (lado === 'a') {
+                <p class="cruce__centro">
+                  @if (s.partido.cerrado) {
+                    <b [class.gana]="s.partido.ganador === 'a'">{{ s.partido.marcador_a }}</b><span aria-hidden="true">–</span><b [class.gana]="s.partido.ganador === 'b'">{{ s.partido.marcador_b }}</b>
+                  } @else {
+                    <span class="cruce__hora">{{ horaCorta(s.partido.programado_en) || 'Por programar' }}</span>
+                  }
+                </p>
+              }
+            }
+          </div>
+        </article>
+      </ng-template>
     </section>
   }
 
@@ -557,20 +636,20 @@
           <span class="escalera__l">{{ linea }}</span>
         }
       </p>
-      <p class="intro__nota">
+      <ul class="intro__datos">
         @if (e.tipo_participante === 'equipo' && e.jugadores_titulares) {
-          Equipos de {{ e.jugadores_titulares }}@if (e.jugadores_suplentes) { más {{ e.jugadores_suplentes }} suplentes }.
+          <li><b>{{ e.jugadores_titulares }}@if (e.jugadores_suplentes) {+{{ e.jugadores_suplentes }}}</b> por equipo</li>
         }
         @if (e.checkin_minutos_antes) {
-          El check-in abre {{ e.checkin_minutos_antes }} minutos antes.
+          <li><b>{{ e.checkin_minutos_antes }} min</b> antes abre el check-in</li>
         }
-        Lo organiza {{ e.organizador }}.
-      </p>
+        <li>Lo organiza <b>{{ e.organizador }}</b></li>
+      </ul>
       <div class="intro__fotos">
-        <img src="img/jugador.webp" width="1200" height="798"
+        <img class="foto-tinte" src="img/jugador.webp" width="1200" height="798"
              alt="Un jugador con audífonos frente al computador, en plena partida."
              loading="lazy" decoding="async">
-        <img src="img/sala.webp" width="1400" height="931"
+        <img class="foto-tinte" src="img/sala.webp" width="1400" height="931"
              alt="Una sala de juego con filas de computadores y sillas gamer bajo luz violeta."
              loading="lazy" decoding="async">
       </div>
@@ -580,7 +659,7 @@
   <!-- ══ AMBIENTE ═══════════════════════════════════════════════════════ -->
   <section class="banda" [style.order]="orden('ambiente')" aria-label="El ambiente del evento"
            data-testid="ambiente">
-    <img class="banda__foto" src="img/publico.webp" width="2000" height="1333"
+    <img class="banda__foto foto-tinte" src="img/publico.webp" width="2000" height="1333"
          alt="El público de un torneo bajo las luces del escenario."
          loading="lazy" decoding="async">
     @if (e.fecha_inicio) {
@@ -618,22 +697,27 @@
     }
 
     @if (participantes().length) {
-      <div class="lista">
+      <ul class="jugadores">
         @for (p of participantes(); track p.nombre; let i = $index) {
-          <div class="fila" [class.fila--checkin]="p.con_checkin">
-            <span class="fila__pos">{{ p.siembra ?? i + 1 }}</span>
-            <span class="fila__nick">{{ p.nombre }}</span>
-            <span class="fila__marca">{{ p.con_checkin ? 'listo' : '—' }}</span>
-          </div>
+          @let est = estadoInscrito(p.nombre, p.con_checkin);
+          <li class="carta-j carta-j--{{ est.clase }}">
+            <span class="avatar avatar--grande" [style.--tono]="avatar(p.nombre).tono">{{ avatar(p.nombre).iniciales }}</span>
+            <span class="carta-j__dicho">
+              <span class="carta-j__nick">{{ p.nombre.split('#')[0] }}@if (p.nombre.includes('#')) {<span class="carta-j__tag">#{{ p.nombre.split('#')[1] }}</span>}</span>
+              <span class="carta-j__estado">{{ est.texto }}</span>
+            </span>
+            <span class="carta-j__semilla" [attr.aria-label]="(p.siembra ? 'Semilla ' : 'Número ') + (p.siembra ?? i + 1)">{{ p.siembra ?? i + 1 }}</span>
+          </li>
         }
         @if (inscripcion()?.abierta && libres()) {
-          <a class="fila fila--libre" href="#inscripcion">
-            <span class="fila__pos">{{ cupos()?.siguiente_puesto }}</span>
-            <span class="fila__nick">Libre</span>
-            <span class="fila__marca">pedir</span>
-          </a>
+          <li class="carta-j carta-j--libre">
+            <a class="carta-j__pedir" href="#inscripcion">
+              <span class="carta-j__mas" aria-hidden="true">+</span>
+              <span class="carta-j__dicho"><span class="carta-j__nick">Cupo libre</span><span class="carta-j__estado">Pedir el {{ cupos()?.siguiente_puesto }}</span></span>
+            </a>
+          </li>
         }
-      </div>
+      </ul>
     }
   </section>
 
@@ -984,7 +1068,15 @@
     <section class="reglas mitad" id="reglas" [style.order]="orden('reglas')"
              aria-labelledby="reglas-h" data-testid="reglas">
       <h2 class="seccion__titulo" id="reglas-h">Las reglas</h2>
-      <p class="reglas__texto">{{ e.reglamento }}</p>
+      <ol class="reglas__lista">
+        @for (r of reglasLista(); track $index) {
+          <li class="regla">
+            <svg class="regla__icono" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="r.icono" /></svg>
+            <h3 class="regla__titulo">{{ r.titulo }}</h3>
+            <p class="regla__texto">{{ r.texto }}</p>
+          </li>
+        }
+      </ol>
     </section>
   }
 
@@ -1058,7 +1150,7 @@
 -->
 <section class="cierre" data-testid="cierre">
   <div class="cierre__tarjeta">
-    <img class="cierre__foto" src="img/jugadores.webp" width="2000" height="1333" alt=""
+    <img class="cierre__foto foto-tinte" src="img/jugadores.webp" width="2000" height="1333" alt=""
          loading="lazy" decoding="async">
     <div class="cierre__dicho">
       <h2 class="cierre__titulo">¿Juegas o miras?</h2>
@@ -1085,6 +1177,15 @@
 <footer class="pie" data-testid="pie">
   <p class="pie__gigante" aria-hidden="true">{{ e.nombre }}</p>
 
+  <div class="pie__club">
+    <img class="pie__pulpo" src="img/pulpo-guino.webp" width="400" height="480" alt="" loading="lazy" decoding="async">
+    <div class="pie__club-dicho">
+      <p class="pie__club-titulo">EscalApp Eventos</p>
+      <p>Arma el torneo de tu comunidad: inscripción, cuadro y resultados en vivo en un solo enlace.</p>
+    </div>
+    <a class="boton pie__club-ir" href="https://escalapp.cloud" rel="noopener" target="_blank">Organiza tu torneo <span aria-hidden="true">→</span></a>
+  </div>
+
   <div class="pie__rejilla">
     <div class="pie__marca">
       <a class="pie__logo" href="https://escalapp.cloud" rel="noopener" target="_blank" aria-label="EscalApp">
@@ -1092,7 +1193,6 @@
         <img class="logo--claro" src="img/logo-horizontal-magma-claro.svg" width="924" height="256" alt="">
       </a>
       <p>Esta página la hizo {{ e.organizador }} con <b>EscalApp Eventos</b>: torneos con inscripción, cuadro y resultados en un solo enlace.</p>
-      <a class="boton boton--hueco pie__crea" href="https://escalapp.cloud" rel="noopener" target="_blank">Organiza tu torneo <span aria-hidden="true">→</span></a>
     </div>
 
     <nav class="pie__col" aria-label="El evento">
