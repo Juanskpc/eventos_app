@@ -323,7 +323,10 @@
         }
       </div>
 
-      @for (fase of fases(); track fase.orden; let fi = $index, ultimaFase = $last) {
+      <!-- La fase que se juega (o la última, con el torneo terminado) va PRIMERO: con liga + llave
+           terminado, abrir por la liga ponía arriba al líder de la liga, que no es el campeón. -->
+      @for (fase of fasesVista(); track fase.orden; let fi = $index) {
+        @let ultimaFase = esUltimaFase(fase);
         <div class="fase" [id]="'fase-' + fase.orden" [class.fase--abierta]="fase.abierta">
           <div class="fase__cabeza">
             <h3 class="fase__nombre">{{ fase.nombre }}</h3>
@@ -397,7 +400,7 @@
                   <li class="lider lider--{{ i + 1 }}">
                     <div class="lider__cabeza">
                       <span class="lider__puesto" aria-label="Puesto {{ i + 1 }}">
-                        @if (i === 0) {
+                        @if (i === 0 && ultimaFase) {
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7z" fill="currentColor"/></svg>
                         } @else { {{ i + 1 }} }
                       </span>
@@ -411,7 +414,8 @@
                     <dl class="lider__cifras">
                       <div><dt>{{ fila.victorias }}V {{ fila.derrotas }}D</dt><dd>series</dd></div>
                       <div><dt>{{ fila.partidas_ganadas }}–{{ fila.partidas_perdidas }}</dt><dd>partidas</dd></div>
-                      @if (porcentaje(fila.partidas_ganadas, fila.partidas_perdidas); as pct) {
+                      @let pct = porcentaje(fila.partidas_ganadas, fila.partidas_perdidas);
+                        @if (pct !== null) {
                         <div><dt>{{ pct }}%</dt><dd>ganadas</dd></div>
                       }
                     </dl>
@@ -459,7 +463,8 @@
                         </span>
                       </td>
                       <td class="tabla__partidas-c">
-                        @if (porcentaje(fila.partidas_ganadas, fila.partidas_perdidas); as pct) {
+                        @let pct = porcentaje(fila.partidas_ganadas, fila.partidas_perdidas);
+                        @if (pct !== null) {
                           <span class="partidas" [class.partidas--baja]="pct < 50" [style.--pct]="pct + '%'">
                             <span class="partidas__dato"><b>{{ pct }}%</b> {{ fila.partidas_ganadas }}G {{ fila.partidas_perdidas }}P</span>
                             <span class="partidas__barra" aria-hidden="true"></span>
@@ -479,11 +484,14 @@
               <!-- Las jornadas, plegadas salvo la última: un suizo de 16 a 4 rondas son 32 partidos, y
                    abiertos todos la columna medía tres veces la tabla. -->
               <div class="jornadas">
-                @for (ronda of fase.rondas; track ronda.ronda; let ultimaRonda = $last) {
-                  <details class="jornada" [open]="ultimaRonda">
+                @for (ronda of fase.rondas; track ronda.ronda) {
+                  <details class="jornada" [open]="ronda.ronda === jornadaViva(fase)">
                     <summary class="jornada__nombre">
                       <span class="bo">Bo{{ mejorDeRonda(ronda.partidos, fase) }}</span> {{ ronda.nombre }}
                       <span class="jornada__cuenta">{{ ronda.partidos.length }} {{ ronda.partidos.length === 1 ? 'partido' : 'partidos' }}</span>
+                      @if (descansan(fase, ronda); as libres) {
+                        <span class="jornada__descansa">Descansa {{ libres }}</span>
+                      }
                     </summary>
                     <div class="jornada__partidos">
                       @for (p of ronda.partidos; track p.ronda + '-' + p.orden_en_ronda) {
@@ -662,7 +670,8 @@
     <img class="banda__foto foto-tinte" src="img/publico.webp" width="2000" height="1333"
          alt="El público de un torneo bajo las luces del escenario."
          loading="lazy" decoding="async">
-    @if (e.fecha_inicio) {
+    <!-- Solo mientras no ha empezado: en juego o terminado, «Empieza el…» ya no informa. -->
+    @if (e.fecha_inicio && !['en_curso', 'finalizado', 'cancelado', 'archivado'].includes(e.estado)) {
       <p class="banda__pie">Empieza el {{ e.fecha_inicio | date: "d 'de' MMMM 'a las' h:mm a" }}, {{ donde() }}.</p>
     }
   </section>
@@ -726,6 +735,8 @@
     formulario**. Dónde cae dentro de la página lo decide el estado: con cupo abierto es lo
     primero que se ve después de la franja; lleno o cerrado, baja.
   -->
+  <!-- Con el torneo en juego o terminado, las inscripciones ya no son noticia (2026-12-11). -->
+  @if (!['en_curso', 'finalizado', 'cancelado', 'archivado'].includes(e.estado)) {
   <section class="inscribirse" id="inscripcion" [style.order]="orden('inscripcion')"
            aria-labelledby="inscribirse-h" data-testid="inscripcion">
     <div class="inscribirse__dicho">
@@ -743,7 +754,7 @@
           <p class="panel-cierre__rotulo"><span class="vivo">Abiertas</span> Las inscripciones cierran en</p>
           <ng-container *ngTemplateOutlet="marcador; context: { $implicit: k, grande: true }" />
         </div>
-      } @else if (cuentaAtras(); as falta) {
+      } @else if (e.estado === 'inscripcion_abierta' && cuentaAtras(); as falta) {
         <p class="inscribirse__cola">
           Cierra en <time [attr.datetime]="e.inscripcion_hasta">{{ falta }}</time>.
         </p>
@@ -1062,6 +1073,7 @@
       }
     </div>
   </section>
+  }
 
   <!-- ══ REGLAMENTO ═════════════════════════════════════════════════════ -->
   @if (e.reglamento) {

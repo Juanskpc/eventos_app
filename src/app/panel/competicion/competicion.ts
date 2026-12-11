@@ -83,6 +83,13 @@ export class PanelCompeticion {
 
   readonly evento = computed(() => this.lista()?.evento ?? null);
   readonly fases = computed(() => this.lista()?.fases ?? []);
+
+  /** Todas las fases jugadas y el evento todavía «en curso»: toca finalizar. */
+  readonly listoParaFinalizar = computed(() => {
+    const fs = this.fases();
+    return this.evento()?.estado === 'en_curso' && fs.length > 0
+      && fs.every((f) => f.estado === 'finalizada');
+  });
   readonly fase = computed(() => this.detalle()?.fase ?? null);
   readonly acciones = computed<AccionesFase | null>(() => this.detalle()?.acciones ?? null);
   readonly rondas = computed(() => this.detalle()?.rondas ?? []);
@@ -309,6 +316,22 @@ export class PanelCompeticion {
     const siguiente = { ...actual, desempates: lista };
     if (destino === 'nueva') this.nueva.set(siguiente);
     else this.config.set(siguiente);
+  }
+
+  async finalizarEvento(): Promise<void> {
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!idNegocio || !idEvento) return;
+    this.trabajando.set(true);
+    try {
+      await this.api.cambiarEstado(idEvento, idNegocio, 'finalizado');
+      this.avisos.set(['Evento finalizado. La página ya anuncia al campeón.']);
+      await this.cargar(this.fase()?.id_fase);
+    } catch (err: unknown) {
+      this.error.set(this.mensaje(err, 'No pudimos finalizar el evento.'));
+    } finally {
+      this.trabajando.set(false);
+    }
   }
 
   async crearFase(): Promise<void> {

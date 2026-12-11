@@ -41,6 +41,14 @@
       <p class="aviso aviso--error" role="alert">{{ e }}</p>
     }
   }
+  <!-- La última fase terminó y el evento sigue «en curso» (2026-12-11): el portal no anuncia al
+       campeón como cierre del torneo hasta que se finaliza, y nadie se acordaba de hacerlo. -->
+  @if (listoParaFinalizar()) {
+    <div class="aviso aviso--listo" role="status">
+      <span>Se jugó la última fase. Finaliza el evento para que la página lo dé por terminado y anuncie al campeón.</span>
+      <button class="boton" type="button" [disabled]="trabajando()" (click)="finalizarEvento()">Finalizar evento</button>
+    </div>
+  }
   @if (avisos().length) {
     <div class="aviso" role="status">
       <ul class="aviso__lista">

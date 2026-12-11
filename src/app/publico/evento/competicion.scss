@@ -561,3 +561,9 @@
 .cita__lado--pierde { color: var(--ev-tinta-2); }
 .cita--viva { background: linear-gradient(90deg, color-mix(in srgb, var(--ev-acento) 8%, transparent), transparent 70%); }
 
+
+/* Liga con impares: quién descansa la jornada (2026-12-11). */
+.jornada__descansa {
+  margin-left: auto; padding-right: 10px;
+  font-size: 12px; font-weight: 600; font-style: normal; color: var(--ev-tinta-2);
+}
