@@ -54,11 +54,13 @@
   }
   a:not(.boton) {
     width: fit-content; font-size: var(--t-chico); text-decoration: none; color: var(--ev-tinta-2);
-    transition: color 160ms linear, transform 160ms var(--paso);
+    transition: color 160ms var(--paso);
 
-    &::before { content: '▸ '; color: var(--ev-acento-texto); opacity: 0; transition: opacity 160ms linear; }
-    &:hover { color: var(--ev-tinta); transform: translateX(4px); }
-    &:hover::before { opacity: 1; }
+    &::before { content: '▸ '; color: var(--ev-acento-texto); opacity: 0; transition: opacity 160ms var(--paso); }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover { color: var(--ev-tinta); }
+      &:hover::before { opacity: 1; }
+    }
   }
   p { font-size: var(--t-chico); color: var(--ev-tinta); line-height: 1.45; }
 }
@@ -81,7 +83,9 @@
 .pie__creditos { opacity: 0.7; }
 .pie__arriba {
   margin-left: auto; font-weight: 700; text-decoration: none; color: var(--ev-acento-texto);
-  &:hover { text-decoration: underline; }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { text-decoration: underline; }
+  }
 }
 
 @media (max-width: 1200px) {
