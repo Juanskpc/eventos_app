@@ -24,39 +24,49 @@
 @use './materia' as m;
 
 :host {
-  /* ── La paleta de la plantilla (la pisa el componente) ───────────────── */
-  --ev-fondo: #0B0B0B;
-  --ev-fondo-2: #141414;
-  --ev-tinta: #FFFFFF;
-  --ev-tinta-2: rgba(255, 255, 255, 0.74);
-  --ev-acento: #E9FF1F;
-  --ev-sobre-acento: #000000;
-  --ev-papel: #E7E7E7;
-  --ev-sobre-papel: #000000;
-  --ev-papel-2: #4a4a4a;
-  /* Identidad «arena» (2026-12-10): el segundo acento —el violeta de la llave de abajo en la
-     referencia— y los colores de victoria y derrota que todo el mundo lee igual. */
-  --ev-acento-2: #A06DFF;
-  --ev-gana: #34D399;
-  --ev-pierde: #FB7185;
-  --ev-plata: #C9CED6;
-  --ev-bronce: #D08A4E;
+  /* ── La paleta de la plantilla (la pisa el componente) ─────────────────
+     Identidad Magma (2026-12-10): noche, basalto, ceniza y el magma con intención. Los valores
+     de aquí son el respaldo de «Nocturna»; la plantilla del evento los pisa en el `:host`. */
+  --ev-fondo: #0F1113;
+  --ev-fondo-2: #1E2124;
+  --ev-tinta: #ECEDED;
+  --ev-tinta-2: #A2A8AD;
+  --ev-acento: #E8401F;
+  --ev-sobre-acento: #0F1113;
+  /* El acento como LETRA chica: el magma puro solo se lee sobre noche desde 24 px. */
+  --ev-acento-texto: color-mix(in srgb, var(--ev-acento) 40%, #FFFFFF);
+  --ev-papel: #1E2124;
+  --ev-sobre-papel: #ECEDED;
+  --ev-papel-2: #5B6167;
+  --ev-acento-2: #A2A8AD;
+  /* La placa ladrillo que va desplazada SOLO detrás del campeón (la de las llaves de la Copa). */
+  --ev-placa: #8F2410;
+  /* Victoria en frailejón; la derrota es gris, nunca magma: el magma no es un número malo. */
+  --ev-gana: #8CC2B2;
+  --ev-pierde: #A2A8AD;
+  --ev-plata: #C9CED3;
+  --ev-bronce: #D29B6E;
   /* Blanco que NO cambia con la plantilla: el texto sobre los avatares, que siempre son de color. */
   --ev-tinta-fija: #FFFFFF;
 
-  /* ── La materia, derivada de lo anterior ─────────────────────────────── */
-  --ev-radio: 4px;
-  --ev-radio-tarjeta: 14px;
-  --ev-tarjeta: color-mix(in srgb, var(--ev-fondo) 86%, var(--ev-acento-2));
-  --ev-conector: color-mix(in srgb, var(--ev-acento) 55%, var(--ev-linea-fuerte));
-  --ev-linea: color-mix(in srgb, var(--ev-tinta) 11%, transparent);
-  --ev-linea-fuerte: color-mix(in srgb, var(--ev-tinta) 30%, transparent);
-  --ev-superficie: color-mix(in srgb, var(--ev-tinta) 4%, var(--ev-fondo));
-  --ev-superficie-2: color-mix(in srgb, var(--ev-tinta) 8%, var(--ev-fondo));
-  --ev-velo: color-mix(in srgb, var(--ev-acento) 9%, transparent);
-  --ev-brillo: color-mix(in srgb, var(--ev-acento) 42%, transparent);
-  --ev-brillo-radio: 34px;
-  --ev-sombra: 0 24px 56px -34px rgb(0 0 0 / 0.9);
+  /* ── Las letras: Bricolage para los títulos, Inter para leer ─────────── */
+  --ev-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+  --ev-texto: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* ── La materia, derivada de lo anterior ─────────────────────────────
+     Plana: superficies que se separan por un escalón de tono, no por filos ni resplandores. */
+  --ev-radio: 6px;
+  --ev-radio-tarjeta: 8px;
+  --ev-tarjeta: color-mix(in srgb, var(--ev-tinta) 7%, var(--ev-fondo));
+  --ev-conector: color-mix(in srgb, var(--ev-tinta) 22%, var(--ev-fondo));
+  --ev-linea: color-mix(in srgb, var(--ev-tinta) 9%, transparent);
+  --ev-linea-fuerte: color-mix(in srgb, var(--ev-tinta) 22%, transparent);
+  --ev-superficie: color-mix(in srgb, var(--ev-tinta) 7%, var(--ev-fondo));
+  --ev-superficie-2: color-mix(in srgb, var(--ev-tinta) 12%, var(--ev-fondo));
+  --ev-velo: color-mix(in srgb, var(--ev-acento) 12%, transparent);
+  --ev-brillo: transparent;
+  --ev-brillo-radio: 0px;
+  --ev-sombra: none;
 
   --t-grande: clamp(38px, 4.6vw, 76px);
   --t-medio: clamp(26px, 2.2vw, 34px);
@@ -66,25 +76,21 @@
   --t-display: clamp(104px, 14vw, 220px);
 
   --margen: clamp(20px, 4vw, 56px);
-  --paso: cubic-bezier(0.22, 1, 0.36, 1);
+  --paso: cubic-bezier(0.23, 1, 0.32, 1);
 
   display: block;
-  /* El campo: la rejilla de 1 px teñida del segundo acento y un resplandor arriba, como el fondo
-     de la referencia. Fija al desplazar, para que la página «se mueva sobre la arena». */
-  background:
-    radial-gradient(60% 50% at 0% 0%, color-mix(in srgb, var(--ev-acento-2) 14%, transparent), transparent 70%),
-    radial-gradient(50% 40% at 100% 30%, color-mix(in srgb, var(--ev-acento-2) 8%, transparent), transparent 70%),
-    linear-gradient(color-mix(in srgb, var(--ev-acento-2) 6%, transparent) 1px, transparent 1px) 0 0 / 56px 56px,
-    linear-gradient(90deg, color-mix(in srgb, var(--ev-acento-2) 6%, transparent) 1px, transparent 1px) 0 0 / 56px 56px,
-    var(--ev-fondo);
-  background-attachment: fixed;
+  /* El campo es plano: noche (o ceniza) sin rejilla ni resplandores. */
+  background: var(--ev-fondo);
   color: var(--ev-tinta);
+  font-family: var(--ev-texto);
   font-size: var(--t-cuerpo);
   line-height: 1.55;
   overflow-x: clip;
 }
 
-h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+h1, h2, h3, h4 {
+  margin: 0; font-family: var(--ev-display); font-weight: 700; letter-spacing: -0.025em; line-height: 1;
+}
 p { margin: 0; }
 img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; }
@@ -143,7 +149,7 @@ a { color: inherit; }
 .boton:active { transform: translateY(1px); }
 .boton--grande { min-height: 60px; padding: 0 34px; font-size: 18px; }
 .boton--hueco {
-  background: transparent; color: var(--ev-acento);
+  background: transparent; color: var(--ev-acento-texto);
   box-shadow: inset 0 0 24px -16px var(--ev-brillo);
 }
 .boton--hueco:hover { background: var(--ev-acento); color: var(--ev-sobre-acento); border-color: var(--ev-acento); }
@@ -172,7 +178,7 @@ a { color: inherit; }
   box-shadow: 0 0 34px -14px var(--ev-brillo);
 }
 .estado--en_curso {
-  border-color: var(--ev-acento); color: var(--ev-acento); background: var(--ev-velo);
+  border-color: var(--ev-acento); color: var(--ev-acento-texto); background: var(--ev-velo);
 
   &::before { box-shadow: 0 0 10px var(--ev-brillo); }
   @media (prefers-reduced-motion: no-preference) {
@@ -203,7 +209,7 @@ a { color: inherit; }
 .escalapp__logo img { display: block; height: 40px; width: auto; }
 .escalapp__producto {
   padding-left: 12px; border-left: 1px solid var(--ev-linea-fuerte);
-  font-size: 14px; font-weight: 700; font-style: italic; letter-spacing: 0.02em;
+  font-size: 14px; font-weight: 700; font-family: var(--ev-display); letter-spacing: 0.02em;
   color: var(--ev-tinta-2);
 }
 
@@ -254,7 +260,7 @@ a { color: inherit; }
 }
 .heroe__linea { display: block; }
 .heroe__linea--acento {
-  color: var(--ev-acento);
+  color: var(--ev-acento-texto);
   text-shadow: 0 0 calc(var(--ev-brillo-radio) * 2) var(--ev-brillo);
 }
 .heroe__frase { max-width: 44ch; color: var(--ev-tinta-2); }
@@ -316,9 +322,9 @@ a { color: inherit; }
   /* Sobre el acento, el botón se invierte: amarillo sobre amarillo no es un botón. */
   .franja__boton {
     background: var(--ev-sobre-acento); border-color: var(--ev-sobre-acento);
-    color: var(--ev-acento);
+    color: var(--ev-acento-texto);
 
-    &:hover { background: var(--ev-fondo); border-color: var(--ev-fondo); color: var(--ev-acento); }
+    &:hover { background: var(--ev-fondo); border-color: var(--ev-fondo); color: var(--ev-acento-texto); }
   }
 }
 
@@ -355,7 +361,7 @@ a { color: inherit; }
     transition: transform 220ms var(--paso);
   }
   &:hover, &:focus-visible {
-    color: var(--ev-sobre-acento); font-style: italic; font-weight: 700;
+    color: var(--ev-sobre-acento); font-family: var(--ev-display); font-weight: 700;
     &::before { transform: skewX(-12deg) rotate(-2deg) scaleX(1); }
   }
 }
@@ -430,7 +436,7 @@ a { color: inherit; }
   @include m.marco-vivo;
   position: relative;
 
-  h3 { color: var(--ev-acento); }
+  h3 { color: var(--ev-acento-texto); }
   &::before {
     content: '';
     position: absolute; left: -1px; top: 10%; bottom: 10%; width: 2px;
@@ -464,7 +470,7 @@ a { color: inherit; }
 }
 .dato__rotulo {
   font-size: 12px; font-weight: 700;
-  letter-spacing: 0.1em; text-transform: uppercase; color: var(--ev-acento);
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--ev-acento-texto);
 }
 .dato__valor { grid-column: 2; font-size: 16px; font-weight: 600; line-height: 1.35; }
 .dato__icono {
@@ -550,7 +556,7 @@ a { color: inherit; }
 .trofeo__icono svg { width: 40px; height: 40px; color: var(--metal); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--metal) 60%, transparent)); }
 .trofeo--1 .trofeo__icono svg { width: 54px; height: 54px; }
 .trofeo__puesto {
-  font-size: 58px; font-weight: 700; font-style: italic; line-height: 0.9;
+  font-size: 58px; font-weight: 700; font-family: var(--ev-display); line-height: 0.9;
   letter-spacing: -0.04em; color: var(--metal);
 
   sup { font-size: 0.4em; vertical-align: 0.95em; margin-left: 2px; }
@@ -603,7 +609,7 @@ a { color: inherit; }
   @include m.revela(16px);
 }
 .puesto-extra__num {
-  font-size: 46px; font-weight: 700; font-style: italic; line-height: 0.9; letter-spacing: -0.04em;
+  font-size: 46px; font-weight: 700; font-family: var(--ev-display); line-height: 0.9; letter-spacing: -0.04em;
   color: var(--ev-tinta-2);
   sup { font-size: 0.4em; vertical-align: 0.95em; }
 }
@@ -611,7 +617,7 @@ a { color: inherit; }
 .puesto-extra__titulo {
   font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ev-tinta-2);
 }
-.puesto-extra__ganador { margin-left: auto; font-weight: 700; color: var(--ev-acento); }
+.puesto-extra__ganador { margin-left: auto; font-weight: 700; color: var(--ev-acento-texto); }
 .premio__ademas li { display: inline-flex; align-items: center; gap: 8px; }
 .premio__ademas .pieza__icono { width: 22px; height: 22px; padding: 4px; border-radius: 6px; }
 .trofeo__ganador {
@@ -655,7 +661,7 @@ a { color: inherit; }
 
 .escalera__l { display: block; }
 /* La primera afirmación es la que importa: va en el acento. */
-.escalera__l:first-child { color: var(--ev-acento); }
+.escalera__l:first-child { color: var(--ev-acento-texto); }
 .escalera__l:nth-child(2) { padding-left: 6vw; }
 .escalera__l:nth-child(3) { padding-left: 12vw; }
 .escalera__l:nth-child(n + 4) { padding-left: 16vw; }
@@ -739,7 +745,7 @@ a { color: inherit; }
   &:hover { transform: translateX(4px); box-shadow: var(--ev-sombra); }
 }
 .fila__pos {
-  font-weight: 700; font-style: italic; font-size: 19px;
+  font-weight: 700; font-family: var(--ev-display); font-size: 19px;
   min-width: 2ch; font-variant-numeric: tabular-nums; color: var(--ev-tinta-2);
 }
 .fila:first-child .fila__pos { @include m.cifra-viva; }
@@ -750,12 +756,12 @@ a { color: inherit; }
 .fila--checkin .fila__marca {
   padding: 3px 10px; border-radius: var(--ev-radio);
   background: var(--ev-velo);
-  color: var(--ev-acento); font-weight: 700;
+  color: var(--ev-acento-texto); font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px;
 }
 .fila--libre {
   @include m.marco-vivo(color-mix(in srgb, var(--ev-acento) 10%, var(--ev-fondo)));
-  .fila__pos, .fila__nick, .fila__marca { color: var(--ev-acento); }
+  .fila__pos, .fila__nick, .fila__marca { color: var(--ev-acento-texto); }
   &:hover { @include m.marco-vivo(color-mix(in srgb, var(--ev-acento) 18%, var(--ev-fondo))); }
 }
 
@@ -805,9 +811,9 @@ a { color: inherit; }
   img { max-width: 100%; max-height: 100%; object-fit: contain; }
 }
 .patro-principal__nombre {
-  font-size: clamp(24px, 2.6vw, 38px); font-weight: 700; font-style: italic;
+  font-size: clamp(24px, 2.6vw, 38px); font-weight: 700; font-family: var(--ev-display);
   letter-spacing: -0.04em; text-transform: uppercase; text-align: center; line-height: 0.95;
-  color: var(--ev-acento);
+  color: var(--ev-acento-texto);
 }
 .patro-principal__dicho {
   display: grid; gap: 6px;
@@ -819,7 +825,7 @@ a { color: inherit; }
   width: fit-content;
   padding: 3px 10px; border-radius: 999px;
   background: color-mix(in srgb, var(--ev-acento) 18%, transparent);
-  color: var(--ev-acento);
+  color: var(--ev-acento-texto);
   font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
 }
 
@@ -866,7 +872,7 @@ a { color: inherit; }
 }
 .cinta__nombre { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
 .cinta__nivel {
-  font-size: 11px; font-weight: 600; font-style: italic; letter-spacing: 0.04em;
+  font-size: 11px; font-weight: 600; font-family: var(--ev-display); letter-spacing: 0.04em;
   color: var(--ev-tinta-2);
 }
 
@@ -933,7 +939,7 @@ a { color: inherit; }
   text-transform: uppercase; color: var(--ev-tinta-2);
 }
 .campo__opt { font-weight: 400; text-transform: none; }
-.campo__req { margin-left: 3px; color: var(--ev-acento); }
+.campo__req { margin-left: 3px; color: var(--ev-acento-texto); }
 .campo__ayuda { font-size: var(--t-chico); color: var(--ev-tinta-2); }
 .campo__mal {
   justify-self: start;
@@ -1028,7 +1034,7 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
  */
 .jugador { display: grid; grid-template-columns: 86px 1fr 54px; gap: 10px; align-items: start; }
 .jugador__puesto { padding-top: 17px; font-size: var(--t-chico); color: var(--ev-tinta-2); line-height: 1.2; }
-.jugador--capitan .jugador__puesto { color: var(--ev-acento); font-weight: 700; }
+.jugador--capitan .jugador__puesto { color: var(--ev-acento-texto); font-weight: 700; }
 /*
  * Los datos del jugador se reparten en dos columnas y el nick ocupa la fila entera. Apilados, un
  * equipo de cinco con Riot ID y línea medía casi dos pantallas de formulario, y nadie llena dos
@@ -1045,7 +1051,7 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   transition: color 140ms linear, border-color 140ms linear, background-color 140ms linear;
 }
 .jugador__quitar:hover {
-  background: var(--ev-velo); border-color: var(--ev-acento); color: var(--ev-acento);
+  background: var(--ev-velo); border-color: var(--ev-acento); color: var(--ev-acento-texto);
 }
 
 .roster__mas {
@@ -1055,7 +1061,7 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   font: inherit; font-weight: 600; cursor: pointer;
   transition: color 140ms linear, border-color 140ms linear, background-color 140ms linear;
 }
-.roster__mas:hover { border-color: var(--ev-acento); background: var(--ev-velo); color: var(--ev-acento); }
+.roster__mas:hover { border-color: var(--ev-acento); background: var(--ev-velo); color: var(--ev-acento-texto); }
 
 /* Vienes invitado: el campo de acento, que es lo más alto que suena aquí dentro. */
 .invitado {
@@ -1088,11 +1094,11 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
 }
 .permiso__titulo {
   padding: 0; font-size: var(--t-chico); font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.06em; color: var(--ev-acento);
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--ev-acento-texto);
 }
 .permiso__pregunta { font-size: var(--t-chico); font-weight: 600; }
 .permiso__nota { font-size: 13px; color: var(--ev-tinta-2); }
-.permiso__nota a { color: var(--ev-acento); text-underline-offset: 3px; }
+.permiso__nota a { color: var(--ev-acento-texto); text-underline-offset: 3px; }
 
 /*
  * Mayor o menor son DOS BOTONES, no un desplegable ni una casilla. Una casilla «soy menor» tiene
@@ -1200,7 +1206,7 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   padding: clamp(26px, 4vw, 52px);
 }
 .cierre__titulo {
-  font-size: clamp(40px, 5.2vw, 72px); font-weight: 700; font-style: italic;
+  font-size: clamp(40px, 5.2vw, 72px); font-weight: 700; font-family: var(--ev-display);
   line-height: 0.95; letter-spacing: -0.045em;
 }
 .cierre__texto { font-size: clamp(16px, 1.4vw, 19px); color: var(--ev-tinta-2); }
@@ -1298,9 +1304,12 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   --ev-velo: color-mix(in srgb, var(--ev-acento) 10%, transparent);
   --ev-linea: color-mix(in srgb, var(--ev-tinta) 14%, transparent);
   --ev-linea-fuerte: color-mix(in srgb, var(--ev-tinta) 32%, transparent);
-  --ev-sombra: 0 18px 40px -30px rgb(0 0 0 / 0.35);
-  /* La tarjeta casi blanca: el 14 % de violeta que en lo oscuro es profundidad, aquí es lila. */
-  --ev-tarjeta: color-mix(in srgb, var(--ev-fondo) 95%, var(--ev-acento-2));
+  --ev-sombra: none;
+  /* En ceniza las tarjetas suben a blanco: el escalón de tono va hacia arriba. */
+  --ev-tarjeta: var(--ev-fondo-2);
+  --ev-superficie: var(--ev-fondo-2);
+  --ev-superficie-2: color-mix(in srgb, var(--ev-tinta) 6%, var(--ev-fondo-2));
+  --ev-conector: color-mix(in srgb, var(--ev-tinta) 30%, var(--ev-fondo));
 
   .heroe__linea--acento,
   .reloj__bloque b,
@@ -1348,7 +1357,7 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
 }
 .ahora__lado--der { justify-content: flex-end; text-align: right; }
 .ahora__vs {
-  font-size: 26px; font-weight: 700; font-style: italic; letter-spacing: -0.02em;
+  font-size: 26px; font-weight: 700; font-family: var(--ev-display); letter-spacing: -0.02em;
   @include m.cifra-viva;
 }
 

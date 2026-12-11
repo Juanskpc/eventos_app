@@ -24,7 +24,7 @@
 /* El nombre del evento enorme y en contorno, detrás de todo: firma el pie sin pedir lectura. */
 .pie__gigante {
   position: absolute; z-index: -1; left: var(--margen); right: var(--margen); bottom: 46px;
-  font-size: clamp(72px, 13vw, 260px); font-weight: 700; font-style: italic;
+  font-size: clamp(72px, 13vw, 260px); font-weight: 700; font-family: var(--ev-display);
   line-height: 0.8; letter-spacing: -0.05em; white-space: nowrap; overflow: hidden;
   color: transparent;
   -webkit-text-stroke: 1px color-mix(in srgb, var(--ev-acento) 22%, transparent);
@@ -49,14 +49,14 @@
   h2 {
     margin-bottom: 6px; padding-bottom: 10px;
     font-size: 13px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
-    color: var(--ev-acento);
+    color: var(--ev-acento-texto);
     border-bottom: 1px solid var(--ev-linea);
   }
   a:not(.boton) {
     width: fit-content; font-size: var(--t-chico); text-decoration: none; color: var(--ev-tinta-2);
     transition: color 160ms linear, transform 160ms var(--paso);
 
-    &::before { content: '▸ '; color: var(--ev-acento); opacity: 0; transition: opacity 160ms linear; }
+    &::before { content: '▸ '; color: var(--ev-acento-texto); opacity: 0; transition: opacity 160ms linear; }
     &:hover { color: var(--ev-tinta); transform: translateX(4px); }
     &:hover::before { opacity: 1; }
   }
@@ -80,7 +80,7 @@
 }
 .pie__creditos { opacity: 0.7; }
 .pie__arriba {
-  margin-left: auto; font-weight: 700; text-decoration: none; color: var(--ev-acento);
+  margin-left: auto; font-weight: 700; text-decoration: none; color: var(--ev-acento-texto);
   &:hover { text-decoration: underline; }
 }
 

@@ -19,65 +19,40 @@
 
 // ── Marcos ───────────────────────────────────────────────────────────────
 //
-// El borde de 1 px es un DEGRADADO, no un color: se dibuja con dos fondos, uno en `padding-box`
-// (la superficie) y otro en `border-box` (la luz). Es la única forma de tener un filo que se
-// enciende en una esquina y se apaga en la contraria sin meter un elemento extra por tarjeta.
+// Identidad Magma (2026-12-10): la materia es PLANA. Una tarjeta se separa del campo por un
+// escalón de tono (basalto sobre noche, blanco sobre ceniza), no por un filo degradado ni un
+// resplandor. Los mixins conservan su nombre para no tocar las hojas que los usan.
 @mixin marco($fondo: var(--ev-superficie)) {
   border: 1px solid transparent;
   border-radius: var(--ev-radio);
-  background:
-    linear-gradient(#{$fondo}, #{$fondo}) padding-box,
-    linear-gradient(135deg, var(--ev-linea-fuerte), var(--ev-linea) 45%, transparent 80%) border-box;
+  background: #{$fondo};
 }
 
-/** El mismo marco con el filo encendido en el acento. Para `:hover` y para lo que está vivo. */
+/** Lo que está vivo o se señala: sube un escalón de tono y el filo se pinta del acento. */
 @mixin marco-vivo($fondo: var(--ev-superficie-2)) {
-  background:
-    linear-gradient(#{$fondo}, #{$fondo}) padding-box,
-    linear-gradient(
-      135deg,
-      var(--ev-acento),
-      color-mix(in srgb, var(--ev-acento) 28%, transparent) 50%,
-      var(--ev-linea) 85%
-    ) border-box;
+  background: #{$fondo};
+  border-color: var(--ev-acento);
 }
 
 /**
- * Las esquinas de visor: dos escuadras en diagonal opuesta.
- *
- * Es el gesto cyberpunk de la página y por eso es DISCRETO — dos ángulos de 14 px, no un marco
- * completo. Gasta los dos pseudoelementos del contenedor, así que no se puede poner en algo que
- * ya los use.
+ * Las esquinas de visor de la identidad anterior. En Magma no hay adorno de esquina: el mixin
+ * solo conserva el `position: relative` del que dependen los hijos absolutos.
  */
 @mixin esquinas($tam: 14px, $grueso: 2px, $color: var(--ev-acento)) {
   position: relative;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    width: $tam;
-    height: $tam;
-    pointer-events: none;
-    opacity: 0.75;
-  }
-  &::before { top: -1px; left: -1px; border-top: $grueso solid $color; border-left: $grueso solid $color; }
-  &::after { bottom: -1px; right: -1px; border-bottom: $grueso solid $color; border-right: $grueso solid $color; }
 }
 
 // ── Luz ──────────────────────────────────────────────────────────────────
 
-/** Resplandor exterior. Se apaga solo en campo claro (ver el final del archivo). */
+/** Sin halos en Magma: nada en reposo lleva sombra. */
 @mixin halo($fuerza: 1) {
-  box-shadow:
-    var(--ev-sombra),
-    0 0 calc(60px * #{$fuerza}) calc(-30px * #{$fuerza}) var(--ev-brillo);
+  box-shadow: none;
 }
 
-/** Una cifra que alumbra. Solo para los números grandes: en texto corrido emborrona. */
+/** Una cifra que manda: el resalte del acento, sin luz alrededor. */
 @mixin cifra-viva {
-  color: var(--ev-acento);
-  text-shadow: 0 0 var(--ev-brillo-radio) var(--ev-brillo);
+  color: var(--ev-acento-texto);
+  text-shadow: none;
 }
 
 // ── Movimiento ───────────────────────────────────────────────────────────
@@ -104,7 +79,7 @@
 }
 
 @keyframes ev-revela {
-  from { opacity: 0; transform: translateY(var(--ev-revela-y, 22px)); }
+  from { opacity: 0; transform: translateY(var(--ev-revela-y, 16px)); }
   to { opacity: 1; transform: none; }
 }
 
