@@ -39,7 +39,7 @@ const REFRESCO_EN_VIVO_MS = 30_000;
   host: { '(click)': 'alClic($event)' },
   imports: [DatePipe, NgTemplateOutlet],
   templateUrl: './evento.html',
-  styleUrls: ['./competicion.scss', './evento.scss', './pie.scss', './marcador.scss', './magma.scss'],
+  styleUrls: ['./competicion.scss', './evento.scss', './pie.scss', './marcador.scss', './magma.scss', './arena.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventoPublico implements OnDestroy {
@@ -389,6 +389,48 @@ export class EventoPublico implements OnDestroy {
     return fichas;
   });
 
+  // ── Ronda 2 de la identidad (2026-12-10): la ficha con jerarquía ─────────────────────────
+
+  /** Los cuatro datos que se preguntan primero van grandes; el resto, en una lista con iconos. */
+  private static readonly DATOS_CLAVE = ['Juego', 'Formato', 'Cupo', 'Empieza'];
+  readonly datosClave = computed(() =>
+    EventoPublico.DATOS_CLAVE.map((r) => this.datos().find((d) => d.rotulo === r)).filter(
+      (d): d is { rotulo: string; valor: string } => !!d,
+    ),
+  );
+  readonly datosResto = computed(() =>
+    this.datos().filter((d) => !EventoPublico.DATOS_CLAVE.includes(d.rotulo)),
+  );
+  /** El llenado del cupo, para la barra. Sin máximo no hay barra. */
+  readonly cupoPct = computed(() => {
+    const c = this.cupos();
+    return c?.maximo ? Math.min(100, Math.round((c.confirmados * 100) / c.maximo)) : null;
+  });
+  /** La ficha de la fecha: «En curso» mientras se juega, la cuenta atrás antes, la fecha después. */
+  readonly fechaClave = computed(() => {
+    const e = this.evento();
+    if (!e) return null;
+    if (e.estado === 'en_curso') {
+      const fin = this.enZona(e.fecha_fin, { day: 'numeric', month: 'long' });
+      return { rotulo: 'Estado', valor: 'En curso', pie: fin ? `Termina el ${fin}` : null, vivo: true };
+    }
+    const k = this.cuenta();
+    if (k && k.rotulo === 'El torneo empieza en') {
+      const valor = k.dias ? `${k.dias} d ${k.horas} h` : `${k.horas} h ${k.min} min`;
+      return { rotulo: 'Empieza en', valor, pie: this.fechaTexto(), vivo: false };
+    }
+    return { rotulo: 'Empieza', valor: this.fechaTexto() ?? '', pie: null, vivo: false };
+  });
+
+  /** Las reglas, una por línea del reglamento, con un título que sale de lo que dicen. */
+  readonly reglasLista = computed(() =>
+    (this.evento()?.reglamento ?? '')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((texto) => ({ texto, ...tipoRegla(texto) })),
+  );
+
   /**
    * El orden de las secciones, por estado.
    *
@@ -553,6 +595,13 @@ export class EventoPublico implements OnDestroy {
   }
 
   /** El nombre de un desempate tal como se dice. `omw` en una cabecera no es una palabra. */
+  /** Los desempates de una fila en una línea («Buchholz 9 · GW 75»), para el título de los puntos. */
+  desempateTexto(fase: FasePublica, fila: FasePublica['clasificacion'][number]): string | null {
+    const claves = this.desempatesDe(fase);
+    if (!claves.length) return null;
+    return claves.map((c) => `${this.nombreDesempate(c)} ${fila.desempate?.[c] ?? '—'}`).join(' · ');
+  }
+
   nombreDesempate(clave: string): string {
     const nombres: Record<string, string> = {
       buchholz: 'Buchholz',
@@ -597,6 +646,59 @@ export class EventoPublico implements OnDestroy {
     const s = this.agenda().proximos[0];
     return s && s.partido.estado === 'en_juego' ? s : null;
   });
+
+  /** Los próximos sin la serie en vivo, que ya va arriba como marcador de transmisión. */
+  readonly proximosSinVivo = computed(() =>
+    this.agenda().proximos.filter((s) => s !== this.enVivo()),
+  );
+
+  /**
+   * Quien ya quedó fuera: perdió una serie cerrada y no tiene otra pendiente (el tercer puesto,
+   * por ejemplo), o no clasificó en un suizo terminado que da paso a otra fase.
+   */
+  readonly eliminados = computed(() => {
+    const fuera = new Set<string>();
+    const pendientes = new Set<string>();
+    const fases = this.fases();
+    fases.forEach((f, i) => {
+      if (f.formato === 'suizo') {
+        if (f.estado === 'finalizada' && i < fases.length - 1 && f.clasificacion.some((c) => c.clasificado)) {
+          f.clasificacion.filter((c) => !c.clasificado).forEach((c) => fuera.add(c.nombre));
+        }
+        return;
+      }
+      for (const r of f.rondas) {
+        for (const p of r.partidos) {
+          if (!p.cerrado) {
+            if (p.nombre_a) pendientes.add(p.nombre_a);
+            if (p.nombre_b) pendientes.add(p.nombre_b);
+          } else if (p.ganador) {
+            const pierde = p.ganador === 'a' ? p.nombre_b : p.nombre_a;
+            if (pierde) fuera.add(pierde);
+          }
+        }
+      }
+    });
+    pendientes.forEach((n) => fuera.delete(n));
+    return fuera;
+  });
+
+  private readonly puestosFinales = computed(() => {
+    const m = new Map<string, number>();
+    this.fases().at(-1)?.podio.forEach((p) => m.set(p.nombre, p.puesto));
+    return m;
+  });
+
+  /** El estado de un inscrito en su tarjeta. Solo lo que el JSON público permite saber. */
+  estadoInscrito(nombre: string, checkin: boolean): { clase: string; texto: string } {
+    const puesto = this.puestosFinales().get(nombre);
+    if (puesto === 1) return { clase: 'campeon', texto: 'Campeón' };
+    if (puesto) return { clase: 'podio', texto: `${puesto}.º puesto` };
+    if (this.vivos().has(nombre)) return { clase: 'vivo', texto: 'En vivo' };
+    if (this.eliminados().has(nombre)) return { clase: 'fuera', texto: 'Eliminado' };
+    if (checkin) return { clase: 'checkin', texto: 'Check-in' };
+    return { clase: 'ok', texto: 'Confirmado' };
+  }
 
   readonly bloquesAgenda = computed(() => [
     { titulo: 'Próximos', lista: this.agenda().proximos, vacio: 'No queda nada por jugar.' },
@@ -1329,4 +1431,20 @@ export class EventoPublico implements OnDestroy {
       this.doc.body.setAttribute('data-ev-claro', '1');
     }
   }
+}
+
+/** El título y el icono de una regla, deducidos de su texto. Si no encaja, «Regla». */
+function tipoRegla(texto: string): { titulo: string; icono: string } {
+  const t = texto.toLowerCase();
+  if (/\bgana\b|victoria/.test(t))
+    return { titulo: 'Cómo se gana', icono: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4' };
+  if (/toleranc|puntual|no llegue/.test(t))
+    return { titulo: 'Puntualidad', icono: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2' };
+  if (/suizo|playoff|mejor de|ronda|eliminaci/.test(t))
+    return { titulo: 'Formato', icono: 'M4 4h5v6H4zM4 14h5v6H4zM9 7h4v10H9M13 12h7' };
+  if (/staff|report|resultado|árbitr/.test(t))
+    return { titulo: 'Resultados', icono: 'M9 11l3 3 8-8M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9' };
+  if (/contra|mapa|borrador|partida|carril|sala/.test(t))
+    return { titulo: 'La partida', icono: 'M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.4 2l1.1-1.5h7l1.1 1.5A3 3 0 0 0 22 15l-.7-6.4A4 4 0 0 0 17.3 5z' };
+  return { titulo: 'Regla', icono: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' };
 }
