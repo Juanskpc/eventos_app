@@ -140,19 +140,23 @@ a { color: inherit; }
   transition: transform 620ms var(--paso);
   pointer-events: none;
 }
-.boton:hover {
-  background: var(--ev-tinta); border-color: var(--ev-tinta); color: var(--ev-fondo);
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.8), 0 0 42px -12px var(--ev-brillo);
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover {
+    background: var(--ev-tinta); border-color: var(--ev-tinta); color: var(--ev-fondo);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.8), 0 0 42px -12px var(--ev-brillo);
+  }
+  .boton:hover::after { transform: translateX(120%); }
 }
-.boton:hover::after { transform: translateX(120%); }
 .boton:active { transform: translateY(1px); }
 .boton--grande { min-height: 60px; padding: 0 34px; font-size: 18px; }
 .boton--hueco {
   background: transparent; color: var(--ev-acento-texto);
   box-shadow: inset 0 0 24px -16px var(--ev-brillo);
 }
-.boton--hueco:hover { background: var(--ev-acento); color: var(--ev-sobre-acento); border-color: var(--ev-acento); }
+@media (hover: hover) and (pointer: fine) {
+  .boton--hueco:hover { background: var(--ev-acento); color: var(--ev-sobre-acento); border-color: var(--ev-acento); }
+}
 
 /* ── EL ESTADO ────────────────────────────────────────────────────────── */
 
@@ -324,7 +328,9 @@ a { color: inherit; }
     background: var(--ev-sobre-acento); border-color: var(--ev-sobre-acento);
     color: var(--ev-acento-texto);
 
-    &:hover { background: var(--ev-fondo); border-color: var(--ev-fondo); color: var(--ev-acento-texto); }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover { background: var(--ev-fondo); border-color: var(--ev-fondo); color: var(--ev-acento-texto); }
+    }
   }
 }
 
@@ -360,9 +366,15 @@ a { color: inherit; }
     transform-origin: left;
     transition: transform 220ms var(--paso);
   }
-  &:hover, &:focus-visible {
-    color: var(--ev-sobre-acento); font-family: var(--ev-display); font-weight: 700;
+  &:focus-visible {
+    color: var(--ev-sobre-acento);
     &::before { transform: skewX(-12deg) rotate(-2deg) scaleX(1); }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--ev-sobre-acento);
+      &::before { transform: skewX(-12deg) rotate(-2deg) scaleX(1); }
+    }
   }
 }
 
@@ -424,12 +436,9 @@ a { color: inherit; }
   padding: 18px 22px;
   @include m.marco;
   @include m.revela(18px);
-  transition: transform 240ms var(--paso), box-shadow 240ms var(--paso);
 
   h3 { font-size: var(--t-cuerpo); }
   p { color: var(--ev-tinta-2); }
-
-  &:hover { transform: translateY(-2px); box-shadow: var(--ev-sombra); }
 }
 /* El fijado es el que el organizador quiere que se lea primero. */
 .aviso--fijado {
@@ -464,9 +473,6 @@ a { color: inherit; }
   padding: 16px 18px;
   @include m.marco;
   @include m.revela(16px);
-  transition: transform 240ms var(--paso), box-shadow 240ms var(--paso);
-
-  &:hover { transform: translateY(-2px); box-shadow: var(--ev-sombra); }
 }
 .dato__rotulo {
   font-size: 12px; font-weight: 700;
@@ -681,12 +687,6 @@ a { color: inherit; }
     aspect-ratio: 16 / 9; object-fit: cover; width: 100%;
     border: 1px solid var(--ev-linea);
     border-radius: var(--ev-radio);
-    transition: transform 420ms var(--paso), box-shadow 420ms var(--paso), border-color 240ms linear;
-  }
-  img:hover {
-    transform: translateY(-4px) scale(1.012);
-    border-color: color-mix(in srgb, var(--ev-acento) 45%, transparent);
-    box-shadow: var(--ev-sombra), 0 0 50px -24px var(--ev-brillo);
   }
 }
 
@@ -740,9 +740,6 @@ a { color: inherit; }
   @include m.marco;
   @include m.revela(14px);
   text-decoration: none;
-  transition: transform 220ms var(--paso), box-shadow 220ms var(--paso);
-
-  &:hover { transform: translateX(4px); box-shadow: var(--ev-sombra); }
 }
 .fila__pos {
   font-weight: 700; font-family: var(--ev-display); font-size: 19px;
@@ -762,7 +759,6 @@ a { color: inherit; }
 .fila--libre {
   @include m.marco-vivo(color-mix(in srgb, var(--ev-acento) 10%, var(--ev-fondo)));
   .fila__pos, .fila__nick, .fila__marca { color: var(--ev-acento-texto); }
-  &:hover { @include m.marco-vivo(color-mix(in srgb, var(--ev-acento) 18%, var(--ev-fondo))); }
 }
 
 /* ── LAS REGLAS ───────────────────────────────────────────────────────── */
@@ -861,7 +857,9 @@ a { color: inherit; }
   color: var(--ev-tinta); text-decoration: none; white-space: nowrap;
   transition: border-color 160ms linear, transform 200ms var(--paso);
 }
-.cinta__item > a:hover { border-color: var(--ev-acento); transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) {
+  .cinta__item > a:hover { border-color: var(--ev-acento); transform: translateY(-2px); }
+}
 .cinta__logo { height: 40px; width: auto; max-width: 140px; object-fit: contain; }
 .cinta__inicial {
   display: grid; place-items: center;
@@ -965,7 +963,9 @@ a { color: inherit; }
   -webkit-appearance: none;
   appearance: none;
 }
-.campo__dato:hover { border-color: color-mix(in srgb, var(--ev-tinta) 45%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  .campo__dato:hover { border-color: color-mix(in srgb, var(--ev-tinta) 45%, transparent); }
+}
 .campo__dato:focus {
   border-color: var(--ev-acento);
   box-shadow: 0 0 0 4px var(--ev-velo), 0 0 28px -12px var(--ev-brillo);
@@ -1008,7 +1008,9 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   opacity: 0;
   transition: opacity 140ms linear, transform 180ms var(--paso);
 }
-.casilla:hover .casilla__caja { border-color: color-mix(in srgb, var(--ev-tinta) 45%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  .casilla:hover .casilla__caja { border-color: color-mix(in srgb, var(--ev-tinta) 45%, transparent); }
+}
 .casilla__caja:checked {
   background: var(--ev-acento);
   border-color: var(--ev-acento);
@@ -1050,8 +1052,10 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   font-size: 22px; line-height: 1; cursor: pointer;
   transition: color 140ms linear, border-color 140ms linear, background-color 140ms linear;
 }
-.jugador__quitar:hover {
-  background: var(--ev-velo); border-color: var(--ev-acento); color: var(--ev-acento-texto);
+@media (hover: hover) and (pointer: fine) {
+  .jugador__quitar:hover {
+    background: var(--ev-velo); border-color: var(--ev-acento); color: var(--ev-acento-texto);
+  }
 }
 
 .roster__mas {
@@ -1061,7 +1065,9 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   font: inherit; font-weight: 600; cursor: pointer;
   transition: color 140ms linear, border-color 140ms linear, background-color 140ms linear;
 }
-.roster__mas:hover { border-color: var(--ev-acento); background: var(--ev-velo); color: var(--ev-acento-texto); }
+@media (hover: hover) and (pointer: fine) {
+  .roster__mas:hover { border-color: var(--ev-acento); background: var(--ev-velo); color: var(--ev-acento-texto); }
+}
 
 /* Vienes invitado: el campo de acento, que es lo más alto que suena aquí dentro. */
 .invitado {
@@ -1120,7 +1126,9 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   transition: border-color 140ms linear, background-color 140ms linear, color 140ms linear,
     box-shadow 220ms var(--paso);
 }
-.eleccion__btn:hover { border-color: color-mix(in srgb, var(--ev-tinta) 50%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  .eleccion__btn:hover { border-color: color-mix(in srgb, var(--ev-tinta) 50%, transparent); }
+}
 .eleccion__btn--puesta {
   background: var(--ev-acento);
   border-color: var(--ev-acento);
@@ -1323,8 +1331,7 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
 @media (prefers-reduced-motion: reduce) {
   .boton:active, .boton:hover { transform: none; }
   .boton::after { display: none; }
-  .aviso:hover, .serie:hover, .fila:hover, .dato:hover, .lider:hover, .cinta__item > a:hover,
-  .intro__fotos img:hover { transform: none; }
+  .cinta__item > a:hover, .ahora:hover { transform: none; }
 }
 
 /* ── EL HÉROE: la serie en vivo ───────────────────────────────────────── */
@@ -1341,9 +1348,6 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
     var(--ev-tarjeta);
   box-shadow: 0 0 60px -26px var(--ev-brillo);
   text-decoration: none;
-  transition: transform 200ms var(--paso);
-
-  &:hover { transform: translateY(-2px); }
 }
 .ahora__rotulo {
   display: flex; align-items: center; gap: 10px;
