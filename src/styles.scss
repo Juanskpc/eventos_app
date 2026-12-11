@@ -3,7 +3,7 @@
  *
  * Esta app tiene DOS caras y hay que resistir la tentación de unificarlas:
  *
- * · El **portal público** (`/e/:slug`) es un cartel. Fondo oscuro por defecto, General Sans, y su
+ * · El **portal público** (`/e/:slug`) es un cartel. Fondo noche por defecto (identidad Magma), Bricolage Grotesque + Inter, y su
  *   identidad vive en los tokens `--ev-*` del `:host` de su componente — nunca en `:root`—,
  *   porque la misma página se pinta dentro de la vista previa del panel.
  * · El **panel del organizador** es una pantalla de trabajo y lleva la identidad de EscalApp:
@@ -21,14 +21,14 @@
 html, body {
   margin: 0;
   padding: 0;
-  background: #0B0B0B;
-  color: #fff;
-  font-family: 'General Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: #0F1113;
+  color: #ECEDED;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 /* Lo pone el portal cuando su plantilla es clara. Evita el flash oscuro al navegar. */
-body[data-ev-claro='1'] { background: #E7E7E7; color: #000; }
+body[data-ev-claro='1'] { background: #ECEDED; color: #0F1113; }
 
 /*
  * El panel lo marca su layout al montarse. Sin esto, el fondo negro del portal asoma por el
