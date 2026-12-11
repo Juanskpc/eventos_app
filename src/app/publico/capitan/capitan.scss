@@ -11,25 +11,30 @@
  */
 
 :host {
-  --ev-fondo: #0B0B0B;
-  --ev-fondo-2: #141414;
-  --ev-tinta: #FFFFFF;
-  --ev-tinta-2: rgba(255, 255, 255, 0.74);
-  --ev-acento: #E9FF1F;
-  --ev-sobre-acento: #000000;
-  --ev-papel: #E7E7E7;
-  --ev-sobre-papel: #000000;
+  /* Identidad Magma (2026-12-10): los mismos valores de respaldo que el portal. La plantilla del
+     evento los pisa en el `:host` (ver `aplicarTokens`). */
+  --ev-fondo: #0F1113;
+  --ev-fondo-2: #1E2124;
+  --ev-tinta: #ECEDED;
+  --ev-tinta-2: #A2A8AD;
+  --ev-acento: #E8401F;
+  --ev-sobre-acento: #0F1113;
+  --ev-acento-texto: color-mix(in srgb, var(--ev-acento) 40%, #FFFFFF);
+  --ev-papel: #1E2124;
+  --ev-sobre-papel: #ECEDED;
 
-  /* La misma materia del portal (2026-11-04): filos de 1 px, radio corto y resplandor del
-     acento. Derivada con color-mix para que siga a la plantilla del evento. */
-  --ev-radio: 4px;
-  --ev-linea: color-mix(in srgb, var(--ev-tinta) 11%, transparent);
-  --ev-linea-fuerte: color-mix(in srgb, var(--ev-tinta) 28%, transparent);
-  --ev-superficie: color-mix(in srgb, var(--ev-tinta) 4%, var(--ev-fondo));
-  --ev-velo: color-mix(in srgb, var(--ev-acento) 10%, transparent);
-  --ev-brillo: color-mix(in srgb, var(--ev-acento) 40%, transparent);
-  --ev-sombra: 0 18px 44px -30px rgb(0 0 0 / 0.9);
-  --paso: cubic-bezier(0.22, 1, 0.36, 1);
+  --ev-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+  --ev-texto: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Materia plana: escalones de tono, sin resplandor ni sombra en reposo. */
+  --ev-radio: 6px;
+  --ev-linea: color-mix(in srgb, var(--ev-tinta) 9%, transparent);
+  --ev-linea-fuerte: color-mix(in srgb, var(--ev-tinta) 22%, transparent);
+  --ev-superficie: color-mix(in srgb, var(--ev-tinta) 7%, var(--ev-fondo));
+  --ev-velo: color-mix(in srgb, var(--ev-acento) 12%, transparent);
+  --ev-brillo: transparent;
+  --ev-sombra: none;
+  --paso: cubic-bezier(0.23, 1, 0.32, 1);
 
   /*
    * 24 → 32, no 44. Esto es una pantalla de trabajo y no un cartel: el nombre del equipo lo
@@ -50,11 +55,14 @@
   min-height: 100svh;
   background: var(--ev-fondo);
   color: var(--ev-tinta);
+  font-family: var(--ev-texto);
   font-size: var(--t-cuerpo);
   line-height: 1.5;
 }
 
-h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+h1, h2, h3 {
+  margin: 0; font-family: var(--ev-display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1;
+}
 p, dl, ul { margin: 0; }
 a { color: inherit; }
 :focus-visible {
@@ -95,11 +103,11 @@ a { color: inherit; }
 }
 .boton:active:not(:disabled) { transform: translateY(2px); }
 .boton:disabled { opacity: 0.5; cursor: progress; }
-.boton--hueco { background: transparent; color: var(--ev-acento); }
+.boton--hueco { background: transparent; color: var(--ev-acento-texto); }
 .boton--hueco:hover:not(:disabled) { background: var(--ev-acento); color: var(--ev-sobre-acento); }
 
 .enlace {
-  color: var(--ev-acento); font-size: var(--t-chico);
+  color: var(--ev-acento-texto); font-size: var(--t-chico);
   text-decoration: underline; text-underline-offset: 3px;
 }
 
@@ -200,7 +208,7 @@ a { color: inherit; }
 .partido__yo, .partido__rival { min-width: 0; overflow-wrap: anywhere; }
 .partido__rival { color: var(--ev-tinta-2); }
 .partido__marca { font-variant-numeric: tabular-nums; }
-.partido__marca--gana { color: var(--ev-acento); }
+.partido__marca--gana { color: var(--ev-acento-texto); }
 .partido__guion { color: var(--ev-tinta-2); }
 
 .partido__que { font-size: var(--t-chico); }
@@ -316,4 +324,31 @@ a { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .boton:active { transform: none; }
+}
+
+/* ── Piel Magma (2026-12-10) ──────────────────────────────────────────────
+ * Lo mismo que el portal: superficies planas que se separan por tono, el magma en el botón, en
+ * lo que pide algo y en el marcador propio, y Bricolage en el nombre del equipo y el marcador.
+ */
+.boton { font-family: var(--ev-texto); font-weight: 600; }
+.boton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
+  border-color: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
+  color: var(--ev-sobre-acento);
+  transform: none; box-shadow: none;
+}
+.boton:active:not(:disabled) { transform: scale(0.97); }
+.boton--hueco { border-color: var(--ev-linea-fuerte); color: var(--ev-tinta); }
+.boton--hueco:hover:not(:disabled) {
+  background: var(--ev-superficie); border-color: var(--ev-tinta-2); color: var(--ev-tinta);
+}
+.cabeza__motivo, .chip { border-color: transparent; }
+.partido { border-color: transparent; border-left-color: transparent; }
+.partido--toca { border-left-color: var(--ev-acento); box-shadow: none; }
+.partido__chip { background: color-mix(in srgb, var(--ev-tinta) 12%, var(--ev-fondo)); color: var(--ev-tinta-2); }
+.partido__contra, .paso__cifra { font-family: var(--ev-display); }
+.ficha__caja { border-color: transparent; }
+.partido__contra { font-weight: 700; letter-spacing: -0.01em; }
+@media (prefers-reduced-motion: reduce) {
+  .boton:active:not(:disabled) { transform: none; }
 }
