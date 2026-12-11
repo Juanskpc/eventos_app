@@ -1,0 +1,577 @@
+/*
+ * ARENA — la segunda vuelta de la identidad (2026-12-10, comentarios del dueño).
+ *
+ * La página de torneos es un entorno GAMER: sobre la base Magma (noche, basalto, magma, ceniza)
+ * entran dos apoyos y los metales del podio, sin neón ni arcoíris:
+ *   · magma     → lo caliente: en vivo, el campeón, el corte de clasificación.
+ *   · frailejón → lo frío: la victoria, el check-in, la G de la forma.
+ *   · ladrillo  → la derrota (la P de la forma) y la placa del campeón.
+ *   · plata y bronce → el 2.º y el 3.º del podio.
+ * Energía gráfica: cifras grandes, esquinas cortadas en diagonal, una trama de puntos muy tenue y
+ * las fotos en duotono noche → rescoldo (el filtro `#ev-duotono` vive en el HTML).
+ *
+ * Va la última en `styleUrls`: sobrescribe a `magma.scss` sin tocar la estructura.
+ */
+
+@mixin corte($c: 14px) {
+  clip-path: polygon(0 0, calc(100% - #{$c}) 0, 100% #{$c}, 100% 100%, #{$c} 100%, 0 calc(100% - #{$c}));
+}
+$raton: '(hover: hover) and (pointer: fine)';
+
+:host {
+  --ev-frio: #4D8072;
+  --ev-sobre-frio: #FFFFFF;
+  --ev-trama: radial-gradient(circle at 1px 1px, rgb(236 237 237 / 0.07) 1px, transparent 1.6px) 0 0 / 22px 22px;
+  --ev-rescoldo: #FFB4A3;
+}
+:host([data-campo='claro']) {
+  --ev-trama: radial-gradient(circle at 1px 1px, rgb(15 17 19 / 0.08) 1px, transparent 1.6px) 0 0 / 22px 22px;
+}
+
+/* Un espacio de verdad entre el texto y la flecha de los botones y enlaces del pie. */
+.boton, .pie__arriba { gap: 0.4em; }
+
+/* ── Fotos: duotono de marca, no gris plano ─────────────────────────────── */
+
+.foto-tinte { filter: url(#ev-duotono) contrast(1.06) !important; }
+
+/* ── Avatares: un color estable por jugador, apagado para que no compita ── */
+
+.avatar,
+.cinta__inicial {
+  background: hsl(var(--tono, 20) 28% 30%);
+  color: #F6F4F2;
+  font-weight: 700;
+}
+:host([data-campo='claro']) :is(.avatar, .cinta__inicial) {
+  background: hsl(var(--tono, 20) 38% 85%);
+  color: #0F1113;
+}
+.lado--gana .avatar { background: hsl(var(--tono, 20) 30% 36%); color: #FFFFFF; }
+
+/* ── El héroe: trama tenue y el cartel con esquina cortada ──────────────── */
+
+.heroe { background: var(--ev-trama), var(--ev-fondo); }
+.heroe__cartel { @include corte(22px); background: var(--ev-fondo); }
+.ahora {
+  @include corte(14px);
+  background: var(--ev-trama), var(--ev-superficie);
+  &:focus-visible { outline-offset: -4px; }
+}
+
+/* ── LA FICHA TÉCNICA: cuatro datos grandes, el resto con iconos ───────── */
+
+.vista {
+  display: grid; gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  background: none;
+}
+.vista__clave {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.clave {
+  display: grid; align-content: start; gap: 6px;
+  min-width: 0;
+  padding: 18px 22px 20px;
+  background: var(--ev-superficie);
+  @include corte(14px);
+}
+.clave__rotulo {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  font-size: 13px; font-weight: 600; color: var(--ev-tinta-2);
+
+  svg {
+    flex: none; width: 18px; height: 18px;
+    fill: none; stroke: var(--ev-acento-texto); stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+}
+.clave__valor {
+  margin: 0;
+  font-family: var(--ev-display); font-weight: 800;
+  font-size: clamp(22px, 2.2vw, 32px); line-height: 1.05; letter-spacing: -0.03em;
+  color: var(--ev-tinta);
+  overflow-wrap: anywhere;
+}
+.clave__pie { margin: 0; font-size: 13px; color: var(--ev-tinta-2); }
+.clave__barra {
+  position: relative; display: block; overflow: hidden;
+  height: 6px; margin-top: 6px;
+  background: var(--ev-superficie-2);
+
+  &::before {
+    content: ''; position: absolute; inset: 0 auto 0 0;
+    width: var(--pct, 0%);
+    background: var(--ev-acento);
+  }
+}
+/* «En curso»: la ficha caliente, con su trama de líneas y el punto que late. */
+.clave--vivo {
+  background:
+    repeating-linear-gradient(-45deg, transparent 0 12px, rgb(0 0 0 / 0.07) 12px 24px),
+    var(--ev-acento);
+  .clave__rotulo, .clave__valor, .clave__pie { color: var(--ev-sobre-acento); }
+  .clave__valor { display: flex; align-items: center; gap: 12px; }
+  .clave__valor::before {
+    content: ''; flex: none;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--ev-sobre-acento);
+    animation: ev-late 1.6s ease-in-out infinite;
+  }
+}
+@keyframes ev-late { 50% { opacity: 0.35; } }
+
+.vista__resto {
+  list-style: none; margin: 0;
+  display: grid; gap: 14px 28px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  padding: 18px 22px;
+  background: color-mix(in srgb, var(--ev-tinta) 3%, var(--ev-fondo));
+}
+.vista__resto .dato {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 12px; row-gap: 1px; align-items: center;
+  padding: 0;
+}
+.vista__resto .dato__icono {
+  display: block; grid-row: span 2; align-self: start; margin-top: 2px;
+  width: 20px; height: 20px; padding: 0; border-radius: 0; background: none;
+  fill: none; stroke: var(--ev-tinta-2); stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.vista__resto .dato__rotulo { grid-column: 2; font-size: 12px; font-weight: 500; color: var(--ev-tinta-2); }
+.vista__resto .dato__valor { grid-column: 2; font-size: 15px; font-weight: 600; color: var(--ev-tinta); }
+
+/* ── PREMIOS: podio de escalones, compacto ─────────────────────────────── */
+
+.podio-premios {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end; gap: 12px;
+  width: 100%; max-width: 1080px; margin-inline: auto;
+}
+.podio-premios .trofeo,
+.podio-premios .trofeo--1 {
+  display: grid; gap: 0; justify-items: stretch; align-content: end;
+  min-height: 0; margin: 0; padding: 0;
+  background: none; color: var(--ev-tinta);
+  border: 0; box-shadow: none; overflow: visible;
+  &::after { display: none; }
+}
+.trofeo__tarjeta {
+  display: grid; justify-items: center; gap: 12px;
+  padding: 18px 16px 20px;
+  background: var(--ev-superficie);
+  text-align: center;
+}
+.podio-premios .trofeo__titulo {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0;
+  font-size: 15px; font-weight: 700; color: var(--ev-tinta);
+  letter-spacing: 0; text-transform: none;
+}
+.podio-premios .trofeo__icono svg { width: 22px; height: 22px; color: var(--metal); filter: none; }
+.podio-premios .trofeo__piezas {
+  margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+}
+.podio-premios .pieza {
+  gap: 8px; padding: 5px 12px 5px 5px;
+  background: var(--ev-superficie-2);
+  font-size: clamp(14px, 1.2vw, 17px); font-weight: 700; letter-spacing: -0.01em;
+}
+.podio-premios .pieza__icono {
+  width: 26px; height: 26px; padding: 5px; border-radius: 3px;
+  background: color-mix(in srgb, var(--metal) 20%, transparent);
+  fill: var(--metal);
+}
+.trofeo__escalon {
+  display: grid; place-items: center;
+  height: var(--alto, 60px); margin: 0;
+  background:
+    repeating-linear-gradient(-45deg, transparent 0 10px, rgb(255 255 255 / 0.03) 10px 20px),
+    color-mix(in srgb, var(--metal) 20%, var(--ev-fondo));
+  box-shadow: inset 0 3px 0 var(--metal);
+}
+.podio-premios .trofeo__puesto {
+  margin: 0;
+  font-family: var(--ev-display); font-weight: 800;
+  font-size: clamp(36px, 3.6vw, 58px); line-height: 1; letter-spacing: -0.04em;
+  color: var(--metal); text-shadow: none;
+}
+.trofeo--2 { --alto: 76px; }
+.trofeo--3 { --alto: 54px; }
+.podio-premios .trofeo--1 {
+  --metal: var(--ev-rescoldo);
+  --alto: 108px;
+  .trofeo__tarjeta {
+    position: relative; z-index: 1;
+    padding-block: 22px 24px;
+    background: var(--ev-acento); color: var(--ev-sobre-acento);
+    box-shadow: 6px 6px 0 var(--ev-placa);
+  }
+  .trofeo__titulo, .trofeo__icono svg { color: var(--ev-sobre-acento); }
+  .pieza { background: color-mix(in srgb, var(--ev-sobre-acento) 14%, transparent); color: var(--ev-sobre-acento); }
+  .pieza__icono { background: color-mix(in srgb, var(--ev-sobre-acento) 16%, transparent); fill: var(--ev-sobre-acento); }
+  .trofeo__escalon {
+    background:
+      repeating-linear-gradient(-45deg, transparent 0 10px, rgb(0 0 0 / 0.12) 10px 20px),
+      var(--ev-placa);
+    box-shadow: none;
+  }
+}
+.podio-premios .trofeo__ganador { margin: 0; }
+
+/* El extra y el cupo, en una sola franja bajo el podio. */
+.premio__extra {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 10px 22px;
+  width: 100%; max-width: 1080px; margin-inline: auto;
+  padding: 12px 18px;
+  background: color-mix(in srgb, var(--ev-tinta) 3%, var(--ev-fondo));
+}
+.premio__ademas {
+  display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 10px; margin: 0; text-align: left;
+  font-size: 15px; font-weight: 600; color: var(--ev-tinta);
+
+  .pieza__icono {
+    width: 26px; height: 26px; padding: 5px; border-radius: 3px;
+    background: color-mix(in srgb, var(--ev-acento) 18%, transparent); fill: var(--ev-acento-texto);
+  }
+}
+.premio__extra .premio__pie {
+  margin: 0; font-size: 15px; color: var(--ev-tinta-2);
+  b { font-family: var(--ev-display); font-size: 18px; color: var(--ev-tinta); }
+}
+
+/* ── LA LLAVE: la victoria en frío, lo vivo en magma ───────────────────── */
+
+.lado--gana {
+  .lado__marca { color: var(--ev-gana); }
+  &::before { background: var(--ev-frio); }
+}
+.llave { background: var(--ev-trama), color-mix(in srgb, var(--ev-tinta) 3%, var(--ev-fondo)); }
+
+/* ── EL SUIZO: menos columnas, forma con fichas, el corte marcado ──────── */
+
+.lider { @include corte(14px); }
+.lider--2 .lider__puesto { color: var(--ev-plata); }
+.lider--3 .lider__puesto { color: var(--ev-bronce); }
+.lider__puesto { font-family: var(--ev-display); font-weight: 800; font-size: 22px; }
+.lider--1 .lider__puesto { color: var(--ev-acento-texto); }
+
+.tabla td { padding-block: 9px; }
+.tabla thead th { font-size: 12px; font-weight: 600; color: var(--ev-tinta-2); }
+/* Los desempates solo caben con la pantalla muy ancha; si no, van en el título de los puntos
+   y la regla se explica debajo de la tabla. */
+@media (max-width: 1599px) {
+  .tabla__col-extra { display: none; }
+}
+.forma { gap: 3px; padding-inline: 0; }
+.forma__r {
+  display: inline-grid; place-items: center;
+  width: 22px; height: 22px; border-radius: 3px;
+  transform: none;
+  font-style: normal; font-size: 11px; font-weight: 800; line-height: 1;
+  background: var(--ev-superficie-2); color: var(--ev-tinta-2);
+}
+.forma__r--v { background: var(--ev-frio); color: var(--ev-sobre-frio); }
+.forma__r--d { background: var(--ev-placa); color: var(--ev-rescoldo); }
+.forma__r--b { background: var(--ev-superficie-2); color: var(--ev-tinta-2); }
+
+/* Un solo dato de partidas: el porcentaje y el récord; sin la segunda barra. */
+.partidas { min-width: 0; }
+.partidas__barra { display: none; }
+.partidas__dato {
+  text-align: left; font-size: 13px; font-weight: 600; color: var(--ev-tinta-2);
+  b { font-family: var(--ev-display); font-size: 16px; font-weight: 800; color: var(--ev-tinta); margin-right: 6px; }
+}
+.partidas--baja .partidas__dato b { color: var(--ev-tinta-2); }
+.tabla__partidas-c { width: auto; }
+
+/* La línea de corte: quién pasa a la siguiente fase, sin contar. */
+.tabla__corte td { padding: 6px 0; border: 0; }
+.tabla__corte span {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 12px; font-weight: 700; color: var(--ev-acento-texto);
+
+  &::after { content: ''; flex: 1; height: 2px; background: var(--ev-acento); }
+}
+
+/* Las rondas: series juntas; la hora solo en las que faltan por jugar (la ronda ya lo dice). */
+.jornada__partidos { gap: 8px; }
+.serie--suelta {
+  margin-block: 0;
+  .serie__cabeza { padding-block: 4px; font-size: 12px; }
+  .lado { min-height: 40px; }
+}
+.serie--suelta.serie--cerrada .serie__cabeza { display: none; }
+.serie--suelta.serie--cerrada .lado:first-of-type { border-radius: var(--ev-radio) var(--ev-radio) 0 0; }
+
+/* ── PARTIDOS: el vivo como marcador de transmisión, el resto en cruces ── */
+
+.emision {
+  display: grid; gap: 14px;
+  padding: 18px clamp(18px, 3vw, 40px) 24px;
+  background: var(--ev-trama), var(--ev-superficie);
+  box-shadow: inset 0 4px 0 var(--ev-acento);
+  @include corte(20px);
+}
+.emision__que {
+  display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0;
+  font-size: 14px; font-weight: 600; color: var(--ev-tinta-2);
+}
+.emision__marcador {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: clamp(12px, 3vw, 44px);
+}
+.emision__lado {
+  display: flex; align-items: center; gap: 14px; min-width: 0; margin: 0;
+  font-family: var(--ev-display); font-weight: 800;
+  font-size: clamp(18px, 2.4vw, 34px); letter-spacing: -0.02em; line-height: 1.1;
+  b { min-width: 0; overflow-wrap: anywhere; }
+}
+.emision__lado--b { justify-content: flex-end; text-align: right; }
+.emision__cifras {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  font-family: var(--ev-display); font-weight: 800;
+  font-size: clamp(40px, 5.6vw, 84px); line-height: 1; font-variant-numeric: tabular-nums;
+
+  b {
+    display: grid; place-items: center;
+    min-width: 1.3em; padding: 0.08em 0.12em;
+    background: var(--ev-fondo);
+  }
+  span { color: var(--ev-acento); }
+}
+.emision__pie { margin: 0; text-align: center; font-size: 13px; color: var(--ev-tinta-2); }
+
+.partidos__cols { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+.agenda { gap: 12px; }
+.agenda__titulo { margin: 0; font-size: 22px; }
+.cruces {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+}
+.partidos .agenda__vacio {
+  margin: 0; padding: 14px 16px;
+  border: 0; border-radius: 0;
+  background: color-mix(in srgb, var(--ev-tinta) 3%, var(--ev-fondo));
+}
+.cruce {
+  display: grid; gap: 8px;
+  padding: 12px 16px 14px;
+  background: var(--ev-superficie);
+  @include corte(10px);
+}
+.cruce__que { margin: 0; font-size: 12px; font-weight: 600; color: var(--ev-tinta-2); }
+.cruce__fila {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 10px;
+}
+.cruce__lado {
+  display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0;
+  font-size: 15px; font-weight: 700; color: var(--ev-tinta);
+}
+.cruce__lado--b { flex-direction: row-reverse; text-align: right; }
+.cruce__nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cruce__lado--pierde { color: var(--ev-tinta-2); font-weight: 500; }
+.cruce__centro {
+  display: flex; align-items: center; gap: 6px; margin: 0;
+  font-family: var(--ev-display); font-weight: 800; font-size: 22px; line-height: 1;
+  font-variant-numeric: tabular-nums;
+
+  b { color: var(--ev-tinta-2); }
+  b.gana { color: var(--ev-gana); }
+  > span { color: var(--ev-tinta-2); font-weight: 600; }
+}
+.cruce__hora {
+  padding: 5px 8px;
+  background: var(--ev-superficie-2);
+  font-family: var(--ev-texto); font-size: 13px; font-weight: 700; color: var(--ev-tinta) !important;
+}
+
+/* ── EL TORNEO: la frase grande, los datos en fichas, las fotos con color ── */
+
+.escalera {
+  padding: 0; background: none;
+  font-family: var(--ev-display); font-weight: 800;
+  font-size: clamp(30px, 4.4vw, 64px); line-height: 1.04; letter-spacing: -0.035em;
+}
+.escalera__l, .escalera__l:first-child { color: var(--ev-tinta); }
+.escalera__l:last-child { color: var(--ev-acento-texto); }
+.intro__datos {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: 10px;
+
+  li {
+    padding: 10px 16px;
+    background: var(--ev-superficie);
+    font-size: 15px; color: var(--ev-tinta-2);
+  }
+  b { margin-right: 4px; font-family: var(--ev-display); font-size: 19px; font-weight: 800; color: var(--ev-tinta); }
+}
+.intro__fotos img { @include corte(18px); }
+
+/* ── INSCRITOS: tarjetas de jugador, a todo el ancho ───────────────────── */
+
+.cuerpo > .mitad { grid-column: 1 / -1; }
+.jugadores {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+}
+.carta-j {
+  position: relative;
+  display: flex; align-items: center; gap: 12px;
+  min-height: 72px; padding: 12px 16px 12px 12px;
+  background: var(--ev-superficie);
+  @include corte(10px);
+}
+.carta-j__dicho { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.carta-j__nick {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 16px; font-weight: 700; color: var(--ev-tinta);
+}
+.carta-j__tag { font-weight: 500; color: var(--ev-tinta-2); }
+.carta-j__estado {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--ev-tinta-2);
+
+  &::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+}
+.carta-j__semilla {
+  font-family: var(--ev-display); font-weight: 800; font-size: 26px; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--ev-tinta) 32%, transparent);
+}
+.carta-j--checkin .carta-j__estado { color: var(--ev-gana); }
+.carta-j--vivo { box-shadow: inset 3px 0 0 var(--ev-acento); .carta-j__estado { color: var(--ev-acento-texto); } }
+.carta-j--campeon {
+  background: var(--ev-acento);
+  .carta-j__nick, .carta-j__tag, .carta-j__estado, .carta-j__semilla { color: var(--ev-sobre-acento); }
+}
+.carta-j--podio .carta-j__estado { color: var(--ev-tinta); }
+.carta-j--fuera {
+  background: color-mix(in srgb, var(--ev-tinta) 3%, var(--ev-fondo));
+  .carta-j__nick { color: var(--ev-tinta-2); }
+  .avatar { opacity: 0.6; }
+}
+.carta-j--libre { padding: 0; background: color-mix(in srgb, var(--ev-acento) 12%, var(--ev-fondo)); }
+.carta-j__pedir {
+  display: flex; align-items: center; gap: 12px; flex: 1;
+  min-height: 72px; padding: 12px 16px 12px 12px;
+  color: inherit; text-decoration: none;
+  &:focus-visible { outline-offset: -4px; }
+}
+.carta-j__mas {
+  display: grid; place-items: center; flex: none;
+  width: 44px; height: 44px;
+  background: var(--ev-acento); color: var(--ev-sobre-acento);
+  font-size: 26px; font-weight: 700;
+}
+.carta-j--libre .carta-j__estado { color: var(--ev-acento-texto); }
+@media #{$raton} {
+  .carta-j__pedir { transition: background-color 160ms var(--paso); }
+  .carta-j__pedir:hover { background: color-mix(in srgb, var(--ev-acento) 10%, transparent); }
+}
+
+/* ── LAS REGLAS: una tarjeta por regla ─────────────────────────────────── */
+
+.reglas__lista {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+}
+.regla {
+  display: grid; grid-template-columns: 42px minmax(0, 1fr);
+  column-gap: 14px; row-gap: 4px; align-content: start;
+  padding: 20px 22px 22px;
+  background: var(--ev-superficie);
+  @include corte(12px);
+}
+.regla__icono {
+  grid-row: span 2;
+  width: 42px; height: 42px; padding: 10px;
+  background: color-mix(in srgb, var(--ev-acento) 16%, var(--ev-superficie));
+  fill: none; stroke: var(--ev-acento-texto); stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.regla__titulo { margin: 0; font-family: var(--ev-display); font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+.regla__texto { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ev-tinta-2); }
+
+/* ── El cierre ─────────────────────────────────────────────────────────── */
+
+.cierre__tarjeta { @include corte(24px); }
+
+/* ── EL PIE: el club de EscalApp Eventos con el pulpo ──────────────────── */
+
+.pie__club {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center; gap: 18px 28px;
+  margin-bottom: clamp(40px, 6vw, 64px);
+  padding: 22px clamp(20px, 3vw, 36px);
+  background: var(--ev-trama), var(--ev-superficie);
+  box-shadow: inset 4px 0 0 var(--ev-acento);
+  @include corte(20px);
+}
+.pie__pulpo {
+  width: 104px; height: 104px; padding: 10px 14px 4px;
+  object-fit: contain;
+  background: var(--ev-acento);
+  border-radius: 50%;
+}
+.pie__club-dicho { display: grid; gap: 4px; p { margin: 0; color: var(--ev-tinta-2); } }
+.pie__club-titulo {
+  font-family: var(--ev-display); font-weight: 800;
+  font-size: clamp(24px, 2.6vw, 38px) !important; letter-spacing: -0.03em; line-height: 1.05;
+  color: var(--ev-tinta) !important;
+}
+.pie__marca > p { max-width: 42ch; }
+
+/* ── Móvil ─────────────────────────────────────────────────────────────── */
+
+@media (max-width: 1100px) {
+  .vista__clave { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .vista { grid-template-columns: minmax(0, 1fr); }
+  .pie__club { grid-template-columns: auto minmax(0, 1fr); }
+  .pie__club-ir { grid-column: 1 / -1; justify-content: center; }
+  .pie__pulpo { width: 76px; height: 76px; padding: 7px 10px 3px; }
+}
+@media (max-width: 640px) {
+  .podio-premios { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .podio-premios .trofeo,
+  .podio-premios .trofeo--1 {
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .podio-premios .trofeo--1 { order: -1; }
+  .trofeo__tarjeta { grid-column: 2; grid-row: 1; justify-items: start; text-align: left; }
+  .podio-premios .trofeo__piezas { justify-content: flex-start; }
+  .trofeo__escalon { grid-column: 1; grid-row: 1; height: auto; box-shadow: inset 3px 0 0 var(--metal); }
+  .podio-premios .trofeo--1 .trofeo__tarjeta { box-shadow: none; }
+  .emision__marcador { gap: 10px; }
+  .emision__lado { flex-direction: column; font-size: 16px; text-align: center; b { overflow-wrap: normal; } }
+  .emision__lado--b { flex-direction: column-reverse; text-align: center; }
+  .emision__cifras { font-size: 34px; gap: 4px; }
+  .premio__extra { justify-content: flex-start; }
+  .cruce { padding-inline: 12px; }
+  .cruce__fila { gap: 8px; }
+  .cruce__lado { font-size: 14px; }
+  .cruce__lado .avatar { display: none; }
+  .cruce__centro { font-size: 19px; gap: 4px; }
+  .regla { padding: 16px; }
+}
+@media (max-width: 560px) {
+  /* En el teléfono el nombre manda: el récord de partidas se queda en la ficha del jugador. */
+  .tabla__partidas-c { display: none; }
+}
+@media (max-width: 420px) {
+  .vista__clave { gap: 8px; }
+  .clave { padding: 14px 14px 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clave--vivo .clave__valor::before { animation: none; }
+}
