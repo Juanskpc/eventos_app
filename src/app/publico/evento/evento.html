@@ -589,7 +589,8 @@
     <img class="banda__foto" src="img/publico.webp" width="2000" height="1333"
          alt="El público de un torneo bajo las luces del escenario."
          loading="lazy" decoding="async">
-    @if (e.fecha_inicio) {
+    <!-- Solo mientras no ha empezado: en juego o terminado, «Empieza el…» ya no informa. -->
+    @if (e.fecha_inicio && !['en_curso', 'finalizado', 'cancelado', 'archivado'].includes(e.estado)) {
       <p class="banda__pie">Empieza el {{ e.fecha_inicio | date: "d 'de' MMMM 'a las' h:mm a" }}, {{ donde() }}.</p>
     }
   </section>
@@ -648,6 +649,8 @@
     formulario**. Dónde cae dentro de la página lo decide el estado: con cupo abierto es lo
     primero que se ve después de la franja; lleno o cerrado, baja.
   -->
+  <!-- Con el torneo en juego o terminado, las inscripciones ya no son noticia (2026-12-11). -->
+  @if (!['en_curso', 'finalizado', 'cancelado', 'archivado'].includes(e.estado)) {
   <section class="inscribirse" id="inscripcion" [style.order]="orden('inscripcion')"
            aria-labelledby="inscribirse-h" data-testid="inscripcion">
     <div class="inscribirse__dicho">
@@ -665,7 +668,7 @@
           <p class="panel-cierre__rotulo"><span class="vivo">Abiertas</span> Las inscripciones cierran en</p>
           <ng-container *ngTemplateOutlet="marcador; context: { $implicit: k, grande: true }" />
         </div>
-      } @else if (cuentaAtras(); as falta) {
+      } @else if (e.estado === 'inscripcion_abierta' && cuentaAtras(); as falta) {
         <p class="inscribirse__cola">
           Cierra en <time [attr.datetime]="e.inscripcion_hasta">{{ falta }}</time>.
         </p>
@@ -984,6 +987,7 @@
       }
     </div>
   </section>
+  }
 
   <!-- ══ REGLAMENTO ═════════════════════════════════════════════════════ -->
   @if (e.reglamento) {
