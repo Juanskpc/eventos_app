@@ -781,6 +781,12 @@ export class EventoPublico implements OnDestroy {
   //   invita a mandarlo otra vez, y la segunda vez el error sería «ese número ya está inscrito».
 
   readonly inscripcion = computed(() => this._pagina()?.inscripcion ?? null);
+
+  /** Los datos básicos que pide este evento; sin el bloque, lo de siempre. */
+  readonly basicos = computed(() => this.inscripcion()?.basicos ?? {
+    movil: 'obligatorio' as const, email: 'opcional' as const,
+    etiqueta_nombre: null, ayuda_nombre: null,
+  });
   readonly esEquipo = computed(() => this.evento()?.tipo_participante === 'equipo');
 
   /** Lo que se pregunta una vez por inscripción. */
@@ -945,7 +951,7 @@ export class EventoPublico implements OnDestroy {
 
   escribirNombre(valor: string): void { this._nombre.set(valor); this.olvidarError('nombre'); }
   escribirTelefono(valor: string): void { this._telefono.set(valor); this.olvidarError('telefono'); }
-  escribirEmail(valor: string): void { this._email.set(valor); }
+  escribirEmail(valor: string): void { this._email.set(valor); this.olvidarError('email'); }
 
   escribirJugador(i: number, valor: string): void {
     this._jugadores.update((lista) => lista.map((m, j) => (j === i ? { ...m, nombre: valor } : m)));
@@ -1047,11 +1053,16 @@ export class EventoPublico implements OnDestroy {
         mensaje: this.esEquipo() ? 'El equipo necesita un nombre.' : 'Pon tu nombre de jugador.',
       });
     }
-    if (telefono.replace(/\D/g, '').length < 7) {
+    const pide = this.basicos();
+    if (pide.movil !== 'no' && (pide.movil === 'obligatorio' || telefono)
+        && telefono.replace(/\D/g, '').length < 7) {
       locales.push({
         clave: 'telefono', por_jugador: false, jugador: null,
-        mensaje: 'Pon un móvil que sirva: es con lo que entrarás a ver tu partido.',
+        mensaje: telefono ? 'Ese móvil no parece completo.' : 'Falta tu número de móvil.',
       });
+    }
+    if (pide.email === 'obligatorio' && !this._email().trim()) {
+      locales.push({ clave: 'email', por_jugador: false, jugador: null, mensaje: 'Falta tu correo.' });
     }
     if (this.preguntaEdad() && this._esMenor() === null) {
       locales.push({
@@ -1077,8 +1088,8 @@ export class EventoPublico implements OnDestroy {
     try {
       const acuse = await this.api.inscribirse(this.slug, {
         nombre,
-        telefono,
-        email: this._email().trim() || null,
+        telefono: this.basicos().movil === 'no' ? null : telefono || null,
+        email: this.basicos().email === 'no' ? null : this._email().trim() || null,
         datos: this._datos(),
         miembros: this.esEquipo()
           ? this._jugadores().filter((m) => m.nombre.trim().length > 0)

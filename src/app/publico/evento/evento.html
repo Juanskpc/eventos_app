@@ -652,33 +652,45 @@
 
           <div class="campo">
             <label class="campo__et" for="f-nombre">
-              {{ esEquipo() ? 'Nombre del equipo' : 'Tu nombre de jugador' }}
+              {{ basicos().etiqueta_nombre || (esEquipo() ? 'Nombre del equipo' : 'Tu nombre de jugador') }}
             </label>
             <input class="campo__dato" id="f-nombre" name="nombre" type="text" maxlength="80"
                    autocomplete="off" required
                    [class.campo__dato--mal]="errorDe('nombre')"
                    [value]="nombre()" (input)="escribirNombre($any($event.target).value)">
+            @if (basicos().ayuda_nombre; as ayuda) { <p class="campo__ayuda">{{ ayuda }}</p> }
             @if (errorDe('nombre'); as mal) { <p class="campo__mal">{{ mal }}</p> }
           </div>
 
-          <div class="campo">
-            <label class="campo__et" for="f-tel">
-              {{ esEquipo() ? 'Tu móvil, el del capitán' : 'Tu móvil' }}
-            </label>
-            <input class="campo__dato" id="f-tel" name="telefono" type="tel" inputmode="tel"
-                   maxlength="25" autocomplete="tel" required
-                   [class.campo__dato--mal]="errorDe('telefono')"
-                   [value]="telefono()" (input)="escribirTelefono($any($event.target).value)">
-            <p class="campo__ayuda">Con esto entrarás a ver y reportar tu partido. No se publica.</p>
-            @if (errorDe('telefono'); as mal) { <p class="campo__mal">{{ mal }}</p> }
-          </div>
+          <!-- Móvil y correo: el organizador decide si se piden, y si son obligatorios. -->
+          @if (basicos().movil !== 'no') {
+            <div class="campo">
+              <label class="campo__et" for="f-tel">
+                {{ esEquipo() ? 'Tu móvil, el del capitán' : 'Tu móvil' }}
+                @if (basicos().movil === 'opcional') { <span class="campo__opt">(opcional)</span> }
+              </label>
+              <input class="campo__dato" id="f-tel" name="telefono" type="tel" inputmode="tel"
+                     maxlength="25" autocomplete="tel" [required]="basicos().movil === 'obligatorio'"
+                     [class.campo__dato--mal]="errorDe('telefono')"
+                     [value]="telefono()" (input)="escribirTelefono($any($event.target).value)">
+              <p class="campo__ayuda">Por aquí te avisa el organizador. No se publica.</p>
+              @if (errorDe('telefono'); as mal) { <p class="campo__mal">{{ mal }}</p> }
+            </div>
+          }
 
-          <div class="campo">
-            <label class="campo__et" for="f-mail">Correo <span class="campo__opt">(opcional)</span></label>
-            <input class="campo__dato" id="f-mail" name="email" type="email" maxlength="120"
-                   autocomplete="email"
-                   [value]="email()" (input)="escribirEmail($any($event.target).value)">
-          </div>
+          @if (basicos().email !== 'no') {
+            <div class="campo">
+              <label class="campo__et" for="f-mail">
+                Correo
+                @if (basicos().email === 'opcional') { <span class="campo__opt">(opcional)</span> }
+              </label>
+              <input class="campo__dato" id="f-mail" name="email" type="email" maxlength="120"
+                     autocomplete="email" [required]="basicos().email === 'obligatorio'"
+                     [class.campo__dato--mal]="errorDe('email')"
+                     [value]="email()" (input)="escribirEmail($any($event.target).value)">
+              @if (errorDe('email'); as mal) { <p class="campo__mal">{{ mal }}</p> }
+            </div>
+          }
 
           <!-- Lo que este torneo pregunta una vez. Sale de `evento_campo`: añadir un juego nuevo no
                toca esta plantilla. -->

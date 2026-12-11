@@ -8,6 +8,7 @@ import {
   CampoEvento, EventoApiService, EventoFicha, Juego,
 } from '../../core/services/evento-api.service';
 import { PLANTILLAS } from '../../publico/evento/plantillas';
+import { premiosDe } from '../../publico/evento/cuadro';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -57,6 +58,9 @@ export class PanelEventoFicha {
   readonly form = signal<FormEvento>(formVacio());
   /** La ficha tal como llegó, para saber si hay cambios sin guardar. */
   private original = signal<FormEvento>(formVacio());
+
+  /** Lo que la página pública sacará del texto de premios: el mismo cálculo que el portal. */
+  readonly vistaPremios = computed(() => premiosDe(this.form().premios));
 
   readonly puedeEditar = computed(() => this.auth.puedeHacer('eventos_crear'));
   readonly puedeEliminar = computed(() => this.auth.puedeHacer('eventos_eliminar'));
@@ -377,9 +381,16 @@ export class PanelEventoFicha {
   }
 
   private mensaje(err: unknown, porDefecto: string): string {
-    const e = err as { error?: { message?: string; data?: { falta?: string[] } } };
+    const e = err as {
+      error?: { message?: string; data?: { falta?: string[] }; errors?: { msg?: string; path?: string }[] };
+    };
     const falta = e?.error?.data?.falta;
     if (falta?.length) return `Falta ${falta.join(', ')}.`;
+    // Un 422 de validación trae el campo exacto: «Parámetros inválidos» a secas no dice cuál.
+    const campo = e?.error?.errors?.find((x) => x.msg && x.msg !== 'Invalid value');
+    if (campo?.msg) return campo.msg;
+    const crudo = e?.error?.errors?.[0]?.path;
+    if (crudo) return `Revisa el campo «${crudo.replace(/_/g, ' ')}».`;
     return e?.error?.message || porDefecto;
   }
 }
@@ -405,6 +416,10 @@ interface FormEvento {
   inscripcion_aprobacion: boolean;
   admite_menores: boolean;
   politica_url: string;
+  pide_movil: string;
+  pide_email: string;
+  etiqueta_nombre: string;
+  ayuda_nombre: string;
   tipo_participante: string;
   jugadores_titulares: string;
   jugadores_suplentes: string;
@@ -428,6 +443,7 @@ function formVacio(): FormEvento {
     fecha_inicio: '', fecha_fin: '', inscripcion_desde: '', inscripcion_hasta: '',
     cupo_maximo: '', permite_lista_espera: true, inscripcion_aprobacion: false,
     admite_menores: false, politica_url: '',
+    pide_movil: 'obligatorio', pide_email: 'opcional', etiqueta_nombre: '', ayuda_nombre: '',
     tipo_participante: 'individual', jugadores_titulares: '', jugadores_suplentes: '0',
     id_juego: '', juego_otro: '',
     reporta_resultado: 'participante', minutos_confirmacion: '30', checkin_minutos_antes: '',
@@ -456,6 +472,10 @@ function aFormulario(f: EventoFicha): FormEvento {
     inscripcion_aprobacion: f.inscripcion_aprobacion === true,
     admite_menores: f.admite_menores === true,
     politica_url: f.politica_url ?? '',
+    pide_movil: f.pide_movil ?? 'obligatorio',
+    pide_email: f.pide_email ?? 'opcional',
+    etiqueta_nombre: f.etiqueta_nombre ?? '',
+    ayuda_nombre: f.ayuda_nombre ?? '',
     tipo_participante: f.tipo_participante,
     jugadores_titulares: f.jugadores_titulares === null ? '' : String(f.jugadores_titulares),
     jugadores_suplentes: f.jugadores_suplentes === null ? '0' : String(f.jugadores_suplentes),
@@ -520,6 +540,10 @@ function aPayload(form: FormEvento, ficha: EventoFicha): Record<string, unknown>
     inscripcion_aprobacion: form.inscripcion_aprobacion,
     admite_menores: form.admite_menores,
     politica_url: textoONull(form.politica_url),
+    pide_movil: form.pide_movil || 'obligatorio',
+    pide_email: form.pide_email || 'opcional',
+    etiqueta_nombre: textoONull(form.etiqueta_nombre),
+    ayuda_nombre: textoONull(form.ayuda_nombre),
 
     tipo_participante: form.tipo_participante || ficha.tipo_participante,
     jugadores_titulares: numeroONull(form.jugadores_titulares),

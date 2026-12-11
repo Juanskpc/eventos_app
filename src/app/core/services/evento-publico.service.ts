@@ -170,6 +170,17 @@ export interface CampoFormulario {
  * venir `true` hasta un minuto después del cierre, porque la respuesta está cacheada; lo que
  * decide de verdad es el POST, que vuelve a evaluarla.
  */
+/** Cómo pide la inscripción un dato básico. */
+export type ModoDato = 'obligatorio' | 'opcional' | 'no';
+
+export interface DatosBasicos {
+  movil: ModoDato;
+  email: ModoDato;
+  /** El rótulo del nombre («Riot ID (Nombre#TAG)»). Null = el de siempre. */
+  etiqueta_nombre: string | null;
+  ayuda_nombre: string | null;
+}
+
 export interface InscripcionPublica {
   abierta: boolean;
   code: string | null;
@@ -179,6 +190,11 @@ export interface InscripcionPublica {
   /** Si el organizador revisa cada solicitud. Se dice ANTES de llenar el formulario. */
   requiere_aprobacion: boolean;
   campos: CampoFormulario[];
+  /**
+   * Qué datos básicos pide ESTE evento (2026-12-10). Opcional en el tipo: un backend anterior no
+   * lo manda, y entonces vale lo de siempre (móvil obligatorio, correo opcional).
+   */
+  basicos?: DatosBasicos;
   /**
    * Lo que hay que autorizar, **con el texto ya escrito por el backend**.
    *
@@ -204,7 +220,7 @@ export interface MiembroEnviado {
 
 export interface InscripcionEnviada {
   nombre: string;
-  telefono: string;
+  telefono: string | null;
   email: string | null;
   datos: Record<string, unknown>;
   miembros: MiembroEnviado[];

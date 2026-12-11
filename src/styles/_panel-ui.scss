@@ -258,10 +258,17 @@
  * mide. `.ancho-2` y `.ancho-3` siguen valiendo: span y `1 / -1` no dependen del número.
  */
 .rejilla {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+  /*
+   * 230 px y no 200: el campo de fecha y hora del navegador NO encoge por debajo de lo que miden
+   * sus casillas (dd/mm/aaaa --:-- y el icono, ~215 px) y con pistas de 200 se montaba encima del
+   * campo de al lado. El `min-width: 0` de la etiqueta es la otra mitad: sin él la etiqueta crece
+   * con el campo y empuja la rejilla fuera de la tarjeta.
+   */
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px;
 
-  label { display: grid; gap: 6px; align-content: start; font-size: 13px; font-weight: 500; color: var(--p-tinta-2); }
+  label { display: grid; gap: 6px; align-content: start; min-width: 0; font-size: 13px; font-weight: 500; color: var(--p-tinta-2); }
   @include controles;
+  input[type='datetime-local'] { min-width: 0; padding: 0 8px; }
 }
 .ancho-2 { grid-column: span 2; }
 .ancho-3 { grid-column: 1 / -1; }

@@ -321,15 +321,62 @@
       <summary><h2>Lo que se le pregunta al inscribirse</h2></summary>
 
       <p class="nota">
-        Esto es lo que ve quien abre la página pública y pide su cupo. El nombre, el teléfono y el
-        correo ya se piden siempre: aquí va lo del torneo — el Riot ID, la universidad, la talla de
-        la camiseta.
+        Esto es lo que ve quien abre la página pública y pide su cupo. Arriba, los datos básicos:
+        decides cómo se llama el nombre y si pides móvil y correo. Debajo, lo propio del torneo —
+        el Riot ID, la universidad, la talla de la camiseta.
       </p>
 
+      <!-- Los datos básicos son columnas del EVENTO: se guardan con «Guardar» del pie, no con
+           «Guardar el formulario», que es el de las preguntas. -->
+      <div class="basicos">
+        <h3 class="basicos__titulo">Datos básicos</h3>
+        <div class="rejilla">
+          <label>
+            <span>Cómo se llama el nombre</span>
+            <input type="text" name="etiqueta_nombre" maxlength="60" [disabled]="!puedeEditar()"
+                   [placeholder]="form().tipo_participante === 'equipo' ? 'Nombre del equipo' : 'Tu nombre de jugador'"
+                   [ngModel]="form().etiqueta_nombre" (ngModelChange)="campo('etiqueta_nombre', $event)">
+          </label>
+          <label>
+            <span>Ayuda bajo el nombre</span>
+            <input type="text" name="ayuda_nombre" maxlength="160" [disabled]="!puedeEditar()"
+                   placeholder="Es el que sale en el cuadro"
+                   [ngModel]="form().ayuda_nombre" (ngModelChange)="campo('ayuda_nombre', $event)">
+          </label>
+          <label>
+            <span>Móvil</span>
+            <select name="pide_movil" [disabled]="!puedeEditar()"
+                    [ngModel]="form().pide_movil" (ngModelChange)="campo('pide_movil', $event)">
+              <option value="obligatorio" [selected]="form().pide_movil === 'obligatorio'">Obligatorio</option>
+              <option value="opcional" [selected]="form().pide_movil === 'opcional'">Opcional</option>
+              <option value="no" [selected]="form().pide_movil === 'no'">No pedirlo</option>
+            </select>
+          </label>
+          <label>
+            <span>Correo</span>
+            <select name="pide_email" [disabled]="!puedeEditar()"
+                    [ngModel]="form().pide_email" (ngModelChange)="campo('pide_email', $event)">
+              <option value="obligatorio" [selected]="form().pide_email === 'obligatorio'">Obligatorio</option>
+              <option value="opcional" [selected]="form().pide_email === 'opcional'">Opcional</option>
+              <option value="no" [selected]="form().pide_email === 'no'">No pedirlo</option>
+            </select>
+          </label>
+        </div>
+        <p class="nota">
+          El nombre siempre se pide: es lo que sale en el cuadro y en la tabla. Estos cuatro se
+          guardan con <b>Guardar</b>, abajo.
+          @if (form().pide_movil !== 'obligatorio') {
+            Sin móvil obligatorio, dos envíos de la misma persona pueden quedar como dos inscritos
+            (se reconoce por el correo si lo hay) y no tendrás por dónde avisarle.
+          }
+        </p>
+      </div>
+
+      <h3 class="basicos__titulo">Preguntas del torneo</h3>
       @if (campos().length === 0) {
         <p class="nota nota--vacia">
-          Sin campos, el formulario pide solo el nombre y el teléfono. Para un torneo de LoL,
-          eso deja al organizador buscando los Riot ID por WhatsApp.
+          Sin preguntas, el formulario pide solo los datos básicos. Para un torneo de LoL, eso deja
+          al organizador buscando los Riot ID por WhatsApp.
         </p>
       }
 
@@ -436,9 +483,31 @@
         </label>
         <label class="ancho-3">
           <span>Premios</span>
-          <textarea name="premios" rows="2" maxlength="8000" [disabled]="!puedeEditar()"
+          <textarea name="premios" rows="5" maxlength="8000" [disabled]="!puedeEditar()"
+                    placeholder="Campeón: $300.000 y un mouse gamer&#10;Subcampeón: $150.000&#10;Tercer puesto: skin a elección&#10;Todos los inscritos: rol especial en el Discord"
                     [ngModel]="form().premios" (ngModelChange)="campo('premios', $event)"></textarea>
         </label>
+        <div class="ancho-3 premios-guia">
+          <p class="nota">
+            Un premio por línea, empezando por el puesto y dos puntos: <b>Campeón:</b>,
+            <b>Subcampeón:</b>, <b>Tercer puesto:</b>, <b>Cuarto puesto:</b> (o <b>1.º:</b>,
+            <b>2.º:</b>…). Así la página los pone en el podio. Separa con «y» o «+» las cosas de un
+            mismo premio y cada una sale con su icono. Lo que no empiece por un puesto sale debajo,
+            como «Además».
+          </p>
+          @if (vistaPremios().puestos.length) {
+            <ul class="premios-vista" aria-label="Así se verá en la página">
+              @for (p of vistaPremios().puestos; track p.puesto) {
+                <li><span class="chip">{{ p.titulo }}</span> {{ p.premio }}</li>
+              }
+              @for (a of vistaPremios().ademas; track $index) {
+                <li><span class="chip">Además</span> {{ a }}</li>
+              }
+            </ul>
+          } @else if (form().premios) {
+            <p class="nota">Ninguna línea empieza por un puesto: la página lo mostrará como texto, sin podio.</p>
+          }
+        </div>
         <label class="ancho-3">
           <span>Reglamento</span>
           <textarea name="reglamento" rows="6" maxlength="20000" [disabled]="!puedeEditar()"
@@ -527,7 +596,7 @@
         @if (form().reporta_resultado === 'participante') {
           <label>
             <span>Minutos para confirmar</span>
-            <input type="number" name="minutos_confirmacion" min="15" max="1440" inputmode="numeric"
+            <input type="number" name="minutos_confirmacion" min="5" max="1440" inputmode="numeric"
                    [disabled]="!puedeEditar()"
                    [ngModel]="form().minutos_confirmacion"
                    (ngModelChange)="campo('minutos_confirmacion', $event)">

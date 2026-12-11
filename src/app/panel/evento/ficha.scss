@@ -6,8 +6,9 @@
  *
  * ## El ancho
  *
- * Con `max-width: 920px` la ficha dejaba dos tercios de un monitor de 27" en blanco. Pero
- * tampoco es un tablero: estirar un formulario a 2.500 px da campos de medio metro.
+ * Sin tope de ancho (2026-12-10): con 1.800 px quedaba una franja vacía a la derecha en pantallas
+ * grandes, al lado de la cabecera que sí llega al borde. Los campos no salen de medio metro porque
+ * la rejilla de cada bloque es `auto-fit`: con más ancho caben más columnas, no columnas más anchas.
  *
  * El reparto sale de lo que ya es cada bloque. Los dos que están SIEMPRE abiertos («Qué es y
  * cuándo», «Cómo se entra») son dos formularios largos y van uno al lado del otro. Los
@@ -38,7 +39,6 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 14px;
-  max-width: 1800px;
 }
 
 @media (min-width: 1100px) {
@@ -99,6 +99,24 @@
 .pie__separador { flex: 1 1 auto; }
 
 .acceso { margin-top: var(--spacing-md); }
+
+/* ── Los datos básicos de la inscripción ─────────────────────────────── */
+
+.basicos { margin: var(--spacing-md) 0 var(--spacing-lg); }
+.basicos__titulo {
+  margin: var(--spacing-md) 0 var(--spacing-sm);
+  font-size: var(--font-size-sm); font-weight: 700; color: var(--p-tinta);
+}
+
+/* ── La guía de los premios ──────────────────────────────────────────── */
+
+.premios-guia { display: grid; gap: 8px; }
+.premios-vista {
+  display: grid; gap: 6px; margin: 0; padding: 12px 14px; list-style: none;
+  background: var(--p-tenue); border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+  font-size: var(--font-size-sm); color: var(--p-tinta);
+  .chip { margin-right: 6px; }
+}
 
 @media (max-width: 760px) {
   .pie { position: static; box-shadow: none; }

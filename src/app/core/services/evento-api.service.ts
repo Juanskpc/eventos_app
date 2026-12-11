@@ -127,6 +127,11 @@ export interface EventoFicha {
   admite_menores: boolean;
   /** La política de datos del ORGANIZADOR, que es el Responsable. */
   politica_url: string | null;
+  /** Qué datos básicos pide la inscripción (2026-12-10). Opcionales: un backend anterior no los trae. */
+  pide_movil?: 'obligatorio' | 'opcional' | 'no';
+  pide_email?: 'obligatorio' | 'opcional' | 'no';
+  etiqueta_nombre?: string | null;
+  ayuda_nombre?: string | null;
 
   tipo_participante: string;
   jugadores_titulares: number | null;
