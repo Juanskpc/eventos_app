@@ -389,8 +389,8 @@
             <p class="llave__ayuda">Pasa el ratón por una serie para ver a dónde va el ganador.</p>
           }
 
-          <!-- ── LA LIGA (suizo): líderes, tabla y jornadas ──────────────────── -->
-          @if (fase.formato === 'suizo') {
+          <!-- ── LA TABLA (suizo y liga): líderes, tabla y jornadas ──────────── -->
+          @if (fase.formato !== 'eliminacion_simple') {
             @if (fase.clasificacion.length >= 3) {
               <ol class="lideres" aria-label="Los tres primeros">
                 @for (fila of fase.clasificacion.slice(0, 3); track fila.nombre; let i = $index) {
@@ -424,7 +424,7 @@
 
             <div class="suizo">
               <table class="tabla" data-testid="clasificacion">
-                <caption class="tabla__pie">{{ reglaDesempate(fase) }}</caption>
+                <caption class="tabla__pie">{{ reglaPuntos(fase) }} {{ reglaDesempate(fase) }}</caption>
                 <thead>
                   <tr>
                     <th scope="col" class="tabla__num">#</th>

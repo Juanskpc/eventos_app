@@ -359,7 +359,7 @@ export class EventoPublico implements OnDestroy {
     if (fase) {
       pon(
         'Formato',
-        `${fase.formato === 'suizo' ? 'Suizo' : 'Eliminación directa'}, al mejor de ${fase.mejor_de}`,
+        `${fase.formato === 'suizo' ? 'Suizo' : fase.formato === 'liga' ? 'Todos contra todos' : 'Eliminación directa'}, al mejor de ${fase.mejor_de}`,
       );
     }
     pon('Cupo', c ? (c.maximo === null ? `${c.confirmados} inscritos` : `${c.confirmados} de ${c.maximo}`) : null);
@@ -559,7 +559,9 @@ export class EventoPublico implements OnDestroy {
     const partes: string[] = [];
     partes.push(fase.formato === 'eliminacion_simple'
       ? 'Eliminación directa'
-      : `Suizo a ${fase.total_rondas} ${fase.total_rondas === 1 ? 'ronda' : 'rondas'}`);
+      : fase.formato === 'liga'
+        ? `Todos contra todos${fase.vueltas === 2 ? ' a ida y vuelta' : ''}, ${fase.total_rondas} ${fase.total_rondas === 1 ? 'jornada' : 'jornadas'}`
+        : `Suizo a ${fase.total_rondas} ${fase.total_rondas === 1 ? 'ronda' : 'rondas'}`);
     partes.push(fase.mejor_de === 1 ? 'a un partido' : `al mejor de ${fase.mejor_de}`);
     partes.push(`${fase.participantes} participantes`);
 
@@ -590,6 +592,9 @@ export class EventoPublico implements OnDestroy {
       for (const clave of Object.keys(fila.desempate || {})) calculados.add(clave);
     }
     const enOrden = (fase.desempates || []).filter((c) => calculados.has(c));
+    // En una liga todos jugaron contra los mismos: Buchholz y OMW% no separan a nadie y serían
+    // columnas de ruido. Solo lo que está en su cadena.
+    if (fase.formato === 'liga') return enOrden;
     const sobrantes = [...calculados].filter((c) => !enOrden.includes(c));
     return [...enOrden, ...sobrantes];
   }
@@ -613,9 +618,28 @@ export class EventoPublico implements OnDestroy {
     return nombres[clave] ?? clave;
   }
 
+  /** «Victoria 3 · empate 1 · derrota 0. Pasan los 4 primeros.» La otra regla de la tabla. */
+  reglaPuntos(fase: FasePublica): string {
+    const p = fase.puntos;
+    const partes: string[] = [];
+    if (p) {
+      const n = (v: number) => String(v).replace('.', ',');
+      partes.push(p.empate === 0 && p.derrota === 0
+        ? `Cada victoria suma ${n(p.victoria)} ${p.victoria === 1 ? 'punto' : 'puntos'}.`
+        : `Victoria ${n(p.victoria)}, empate ${n(p.empate)}, derrota ${n(p.derrota)}.`);
+    }
+    if (fase.clasifican) partes.push(`Pasan los ${fase.clasifican} primeros.`);
+    return partes.join(' ');
+  }
+
   /** «Empates: Buchholz, luego OMW.» Es la regla, y va donde se mira la tabla. */
   reglaDesempate(fase: FasePublica): string {
-    const claves = this.desempatesDe(fase).map((c) => this.nombreDesempate(c));
+    // La regla es la cadena entera, aunque algún criterio (el directo) no sea una columna.
+    const frase: Record<string, string> = {
+      directo: 'el enfrentamiento directo', dif_partidas: 'la diferencia de partidas',
+    };
+    const cadena = fase.desempates?.length ? fase.desempates : this.desempatesDe(fase);
+    const claves = cadena.map((c) => frase[c] ?? this.nombreDesempate(c));
     if (!claves.length) return '';
     if (claves.length === 1) return `Los empates los decide ${claves[0]}.`;
     return `Los empates los decide ${claves[0]}, y después ${claves.slice(1).join(', ')}.`;

@@ -91,6 +91,25 @@
         Crea una fase, elige el formato y sortea. Hasta que no sortees no se escribe ningún partido,
         así que puedes cambiar de idea todas las veces que quieras.
       </p>
+      <!-- Plantillas rápidas (2026-12-10): el formato más pedido sale de un clic, con sus dos fases. -->
+      <div class="planes">
+        <button class="plan" type="button" [disabled]="trabajando()" (click)="crearPlan('liga_playoffs')">
+          <b>Todos contra todos + semifinales</b>
+          <span>Liga entre todos; los 4 primeros pasan a semis (1.º vs 4.º, 2.º vs 3.º) al mejor de 3 y final al mejor de 5.</span>
+        </button>
+        <button class="plan" type="button" [disabled]="trabajando()" (click)="crearPlan('liga')">
+          <b>Solo todos contra todos</b>
+          <span>Cada uno juega contra todos y la tabla decide el podio.</span>
+        </button>
+        <button class="plan" type="button" [disabled]="trabajando()" (click)="abrirNueva('eliminacion_simple')">
+          <b>Eliminación directa</b>
+          <span>Se pierde y se va a casa.</span>
+        </button>
+        <button class="plan" type="button" [disabled]="trabajando()" (click)="abrirNueva('suizo')">
+          <b>Suizo</b>
+          <span>Rondas contra quien va como tú, sin eliminar a nadie.</span>
+        </button>
+      </div>
       @if (!ev.puede_generar) {
         <p class="vacio__falta">
           Para sortear hace falta cerrar las inscripciones del evento: quien se inscriba después del
@@ -115,6 +134,13 @@
             @if (d.fase.formato === 'suizo' && d.fase.rondas) {
               <li class="chip">{{ d.fase.rondas }} rondas</li>
             }
+            @if (d.fase.formato === 'liga') {
+              <li class="chip">{{ d.fase.config?.vueltas === 2 ? 'Ida y vuelta' : 'Una vuelta' }}</li>
+              @if (d.fase.rondas) { <li class="chip">{{ d.fase.rondas }} jornadas</li> }
+            }
+            @if (conTabla(d.fase.formato) && textoPuntos()) { <li class="chip">{{ textoPuntos() }}</li> }
+            @if (d.fase.config?.mejor_de_semifinal) { <li class="chip">Semifinales Bo{{ d.fase.config?.mejor_de_semifinal }}</li> }
+            @if (d.fase.config?.mejor_de_final) { <li class="chip">Final Bo{{ d.fase.config?.mejor_de_final }}</li> }
             @if (d.fase.tercer_puesto) { <li class="chip">Con tercer puesto</li> }
             @if (d.fase.clasifican) { <li class="chip">Clasifican {{ d.fase.clasifican }}</li> }
             <li class="chip">{{ etiquetaSiembra(d.fase.siembra) }}</li>
@@ -415,6 +441,9 @@
       <small>
         @if (f.formato === 'suizo') {
           Nadie se elimina: se juega contra quien va como tú y manda la tabla.
+        } @else if (f.formato === 'liga') {
+          Cada uno juega contra todos los demás. El calendario sale entero al sortear y manda la
+          tabla: los primeros ganan, o pasan a la fase siguiente si pones cuántos clasifican.
         } @else {
           Se pierde y se va a casa. Con participantes que no son potencia de dos, los mejores
           sembrados pasan directo la primera ronda.
@@ -438,7 +467,7 @@
         }
       </select>
       <!-- Solo impares, y no es un capricho: en un Bo2 el 1-1 es empate y no habría quién pase. -->
-      <small>Cuántas partidas hay que ganar. Siempre impar.</small>
+      <small>{{ f.formato === 'eliminacion_simple' ? 'El de cada serie de la llave' : 'El de cada partido' }}. Siempre impar.</small>
     </label>
 
     @if (f.formato === 'suizo') {
@@ -449,7 +478,39 @@
                (ngModelChange)="destino === 'nueva' ? campoNueva('rondas', $event) : campoConfig('rondas', $event)" />
         <small>En blanco: las que hagan falta para que el primero sea creíble.</small>
       </label>
+    } @else if (f.formato === 'liga') {
+      <label class="campo campo--corto">
+        <span>Vueltas</span>
+        <select [ngModel]="f.vueltas" name="vueltas"
+                (ngModelChange)="destino === 'nueva' ? campoNueva('vueltas', $event) : campoConfig('vueltas', $event)">
+          <option value="1" [selected]="f.vueltas === '1'">Una (ida)</option>
+          <option value="2" [selected]="f.vueltas === '2'">Dos (ida y vuelta)</option>
+        </select>
+        <small>Con dos, cada pareja se cruza dos veces.</small>
+      </label>
     } @else {
+      <label class="campo campo--corto">
+        <span>Semifinales</span>
+        <select [ngModel]="f.mejor_de_semifinal" name="mejorDeSemi"
+                (ngModelChange)="destino === 'nueva' ? campoNueva('mejor_de_semifinal', $event) : campoConfig('mejor_de_semifinal', $event)">
+          <option value="" [selected]="!f.mejor_de_semifinal">Igual que la fase</option>
+          @for (n of ['1', '3', '5', '7']; track n) {
+            <option [value]="n" [selected]="n === f.mejor_de_semifinal">Bo{{ n }}</option>
+          }
+        </select>
+        <small>El «mejor de» de las semifinales.</small>
+      </label>
+      <label class="campo campo--corto">
+        <span>Final</span>
+        <select [ngModel]="f.mejor_de_final" name="mejorDeFinal"
+                (ngModelChange)="destino === 'nueva' ? campoNueva('mejor_de_final', $event) : campoConfig('mejor_de_final', $event)">
+          <option value="" [selected]="!f.mejor_de_final">Igual que la fase</option>
+          @for (n of ['1', '3', '5', '7']; track n) {
+            <option [value]="n" [selected]="n === f.mejor_de_final">Bo{{ n }}</option>
+          }
+        </select>
+        <small>Y el del tercer puesto, si lo hay.</small>
+      </label>
       <label class="campo campo--interruptor">
         <input type="checkbox" name="tercero" [ngModel]="f.tercer_puesto"
                (ngModelChange)="destino === 'nueva' ? campoNueva('tercer_puesto', $event) : campoConfig('tercer_puesto', $event)" />
@@ -463,7 +524,9 @@
       <input type="number" min="1" max="1024" name="clasifican" placeholder="todos"
              [ngModel]="f.clasifican"
              (ngModelChange)="destino === 'nueva' ? campoNueva('clasifican', $event) : campoConfig('clasifican', $event)" />
-      <small>Cuántos pasan a la fase siguiente. En blanco si esta es la última.</small>
+      <small>
+        Cuántos pasan a la fase siguiente. En blanco si esta es la última@if (conTabla(f.formato)) {: entonces los primeros de la tabla son el podio}.
+      </small>
     </label>
 
     <label class="campo">
@@ -485,7 +548,29 @@
       </small>
     </label>
 
-    @if (f.formato === 'suizo') {
+    @if (conTabla(f.formato)) {
+      <!-- Los puntos de la tabla (2026-12-10). En blanco, los de serie del formato. -->
+      <div class="campo campo--ancho">
+        <span>Puntos de la tabla</span>
+        <div class="puntos">
+          @for (p of [{ k: 'puntos_victoria', t: 'Victoria', i: 0 }, { k: 'puntos_empate', t: 'Empate', i: 1 }, { k: 'puntos_derrota', t: 'Derrota', i: 2 }]; track p.k) {
+            <label class="puntos__casilla">
+              <span>{{ p.t }}</span>
+              <input type="number" min="0" max="100" step="0.5" [name]="p.k"
+                     [placeholder]="puntosDeSerie(f.formato, $any(p.i))" [ngModel]="$any(f)[p.k]"
+                     (ngModelChange)="destino === 'nueva' ? campoNueva($any(p.k), $event) : campoConfig($any(p.k), $event)" />
+            </label>
+          }
+        </div>
+        <small>
+          Cuánto suma cada resultado. En blanco: {{ puntosDeSerie(f.formato, 0) }} por ganar,
+          {{ puntosDeSerie(f.formato, 1) }} por empatar y {{ puntosDeSerie(f.formato, 2) }} por perder.
+          Un empate solo pasa con un «mejor de» par o si lo reporta el staff.
+        </small>
+      </div>
+    }
+
+    @if (conTabla(f.formato)) {
       <div class="campo campo--ancho">
         <span>Desempates, en orden</span>
         <div class="desempates">
@@ -501,7 +586,8 @@
           }
         </div>
         <small>
-          El orden ES la regla. En blanco se usa Buchholz, OMW% y GW%, que es la cadena estándar.
+          El orden ES la regla. En blanco se usa
+          {{ f.formato === 'liga' ? 'el enfrentamiento directo, la diferencia de partidas y GW%' : 'Buchholz, OMW% y GW%, que es la cadena estándar' }}.
           Cuando ni la cadena entera separa, decide la siembra.
         </small>
       </div>

@@ -89,6 +89,12 @@ export class PanelCompeticion {
   readonly clasificacion = computed(() => this.detalle()?.clasificacion ?? []);
 
   readonly esLlave = computed(() => this.fase()?.formato === 'eliminacion_simple');
+
+  /** «Victoria 3 · Empate 1 · Derrota 0», para la cabecera de una fase con tabla. */
+  readonly textoPuntos = computed(() => {
+    const p = this.fase()?.puntos;
+    return p ? `Victoria ${p.victoria} · Empate ${p.empate} · Derrota ${p.derrota}` : '';
+  });
   readonly generada = computed(() => (this.fase()?.estado ?? 'pendiente') !== 'pendiente');
 
   /**
@@ -229,9 +235,54 @@ export class PanelCompeticion {
 
   // ── Crear y configurar ────────────────────────────────────────────────
 
-  abrirNueva(): void {
+  abrirNueva(formato?: string): void {
     this.cerrarTodo();
-    this.nueva.set(formNuevo(this.fases().length + 1));
+    const f = formNuevo(this.fases().length + 1);
+    this.nueva.set(formato ? { ...f, formato } : f);
+  }
+
+  /** ¿El formato se decide por tabla? (suizo y liga) */
+  conTabla(formato: string): boolean {
+    return CON_TABLA.has(formato);
+  }
+
+  /** Lo que se ve en gris dentro del campo de puntos: los de serie del formato. */
+  puntosDeSerie(formato: string, i: 0 | 1 | 2): string {
+    return String(PUNTOS_DE_SERIE[formato]?.[i] ?? '');
+  }
+
+  /**
+   * Las plantillas rápidas del evento sin competición (2026-12-10). «Todos contra todos + semis»
+   * crea las DOS fases de una: la liga con 4 clasificados y la eliminatoria que siembra con su
+   * tabla. Nacen sin sortear, así que todo se puede cambiar después en «Configurar».
+   */
+  async crearPlan(plan: 'liga_playoffs' | 'liga'): Promise<void> {
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!idNegocio || !idEvento) return;
+    this.trabajando.set(true);
+    try {
+      const { fase } = await this.api.crearFase(idEvento, idNegocio, {
+        formato: 'liga', nombre: 'Todos contra todos', mejor_de: 1, orden: 1, siembra: 'aleatoria',
+        clasifican: plan === 'liga_playoffs' ? 4 : null, vueltas: 1,
+      });
+      if (plan === 'liga_playoffs') {
+        await this.api.crearFase(idEvento, idNegocio, {
+          formato: 'eliminacion_simple', nombre: 'Semifinales y final', mejor_de: 3, orden: 2,
+          siembra: 'clasificacion', tercer_puesto: false, mejor_de_final: 5,
+        });
+      }
+      this.avisos.set([
+        plan === 'liga_playoffs'
+          ? 'Listo: todos contra todos y, después, semifinales al mejor de 3 y final al mejor de 5. Revisa los puntos y cuántos pasan en «Configurar».'
+          : 'Listo: todos contra todos. Los primeros de la tabla son el podio.',
+      ]);
+      await this.cargar(fase.id_fase);
+    } catch (err: unknown) {
+      this.error.set(this.mensaje(err, 'No pudimos crear las fases.'));
+    } finally {
+      this.trabajando.set(false);
+    }
   }
 
   cerrarNueva(): void {
@@ -643,6 +694,13 @@ interface FormFase {
   siembra: string;
   desempates: string[];
   orden: number;
+  // En `fase.config` (2026-12-10).
+  puntos_victoria: string;
+  puntos_empate: string;
+  puntos_derrota: string;
+  vueltas: string;
+  mejor_de_semifinal: string;
+  mejor_de_final: string;
 }
 
 interface RespuestaError {
@@ -652,6 +710,16 @@ interface RespuestaError {
 const FORMATOS: Record<string, string> = {
   eliminacion_simple: 'Eliminación simple',
   suizo: 'Suizo de rondas fijas',
+  liga: 'Todos contra todos (liga)',
+};
+
+/** Los formatos que se deciden por tabla: puntos y desempates. */
+const CON_TABLA = new Set(['suizo', 'liga']);
+
+/** Los puntos de serie de cada formato con tabla (los mismos que el backend). */
+const PUNTOS_DE_SERIE: Record<string, [number, number, number]> = {
+  liga: [3, 1, 0],
+  suizo: [1, 0.5, 0],
 };
 
 const SIEMBRAS: Record<string, string> = {
@@ -699,6 +767,12 @@ function formNuevo(orden: number): FormFase {
     siembra: orden === 1 ? 'aleatoria' : 'clasificacion',
     desempates: [],
     orden,
+    puntos_victoria: '',
+    puntos_empate: '',
+    puntos_derrota: '',
+    vueltas: '1',
+    mejor_de_semifinal: '',
+    mejor_de_final: '',
   };
 }
 
@@ -713,7 +787,17 @@ function formDe(fase: Fase): FormFase {
     siembra: fase.siembra ?? 'aleatoria',
     desempates: fase.desempates ?? [],
     orden: fase.orden,
+    puntos_victoria: cifra(fase.config?.puntos?.victoria),
+    puntos_empate: cifra(fase.config?.puntos?.empate),
+    puntos_derrota: cifra(fase.config?.puntos?.derrota),
+    vueltas: String(fase.config?.vueltas ?? 1),
+    mejor_de_semifinal: cifra(fase.config?.mejor_de_semifinal),
+    mejor_de_final: cifra(fase.config?.mejor_de_final),
   };
+}
+
+function cifra(v: number | null | undefined): string {
+  return v === null || v === undefined ? '' : String(v);
 }
 
 /**
@@ -733,12 +817,19 @@ function aEntrada(f: FormFase): FaseEntrada {
     orden: f.orden,
   };
 
-  if (f.formato === 'suizo') {
-    base.rondas = numeroONull(f.rondas);
+  if (CON_TABLA.has(f.formato)) {
+    if (f.formato === 'suizo') base.rondas = numeroONull(f.rondas);
+    else base.vueltas = numeroONull(f.vueltas) ?? 1;
     base.desempates = f.desempates.length ? f.desempates : null;
     base.tercer_puesto = false;
+    // En blanco viaja null: «los de serie del formato».
+    base.puntos_victoria = numeroONull(f.puntos_victoria);
+    base.puntos_empate = numeroONull(f.puntos_empate);
+    base.puntos_derrota = numeroONull(f.puntos_derrota);
   } else {
     base.tercer_puesto = f.tercer_puesto;
+    base.mejor_de_semifinal = numeroONull(f.mejor_de_semifinal);
+    base.mejor_de_final = numeroONull(f.mejor_de_final);
   }
   return base;
 }

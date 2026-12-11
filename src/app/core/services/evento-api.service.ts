@@ -281,6 +281,15 @@ export interface Fase {
   semilla: string | null;
   desempates: string[] | null;
   estado: string;
+  /** Puntos, vueltas y «mejor de» de semifinal y final (2026-12-10). */
+  config?: {
+    puntos?: { victoria?: number; empate?: number; derrota?: number };
+    vueltas?: number;
+    mejor_de_semifinal?: number;
+    mejor_de_final?: number;
+  };
+  /** Los puntos con los que cuenta la tabla, ya resueltos (los suyos o los del formato). */
+  puntos?: { victoria: number; empate: number; derrota: number };
 
   partidos?: number;
   cerrados?: number;
@@ -397,6 +406,12 @@ export interface FaseEntrada {
   tercer_puesto?: boolean;
   siembra?: string;
   desempates?: string[] | null;
+  puntos_victoria?: number | null;
+  puntos_empate?: number | null;
+  puntos_derrota?: number | null;
+  vueltas?: number | null;
+  mejor_de_semifinal?: number | null;
+  mejor_de_final?: number | null;
 }
 
 export interface Modalidad {
