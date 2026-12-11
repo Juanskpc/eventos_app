@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { FasePublica, PartidoPublico } from '../../core/services/evento-publico.service';
 import {
-  agendaDe, avatarDe, claveSerie, destinoDe, enJuego, huecoDe, letrasDeFase, piezasDePremio, premiosDe, rachaDe,
-} from './cuadro';
+  agendaDe, avatarDe, claveSerie, destinoDe, enJuego, huecoDe, letrasDeFase, piezasDePremio, premiosDe, rachaDe, nombrePuesto, premiosDeLista, textoDePremios, listaDesdeTexto } from './cuadro';
 
 function partido(over: Partial<PartidoPublico>): PartidoPublico {
   return {
@@ -184,5 +183,34 @@ describe('piezasDePremio', () => {
     expect(piezasDePremio('Una sorpresa')).toEqual([{ tipo: 'regalo', texto: 'Una sorpresa' }]);
     expect(piezasDePremio('')).toEqual([]);
     expect(piezasDePremio(null)).toEqual([]);
+  });
+});
+
+
+describe('premios estructurados', () => {
+  it('nombra los puestos en los dos estilos', () => {
+    expect([1, 2, 3, 5].map((n) => nombrePuesto(n, 'campeon')))
+      .toEqual(['Campeón', 'Subcampeón', 'Tercer lugar', '5.º lugar']);
+    expect([1, 2, 3, 4].map((n) => nombrePuesto(n, 'puesto')))
+      .toEqual(['1.er puesto', '2.º puesto', '3.er puesto', '4.º puesto']);
+  });
+
+  it('separa puestos y especiales, y los pasa a texto', () => {
+    const lista = [
+      { puesto: 2, titulo: null, premio: '$150.000' },
+      { puesto: null, titulo: 'MVP', premio: 'Skin' },
+      { puesto: 1, titulo: null, premio: '$300.000' },
+    ];
+    const r = premiosDeLista(lista, 'puesto');
+    expect(r.puestos.map((p) => p.titulo)).toEqual(['1.er puesto', '2.º puesto']);
+    expect(r.ademas).toEqual(['MVP: Skin']);
+    expect(textoDePremios(lista)).toBe('Campeón: $300.000\nSubcampeón: $150.000\nMVP: Skin');
+  });
+
+  it('convierte el texto libre de antes en filas', () => {
+    expect(listaDesdeTexto('Campeón: $300.000\nTodos: rol en Discord')).toEqual([
+      { puesto: 1, titulo: null, premio: '$300.000' },
+      { puesto: null, titulo: 'Todos', premio: 'rol en Discord' },
+    ]);
   });
 });

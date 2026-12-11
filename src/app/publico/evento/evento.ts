@@ -13,7 +13,7 @@ import { plantillaDe, tokensDe } from './plantillas';
 import { ICONOS_PREMIO } from './iconos-premio';
 import {
   PremioPuesto, Resultado, agendaDe, avatarDe, claveSerie, destinoDe, enJuego, huecoDe,
-  letrasDeFase, piezasDePremio, premiosDe, rachaDe,
+  letrasDeFase, piezasDePremio, premiosDe, premiosDeLista, rachaDe,
 } from './cuadro';
 
 /** Cada cuánto se vuelve a pedir la página mientras el torneo se juega. */
@@ -432,7 +432,7 @@ export class EventoPublico implements OnDestroy {
       cuadro: this.hayCuadro(),
       partidos: this.hayAgenda(),
       inscripcion: this.formularioAbierto() || Boolean(this.acuse()),
-      premios: Boolean(e.premios),
+      premios: Boolean(e.premios || e.premios_lista?.length),
       sobre: Boolean(e.descripcion),
       inscritos: this.participantes().length > 0,
       reglas: Boolean(e.reglamento),
@@ -715,7 +715,12 @@ export class EventoPublico implements OnDestroy {
   }
 
   /** Los premios, por puesto, sacados del texto libre del organizador. */
-  readonly premiosPorPuesto = computed(() => premiosDe(this.evento()?.premios));
+  readonly premiosPorPuesto = computed(() => {
+    const e = this.evento();
+    return e?.premios_lista?.length
+      ? premiosDeLista(e.premios_lista, e.premios_estilo ?? 'campeon')
+      : premiosDe(e?.premios);
+  });
 
   /**
    * El podio de premios en el orden en que se dibuja: segundo, primero, tercero —el campeón en

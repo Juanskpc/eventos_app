@@ -11,6 +11,9 @@ export interface EventoPublico {
   descripcion: string | null;
   reglamento: string | null;
   premios: string | null;
+  /** Los premios del editor (2026-12-10). Sin lista, la página lee el texto de `premios`. */
+  premios_estilo?: 'campeon' | 'puesto';
+  premios_lista?: { puesto: number | null; titulo: string | null; premio: string }[] | null;
   estado: string;
   visibilidad: string;
   presencia: 'virtual' | 'presencial' | 'mixto';

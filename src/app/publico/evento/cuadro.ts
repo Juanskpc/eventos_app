@@ -234,6 +234,64 @@ export function premiosDe(texto: string | null | undefined): { puestos: PremioPu
   return { puestos, ademas: puestos.length ? ademas : [] };
 }
 
+// ── Los premios estructurados (el editor del panel, 2026-12-10) ─────────────────
+
+/** Cómo se nombran los puestos: «Campeón, Subcampeón…» o «1.er puesto, 2.º puesto…». */
+export type EstiloPremios = 'campeon' | 'puesto';
+
+/** Una fila del editor: un puesto, o un premio especial (`puesto` null) con su título. */
+export interface PremioItem {
+  puesto: number | null;
+  titulo: string | null;
+  premio: string;
+}
+
+/** El nombre de un puesto en el estilo elegido. */
+export function nombrePuesto(puesto: number, estilo: EstiloPremios = 'campeon'): string {
+  if (estilo === 'puesto') {
+    const sufijo = puesto === 1 || puesto === 3 ? 'er' : 'º';
+    return `${puesto}.${sufijo} puesto`;
+  }
+  return ['Campeón', 'Subcampeón', 'Tercer lugar', 'Cuarto lugar'][puesto - 1] ?? `${puesto}.º lugar`;
+}
+
+/** La lista del editor en la forma que pinta el podio: puestos y, aparte, los especiales. */
+export function premiosDeLista(
+  lista: PremioItem[] | null | undefined, estilo: EstiloPremios = 'campeon',
+): { puestos: PremioPuesto[]; ademas: string[] } {
+  const puestos: PremioPuesto[] = [];
+  const ademas: string[] = [];
+  for (const p of lista ?? []) {
+    const premio = (p.premio ?? '').trim();
+    if (!premio) continue;
+    if (p.puesto) puestos.push({ puesto: p.puesto, titulo: nombrePuesto(p.puesto, estilo), premio });
+    else if (p.titulo?.trim()) ademas.push(`${p.titulo.trim()}: ${premio}`);
+  }
+  puestos.sort((a, b) => a.puesto - b.puesto);
+  return { puestos, ademas };
+}
+
+/**
+ * La lista convertida al texto de siempre. Se guarda también en `premios`: la vista previa del
+ * enlace y cualquier pantalla que lea texto siguen funcionando sin saber del editor.
+ */
+export function textoDePremios(lista: PremioItem[], estilo: EstiloPremios = 'campeon'): string {
+  const { puestos, ademas } = premiosDeLista(lista, estilo);
+  return [...puestos.map((p) => `${p.titulo}: ${p.premio}`), ...ademas].join('\n');
+}
+
+/** El texto libre de antes, convertido en filas del editor: así nadie pierde lo que escribió. */
+export function listaDesdeTexto(texto: string | null | undefined): PremioItem[] {
+  const { puestos, ademas } = premiosDe(texto);
+  const filas: PremioItem[] = puestos.map((p) => ({ puesto: p.puesto, titulo: null, premio: p.premio }));
+  const sueltas = puestos.length ? ademas : (texto ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (const l of sueltas) {
+    const m = /^([^:]{2,40}):\s*(.+)$/.exec(l);
+    filas.push(m ? { puesto: null, titulo: m[1].trim(), premio: m[2].trim() } : { puesto: null, titulo: 'Además', premio: l });
+  }
+  return filas;
+}
+
 // ── Las piezas de un premio ──────────────────────────────────────────────────────
 
 /** Qué icono lleva cada pieza de un premio. Lo que no se reconoce es un regalo. */

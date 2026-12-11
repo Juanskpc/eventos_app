@@ -471,7 +471,7 @@
     </details>
 
     <!-- ── Lo que se lee en la página ──────────────────────────────── -->
-    <details class="bloque bloque--plegado" [open]="!!(form().descripcion || form().premios || form().reglamento)">
+    <details class="bloque bloque--plegado" [open]="!!(form().descripcion || form().premios_lista.length || form().reglamento)">
       <summary><h2>Lo que se lee en la página</h2></summary>
 
       <div class="rejilla">
@@ -481,32 +481,63 @@
                     [ngModel]="form().descripcion"
                     (ngModelChange)="campo('descripcion', $event)"></textarea>
         </label>
-        <label class="ancho-3">
-          <span>Premios</span>
-          <textarea name="premios" rows="5" maxlength="8000" [disabled]="!puedeEditar()"
-                    placeholder="Campeón: $300.000 y un mouse gamer&#10;Subcampeón: $150.000&#10;Tercer puesto: skin a elección&#10;Todos los inscritos: rol especial en el Discord"
-                    [ngModel]="form().premios" (ngModelChange)="campo('premios', $event)"></textarea>
-        </label>
-        <div class="ancho-3 premios-guia">
-          <p class="nota">
-            Un premio por línea, empezando por el puesto y dos puntos: <b>Campeón:</b>,
-            <b>Subcampeón:</b>, <b>Tercer puesto:</b>, <b>Cuarto puesto:</b> (o <b>1.º:</b>,
-            <b>2.º:</b>…). Así la página los pone en el podio. Separa con «y» o «+» las cosas de un
-            mismo premio y cada una sale con su icono. Lo que no empiece por un puesto sale debajo,
-            como «Además».
-          </p>
-          @if (vistaPremios().puestos.length) {
-            <ul class="premios-vista" aria-label="Así se verá en la página">
-              @for (p of vistaPremios().puestos; track p.puesto) {
-                <li><span class="chip">{{ p.titulo }}</span> {{ p.premio }}</li>
-              }
-              @for (a of vistaPremios().ademas; track $index) {
-                <li><span class="chip">Además</span> {{ a }}</li>
-              }
-            </ul>
-          } @else if (form().premios) {
-            <p class="nota">Ninguna línea empieza por un puesto: la página lo mostrará como texto, sin podio.</p>
+        <!-- Los premios, estructurados (2026-12-10): un estilo de nombres y una fila por puesto. -->
+        <div class="ancho-3 premios" data-testid="editor-premios">
+          <div class="premios__cabeza">
+            <span class="premios__rotulo">Premios</span>
+            <label class="premios__estilo">
+              <span>Cómo se nombran los puestos</span>
+              <select name="premios_estilo" [disabled]="!puedeEditar()"
+                      [ngModel]="form().premios_estilo" (ngModelChange)="campo('premios_estilo', $event)">
+                <option value="campeon" [selected]="form().premios_estilo === 'campeon'">
+                  Campeón, Subcampeón, Tercer lugar…
+                </option>
+                <option value="puesto" [selected]="form().premios_estilo === 'puesto'">
+                  1.er puesto, 2.º puesto, 3.er puesto…
+                </option>
+              </select>
+            </label>
+          </div>
+
+          @if (form().premios_lista.length === 0) {
+            <p class="nota nota--vacia">Sin premios todavía. Empieza por el primer puesto.</p>
           }
+
+          <ul class="premios__lista">
+            @for (p of form().premios_lista; track $index; let i = $index) {
+              <li class="premio-fila" [class.premio-fila--especial]="p.puesto === null">
+                @if (p.puesto !== null) {
+                  <span class="premio-fila__puesto">
+                    <b>{{ p.puesto }}</b> {{ nombrePuesto(p.puesto) }}
+                  </span>
+                } @else {
+                  <input class="premio-fila__titulo" type="text" maxlength="40"
+                         placeholder="MVP, Todos los inscritos…" [disabled]="!puedeEditar()"
+                         [name]="'premio_titulo_' + i" [ngModel]="p.titulo"
+                         (ngModelChange)="editarPremio(i, 'titulo', $event)">
+                }
+                <input class="premio-fila__premio" type="text" maxlength="200"
+                       placeholder="$300.000 y un mouse gamer" [disabled]="!puedeEditar()"
+                       [name]="'premio_' + i" [ngModel]="p.premio"
+                       (ngModelChange)="editarPremio(i, 'premio', $event)">
+                <button type="button" class="mini" [disabled]="!puedeEditar()"
+                        [attr.aria-label]="'Quitar ' + (p.puesto !== null ? nombrePuesto(p.puesto) : 'este premio')"
+                        (click)="quitarPremio(i)">✕</button>
+              </li>
+            }
+          </ul>
+
+          <div class="campos__pie">
+            <button type="button" class="boton boton--fantasma" [disabled]="!puedeEditar()"
+                    (click)="agregarPuesto()">+ Agregar {{ nombrePuesto(siguientePuesto()) }}</button>
+            <button type="button" class="boton boton--fantasma" [disabled]="!puedeEditar()"
+                    (click)="agregarEspecial()">+ Premio especial</button>
+          </div>
+          <p class="nota">
+            En cada puesto escribe lo que se gana; separa con «y» lo que va junto y la página le pone
+            su icono a cada cosa. Los tres primeros salen en el podio. Un premio especial lleva su
+            propio nombre (MVP, mejor jugada, todos los inscritos).
+          </p>
         </div>
         <label class="ancho-3">
           <span>Reglamento</span>

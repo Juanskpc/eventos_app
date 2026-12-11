@@ -8,7 +8,9 @@ import {
   CampoEvento, EventoApiService, EventoFicha, Juego,
 } from '../../core/services/evento-api.service';
 import { PLANTILLAS } from '../../publico/evento/plantillas';
-import { premiosDe } from '../../publico/evento/cuadro';
+import {
+  type EstiloPremios, type PremioItem, listaDesdeTexto, nombrePuesto, textoDePremios,
+} from '../../publico/evento/cuadro';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -59,8 +61,43 @@ export class PanelEventoFicha {
   /** La ficha tal como llegó, para saber si hay cambios sin guardar. */
   private original = signal<FormEvento>(formVacio());
 
-  /** Lo que la página pública sacará del texto de premios: el mismo cálculo que el portal. */
-  readonly vistaPremios = computed(() => premiosDe(this.form().premios));
+  // ── Los premios ──────────────────────────────────────────────────────
+
+  /** El número del próximo puesto: uno más que el último que haya. */
+  readonly siguientePuesto = computed(() =>
+    Math.max(0, ...this.form().premios_lista.map((p) => p.puesto ?? 0)) + 1);
+
+  nombrePuesto(puesto: number): string {
+    return nombrePuesto(puesto, this.form().premios_estilo as EstiloPremios);
+  }
+
+  private premios(lista: PremioItem[]): void {
+    this.campo('premios_lista', lista);
+  }
+
+  /** Los puestos van antes que los especiales, y en orden. */
+  agregarPuesto(): void {
+    const lista = this.form().premios_lista;
+    const nueva: PremioItem = { puesto: this.siguientePuesto(), titulo: null, premio: '' };
+    const corte = lista.findIndex((p) => p.puesto === null);
+    this.premios(corte < 0 ? [...lista, nueva] : [...lista.slice(0, corte), nueva, ...lista.slice(corte)]);
+  }
+
+  agregarEspecial(): void {
+    this.premios([...this.form().premios_lista, { puesto: null, titulo: '', premio: '' }]);
+  }
+
+  editarPremio(i: number, clave: 'titulo' | 'premio', valor: string): void {
+    this.premios(this.form().premios_lista.map((p, j) => (j === i ? { ...p, [clave]: valor } : p)));
+  }
+
+  /** Quitar un puesto corre los de abajo: no queda un «3.er puesto» sin «2.º». */
+  quitarPremio(i: number): void {
+    let n = 0;
+    this.premios(this.form().premios_lista
+      .filter((_, j) => j !== i)
+      .map((p) => (p.puesto === null ? p : { ...p, puesto: ++n })));
+  }
 
   readonly puedeEditar = computed(() => this.auth.puedeHacer('eventos_crear'));
   readonly puedeEliminar = computed(() => this.auth.puedeHacer('eventos_eliminar'));
@@ -416,6 +453,8 @@ interface FormEvento {
   inscripcion_aprobacion: boolean;
   admite_menores: boolean;
   politica_url: string;
+  premios_estilo: string;
+  premios_lista: PremioItem[];
   pide_movil: string;
   pide_email: string;
   etiqueta_nombre: string;
@@ -444,6 +483,7 @@ function formVacio(): FormEvento {
     cupo_maximo: '', permite_lista_espera: true, inscripcion_aprobacion: false,
     admite_menores: false, politica_url: '',
     pide_movil: 'obligatorio', pide_email: 'opcional', etiqueta_nombre: '', ayuda_nombre: '',
+    premios_estilo: 'campeon', premios_lista: [],
     tipo_participante: 'individual', jugadores_titulares: '', jugadores_suplentes: '0',
     id_juego: '', juego_otro: '',
     reporta_resultado: 'participante', minutos_confirmacion: '30', checkin_minutos_antes: '',
@@ -472,6 +512,9 @@ function aFormulario(f: EventoFicha): FormEvento {
     inscripcion_aprobacion: f.inscripcion_aprobacion === true,
     admite_menores: f.admite_menores === true,
     politica_url: f.politica_url ?? '',
+    // Un evento de antes trae los premios en texto: se convierten en filas al abrirlo.
+    premios_estilo: f.premios_estilo ?? 'campeon',
+    premios_lista: f.premios_lista?.length ? f.premios_lista.map((p) => ({ ...p })) : listaDesdeTexto(f.premios),
     pide_movil: f.pide_movil ?? 'obligatorio',
     pide_email: f.pide_email ?? 'opcional',
     etiqueta_nombre: f.etiqueta_nombre ?? '',
@@ -522,7 +565,13 @@ function aPayload(form: FormEvento, ficha: EventoFicha): Record<string, unknown>
     nombre: String(form.nombre ?? '').trim(),
     descripcion: textoONull(form.descripcion),
     reglamento: textoONull(form.reglamento),
-    premios: textoONull(form.premios),
+    // El texto se sigue guardando, derivado de la lista: lo leen la vista previa del enlace y
+    // cualquier pantalla que no sepa del editor.
+    premios: textoONull(textoDePremios(form.premios_lista, form.premios_estilo as EstiloPremios)),
+    premios_estilo: form.premios_estilo || 'campeon',
+    premios_lista: form.premios_lista
+      .filter((p) => p.premio.trim() && (p.puesto !== null || (p.titulo ?? '').trim()))
+      .map((p) => ({ puesto: p.puesto, titulo: p.titulo?.trim() || null, premio: p.premio.trim() })),
 
     visibilidad: form.visibilidad,
     presencia: form.presencia,

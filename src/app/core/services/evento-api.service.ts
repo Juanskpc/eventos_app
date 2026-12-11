@@ -132,6 +132,8 @@ export interface EventoFicha {
   pide_email?: 'obligatorio' | 'opcional' | 'no';
   etiqueta_nombre?: string | null;
   ayuda_nombre?: string | null;
+  premios_estilo?: 'campeon' | 'puesto';
+  premios_lista?: { puesto: number | null; titulo: string | null; premio: string }[] | null;
 
   tipo_participante: string;
   jugadores_titulares: number | null;
