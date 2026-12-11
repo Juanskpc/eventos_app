@@ -127,7 +127,7 @@ export interface FilaClasificacionPublica {
 export interface FasePublica {
   orden: number;
   nombre: string;
-  formato: 'eliminacion_simple' | 'suizo';
+  formato: 'eliminacion_simple' | 'suizo' | 'liga';
   estado: 'pendiente' | 'en_curso' | 'finalizada' | 'requiere_revision';
   mejor_de: number;
   tercer_puesto: boolean;
@@ -135,6 +135,12 @@ export interface FasePublica {
   participantes: number;
   /** La cadena de desempates, en orden. Es una regla del torneo, y ordena las columnas. */
   desempates: string[];
+  /** Cuánto vale cada resultado en la tabla (suizo y liga). `null` en una llave. */
+  puntos?: { victoria: number; empate: number; derrota: number } | null;
+  /** Liga: 1 (ida) o 2 (ida y vuelta). */
+  vueltas?: number | null;
+  /** Cuántos pasan a la fase siguiente. `null` en la última. */
+  clasifican?: number | null;
   clasificacion: FilaClasificacionPublica[];
   rondas: RondaPublica[];
   /** Solo con la fase terminada. A medias estaría anunciando un campeón que no existe. */

@@ -322,3 +322,31 @@
      desplaza, que es lo natural en una pista. */
   .rondas--cuadro .ronda { flex-basis: 240px; }
 }
+
+/* ── Puntos de la tabla y plantillas rápidas (2026-12-10) ───────────────── */
+
+.puntos { display: grid; grid-template-columns: repeat(3, minmax(0, 120px)); gap: var(--spacing-sm); }
+.puntos__casilla {
+  display: grid; gap: 4px;
+  span { font-size: 12px; font-weight: 600; color: var(--p-tinta-2); }
+}
+
+.planes {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--spacing-md);
+  margin-top: var(--spacing-md);
+}
+.plan {
+  display: grid; gap: 6px; align-content: start; text-align: left;
+  padding: 16px 18px;
+  border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--p-tinta);
+  font: inherit; cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+
+  b { font-size: var(--font-size-md, 15px); }
+  span { font-size: 13px; line-height: 1.45; color: var(--p-tinta-2); }
+  &:hover:not(:disabled) { border-color: var(--p-primario); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  &:disabled { opacity: 0.6; cursor: wait; }
+}
+.plan:first-child { border-color: var(--p-primario); background: var(--p-primario-tenue); }
