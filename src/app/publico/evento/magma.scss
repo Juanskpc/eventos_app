@@ -54,16 +54,24 @@
   color: var(--ev-tinta-2);
   font-weight: 600;
 
+  transition: color 160ms var(--paso);
+
   &::before {
     inset: auto 12px 8px; height: 2px;
     border-radius: 0;
     transform: scaleX(0);
-    transition: transform 200ms var(--paso);
+    transform-origin: left center;
+    transition: transform 180ms var(--paso);
   }
-  &:hover, &:focus-visible {
+  &:focus-visible {
     color: var(--ev-tinta);
-    font-family: var(--ev-texto); font-weight: 600;
     &::before { transform: scaleX(1); }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--ev-tinta);
+      &::before { transform: scaleX(1); }
+    }
   }
 }
 
@@ -74,16 +82,18 @@
   font-weight: 600;
   transition:
     transform 160ms var(--paso),
-    background-color 160ms linear,
-    color 160ms linear,
-    border-color 160ms linear;
+    background-color 160ms var(--paso),
+    color 160ms var(--paso),
+    border-color 160ms var(--paso);
 
   &::after { display: none; }
-  &:hover {
-    transform: none; box-shadow: none;
-    background: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
-    border-color: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
-    color: var(--ev-sobre-acento);
+  &:hover { transform: none; box-shadow: none; }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
+      border-color: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
+      color: var(--ev-sobre-acento);
+    }
   }
   &:active { transform: scale(0.97); }
 }
@@ -93,10 +103,12 @@
   color: var(--ev-tinta);
   box-shadow: none;
 
-  &:hover {
-    background: var(--ev-superficie-2);
-    border-color: var(--ev-tinta-2);
-    color: var(--ev-tinta);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--ev-superficie-2);
+      border-color: var(--ev-tinta-2);
+      color: var(--ev-tinta);
+    }
   }
 }
 
@@ -152,9 +164,11 @@
   background: var(--ev-superficie);
   box-shadow: inset 4px 0 0 var(--ev-acento);
   padding: 16px 20px 18px 24px;
-  transition: background-color 160ms linear;
+  transition: background-color 160ms var(--paso);
 
-  &:hover { transform: none; background: var(--ev-superficie-2); }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { background: var(--ev-superficie-2); }
+  }
 }
 .ahora__lado b { font-weight: 600; }
 .ahora__vs { color: var(--ev-tinta-2); font-weight: 700; }
@@ -173,8 +187,6 @@
   padding: 16px 10px;
   border: 0; border-radius: 0;
   background: transparent;
-
-  &:hover { transform: none; box-shadow: none; }
 }
 .dato__icono { display: none; }
 .dato__rotulo {
@@ -195,10 +207,12 @@
   .franja__dicho { color: var(--ev-tinta); font-size: 19px; }
   .franja__boton {
     background: var(--ev-acento); border-color: var(--ev-acento); color: var(--ev-sobre-acento);
-    &:hover {
-      background: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
-      border-color: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
-      color: var(--ev-sobre-acento);
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
+        border-color: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
+        color: var(--ev-sobre-acento);
+      }
     }
   }
 }
@@ -210,7 +224,7 @@
 
 /* ── Avisos ──────────────────────────────────────────────────────────── */
 
-.aviso { border: 0; &:hover { transform: none; box-shadow: none; } }
+.aviso { border: 0; }
 .aviso--fijado {
   border: 0;
   box-shadow: inset 4px 0 0 var(--ev-acento);
@@ -258,7 +272,6 @@
   background: transparent;
   gap: 2px;
 
-  &:hover, &:focus-visible { transform: none; box-shadow: none; }
   &:focus-visible { outline: 2px solid var(--ev-acento); outline-offset: 3px; }
 }
 .serie--lista, .serie--bronce, .serie--bronce.serie--lista, .serie--final, .serie--cerrada { border: 0; box-shadow: none; }
@@ -319,7 +332,19 @@
 /* El foco: origen en ceniza, destino en magma. */
 .serie--origen { box-shadow: 0 0 0 2px var(--ev-tinta-2); border-radius: var(--ev-radio); }
 .serie--destino { box-shadow: 0 0 0 2px var(--ev-acento); border-radius: var(--ev-radio); }
-.serie__va { border-radius: 4px; letter-spacing: 0; text-transform: none; font-size: 12px; }
+/* «Va el ganador»: encima de la serie, no sobre su cabecera; neutro, para que no se pierda
+   cuando la serie de destino es la que está en vivo (cabecera magma). */
+.serie__va {
+  top: auto; bottom: calc(100% + 4px); left: 0;
+  border-radius: 4px;
+  background: var(--ev-tinta); color: var(--ev-fondo);
+  letter-spacing: 0; text-transform: none; font-size: 12px;
+}
+/* Al pasar por la llave, las demás series se atenúan menos: 0,28 dejaba la llave casi a oscuras
+   y cada paso del ratón la hacía parpadear. */
+@media (hover: hover) and (pointer: fine) {
+  .llave--foco .serie:not(.serie--origen):not(.serie--destino) { opacity: 0.5; }
+}
 .bronce__rotulo { color: var(--ev-tinta-2); }
 
 /* ── El podio de la fase y los líderes ───────────────────────────────── */
@@ -347,7 +372,7 @@
 }
 .podio__rotulo { letter-spacing: 0; text-transform: none; font-size: 13px; }
 
-.lider { border: 0; box-shadow: none; &:hover { transform: none; box-shadow: none; } }
+.lider { border: 0; box-shadow: none; }
 
 /* ── Líderes, tabla y partidos: el naranja solo en el primero y en lo vivo ── */
 
@@ -365,7 +390,6 @@
   background: linear-gradient(90deg, var(--ev-acento) var(--pct, 0%), var(--ev-superficie-2) var(--pct, 0%));
 }
 
-.tabla tbody tr:hover { background: var(--ev-superficie); }
 .tabla__pos { color: color-mix(in srgb, var(--ev-tinta-2) 70%, var(--ev-fondo)); }
 /* Quien clasifica: la posición y los puntos suben a ceniza. Sin naranja: son ocho, no uno. */
 .tabla__fila--clasifica {
@@ -443,10 +467,7 @@
 .escalera { border: 0; background: var(--ev-superficie); }
 .escalera::before, .escalera::after { display: none; }
 .escalera__l:first-child { color: var(--ev-tinta); }
-.intro__fotos img {
-  border: 0;
-  &:hover { transform: none; box-shadow: none; }
-}
+.intro__fotos img { border: 0; }
 
 .banda__pie { border: 0; backdrop-filter: none; background: var(--ev-fondo); }
 
@@ -455,10 +476,7 @@
 
 /* ── Inscritos y reglas ──────────────────────────────────────────────── */
 
-.fila {
-  border: 0;
-  &:hover { transform: none; box-shadow: none; background: var(--ev-superficie-2); }
-}
+.fila { border: 0; }
 .fila--checkin .fila__marca { letter-spacing: 0; text-transform: none; font-size: 13px; }
 .fila--libre { border: 0; box-shadow: inset 4px 0 0 var(--ev-acento); }
 .inscritos__vacio { border: 0; box-shadow: inset 4px 0 0 var(--ev-acento); }
@@ -479,7 +497,10 @@
 .patro-principal__nombre { text-transform: none; letter-spacing: -0.03em; color: var(--ev-tinta); }
 .cinta__item > a,
 .cinta__item:not(:has(> a)) { border: 0; border-radius: var(--ev-radio); background: var(--ev-superficie); }
-.cinta__item > a:hover { transform: none; background: var(--ev-superficie-2); }
+.cinta__item > a { transition: background-color 160ms var(--paso); }
+@media (hover: hover) and (pointer: fine) {
+  .cinta__item > a:hover { transform: none; background: var(--ev-superficie-2); }
+}
 
 /* ── Inscribirse ─────────────────────────────────────────────────────── */
 
@@ -522,7 +543,11 @@
   a:not(.boton) {
     display: inline-flex; align-items: center; min-height: 44px;
     &::before { display: none; }
-    &:hover { transform: none; color: var(--ev-tinta); text-decoration: underline; text-underline-offset: 5px; }
+    text-underline-offset: 5px;
+    &:focus-visible { color: var(--ev-tinta); text-decoration: underline; }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover { color: var(--ev-tinta); text-decoration: underline; }
+    }
   }
 }
 .pie__col p + p { margin-top: 8px; }
@@ -536,6 +561,7 @@
 .pie__arriba {
   display: inline-flex; align-items: center; min-height: 44px;
   color: var(--ev-tinta);
+  text-underline-offset: 5px;
 }
 
 @media (max-width: 860px) {
@@ -547,6 +573,14 @@
   .trofeo--1 { margin-right: 6px; }
 }
 
+/* Los controles del formulario de inscripción: misma duración y curva que el resto. */
+.campo__dato, .eleccion__btn, .jugador__quitar, .roster__mas, .casilla__caja {
+  transition-duration: 160ms;
+  transition-timing-function: var(--paso);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .boton:active { transform: none; }
+  .saltos__a::before { transition: none; }
+  .serie { transition: none; }
 }
