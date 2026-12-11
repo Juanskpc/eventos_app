@@ -107,11 +107,29 @@ $raton: '(hover: hover) and (pointer: fine)';
     background: var(--ev-acento);
   }
 }
-/* «En curso»: la ficha caliente, con su trama de líneas y el punto que late. */
+/* «En curso»: la ficha caliente, con su trama de líneas que avanza y el punto que late.
+   Las rayas viven en un pseudo-elemento más ancho que la ficha y se desplazan con
+   `transform` (va en el compositor, no repinta): un periodo horizontal de rayas a 45° de
+   24 px es 24·√2 ≈ 33,94 px, así que mover justo eso deja el bucle sin costura. */
+@mixin rayas-vivas($paso: 24px, $tinta: rgb(0 0 0 / 0.08)) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute; z-index: -1;
+    inset: 0 0 0 calc(#{$paso} * -1.41421356);
+    background: repeating-linear-gradient(-45deg, transparent 0 calc(#{$paso} / 2), #{$tinta} calc(#{$paso} / 2) #{$paso});
+    animation: ev-rayas 1.6s linear infinite;
+    pointer-events: none;
+  }
+}
+@keyframes ev-rayas { to { transform: translateX(calc(24px * 1.41421356)); } }
+
 .clave--vivo {
-  background:
-    repeating-linear-gradient(-45deg, transparent 0 12px, rgb(0 0 0 / 0.07) 12px 24px),
-    var(--ev-acento);
+  background: var(--ev-acento);
+  @include rayas-vivas;
   .clave__rotulo, .clave__valor, .clave__pie { color: var(--ev-sobre-acento); }
   .clave__valor { display: flex; align-items: center; gap: 12px; }
   .clave__valor::before {
@@ -573,5 +591,6 @@ $raton: '(hover: hover) and (pointer: fine)';
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .clave--vivo .clave__valor::before { animation: none; }
+  .clave--vivo .clave__valor::before,
+  .clave--vivo::after { animation: none; }
 }
