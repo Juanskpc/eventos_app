@@ -516,7 +516,7 @@
              [class.serie--suelta]="suelta"
              [class.serie--origen]="papel === 'origen'"
              [class.serie--destino]="papel === 'gana' || papel === 'pierde'"
-             (mouseenter)="enfocar(fi, p)" (focusin)="enfocar(fi, p)">
+             (mouseenter)="enfocar(fi, p)" (mouseleave)="soltar()" (focusin)="enfocar(fi, p)">
       @if (papel === 'gana' || papel === 'pierde') {
         <span class="serie__va">{{ papel === 'gana' ? 'Va el ganador' : 'Va el perdedor' }}</span>
       }
