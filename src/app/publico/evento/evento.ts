@@ -9,7 +9,7 @@ import {
   AcuseInscripcion, CampoFormulario, ErrorDeCampo, ErrorInscripcion, EventoPublicoService,
   FasePublica, MiembroEnviado, PaginaEvento, PartidoPublico, PatrocinadorPublico, RondaPublica, FaseProxima,
 } from '../../core/services/evento-publico.service';
-import { plantillaDe, tokensDe } from './plantillas';
+import { PLANTILLAS, plantillaDe, tokensDe } from './plantillas';
 import { ICONOS_PREMIO } from './iconos-premio';
 import { environment } from '../../../environments/environment';
 import {
@@ -1071,6 +1071,15 @@ export class EventoPublico implements OnDestroy {
    * sin que el fragmento se pierda por el camino.
    */
   private readonly invitacion = this.ruta.snapshot.queryParamMap.get('inv');
+  /**
+   * Vista previa de otra plantilla: `/e/<slug>?plantilla=magma` pinta el torneo con esa identidad sin
+   * cambiar la que eligió el organizador. Sirve para comparar plantillas sobre un torneo real.
+   * Una clave que no existe se ignora.
+   */
+  private readonly plantillaVista = (() => {
+    const clave = this.ruta.snapshot.queryParamMap.get('plantilla');
+    return clave && PLANTILLAS.some((p) => p.clave === clave) ? clave : null;
+  })();
 
   readonly vieneInvitado = computed(() => Boolean(this.invitacion));
 
@@ -1499,7 +1508,8 @@ export class EventoPublico implements OnDestroy {
    */
   private aplicarPlantilla(pagina: PaginaEvento): void {
     const e = pagina.evento;
-    const tokens = tokensDe(e.plantilla, e.color_primario, e.color_acento);
+    const clave = this.plantillaVista ?? e.plantilla;
+    const tokens = tokensDe(clave, e.color_primario, e.color_acento);
     const host = this.host.nativeElement as HTMLElement;
     // Las plantillas no traen todas los mismos tokens: sin limpiar, al pasar de un evento en
     // «Nocturna» a otro en «EscalApp» se quedarían pegados la derrota rosa o el duotono lima.
@@ -1511,7 +1521,7 @@ export class EventoPublico implements OnDestroy {
     }
     // Si el campo es claro, la hoja apaga los resplandores: un halo sobre blanco no es luz, es
     // suciedad. Es una marca de PRESENTACIÓN y por eso va en el host, no en un signal.
-    const oscura = plantillaDe(e.plantilla).oscura;
+    const oscura = plantillaDe(clave).oscura;
     host.setAttribute('data-campo', oscura ? 'oscuro' : 'claro');
     if (!oscura) {
       this.doc.body.setAttribute('data-ev-claro', '1');
