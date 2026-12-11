@@ -1,0 +1,552 @@
+/**
+ * La piel Magma del portal (2026-12-10, PRUEBA en `feature/identidad-magma`).
+ *
+ * La identidad nueva de EscalApp —la de la portada de escalapp.cloud— aplicada encima de la
+ * estructura del portal, que no cambia: mismas secciones, mismo orden por estado, misma llave.
+ * Va en su propia hoja y se carga la ÚLTIMA (ver `styleUrls`), así que gana a las anteriores por
+ * orden sin subir especificidad, y quitarla devuelve la piel anterior.
+ *
+ * Reglas de la identidad que esta hoja hace cumplir:
+ *
+ * · Plano. Nada de rejillas de fondo, degradados, resplandores ni sombras en reposo: las
+ *   superficies se separan por un escalón de tono (noche → basalto → basalto 2).
+ * · El magma con intención: el botón principal, lo que se juega AHORA, el ganador y el campeón.
+ *   Como letra chica sube al rescoldo (`--ev-acento-texto`): el magma puro sobre basalto no llega
+ *   a 4,5:1.
+ * · Las llaves como las de la Copa EscalApp: tarjetas basalto, raya magma de 4 px en el ganador,
+ *   marcador del ganador en rescoldo y la placa ladrillo desplazada SOLO detrás del campeón.
+ * · Bricolage Grotesque en títulos y cifras, Inter para leer. Sin cursivas: Bricolage no tiene.
+ */
+
+/* ── Logo: la versión de campo oscuro o la de campo claro ─────────────── */
+
+.logo--claro { display: none !important; }
+:host([data-campo='claro']) {
+  .logo--oscuro { display: none !important; }
+  .logo--claro { display: block !important; }
+  /* El logo Magma trae su versión clara: ya no se invierte el blanco. */
+  :is(.escalapp__logo, .pie__logo) img { filter: none; }
+}
+
+/* ── La barra: sólida, sin vidrio ────────────────────────────────────── */
+
+.barra {
+  background: var(--ev-fondo);
+  backdrop-filter: none;
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--ev-linea);
+}
+.escalapp__logo { display: block; }
+.escalapp__logo img { height: 30px; width: auto; }
+.escalapp__producto {
+  padding-left: 12px;
+  border-left: 0;
+  box-shadow: inset 1px 0 0 var(--ev-linea-fuerte);
+  font-family: var(--ev-texto);
+  font-size: 15px; font-weight: 600; letter-spacing: 0;
+  color: var(--ev-tinta-2);
+}
+
+/* Los saltos: el subrayado magma debajo, recto. Nada de trazo inclinado de rotulador. */
+.saltos__a {
+  display: inline-flex; align-items: center;
+  min-height: 44px; padding: 0 12px;
+  color: var(--ev-tinta-2);
+  font-weight: 600;
+
+  &::before {
+    inset: auto 12px 8px; height: 2px;
+    border-radius: 0;
+    transform: scaleX(0);
+    transition: transform 200ms var(--paso);
+  }
+  &:hover, &:focus-visible {
+    color: var(--ev-tinta);
+    font-family: var(--ev-texto); font-weight: 600;
+    &::before { transform: scaleX(1); }
+  }
+}
+
+/* ── Botones: planos, una forma, respuesta al apretar ─────────────────── */
+
+.boton {
+  font-family: var(--ev-texto);
+  font-weight: 600;
+  transition:
+    transform 160ms var(--paso),
+    background-color 160ms linear,
+    color 160ms linear,
+    border-color 160ms linear;
+
+  &::after { display: none; }
+  &:hover {
+    transform: none; box-shadow: none;
+    background: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
+    border-color: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
+    color: var(--ev-sobre-acento);
+  }
+  &:active { transform: scale(0.97); }
+}
+.boton--hueco {
+  background: transparent;
+  border-color: var(--ev-linea-fuerte);
+  color: var(--ev-tinta);
+  box-shadow: none;
+
+  &:hover {
+    background: var(--ev-superficie-2);
+    border-color: var(--ev-tinta-2);
+    color: var(--ev-tinta);
+  }
+}
+
+/* ── El estado: una ficha sobria; solo «inscripción abierta» y «en curso» se encienden ── */
+
+.estado {
+  border: 0;
+  background: var(--ev-superficie);
+  font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 600;
+  border-radius: var(--ev-radio);
+}
+.estado--inscripcion_abierta { box-shadow: none; }
+.estado--en_curso {
+  background: var(--ev-superficie);
+  color: var(--ev-tinta);
+  &::before { background: var(--ev-acento); box-shadow: none; }
+}
+
+/* ── El héroe ─────────────────────────────────────────────────────────── */
+
+.heroe::before { display: none; }
+.heroe__titulo {
+  font-weight: 800;
+  line-height: 0.92; letter-spacing: -0.035em;
+}
+/* El título va en UN color: la palabra en otro tono es un adorno, no una idea. */
+.heroe__linea--acento { color: var(--ev-tinta); text-shadow: none; }
+.heroe__frase { font-size: 19px; }
+
+.heroe__cartel {
+  border: 0;
+  border-radius: var(--ev-radio-tarjeta);
+  box-shadow: none;
+  background: var(--ev-superficie);
+}
+/* Las fotos de muestra eran violetas; en gris y bajadas al tono de la noche dejan de pelear con
+   el magma. La portada propia del organizador se respeta tal cual. */
+.heroe__cartel.foto-muestra img,
+.intro__fotos img,
+.banda__foto,
+.cierre__foto {
+  filter: grayscale(1) contrast(1.06) brightness(0.82);
+}
+:host([data-campo='claro']) :is(.heroe__cartel.foto-muestra img, .intro__fotos img, .banda__foto) {
+  filter: grayscale(1) contrast(1.02) brightness(0.98);
+}
+
+/* La serie que se juega ahora: basalto con la raya magma. Es el dato vivo de la portada. */
+.ahora {
+  position: relative;
+  border: 0;
+  border-radius: var(--ev-radio);
+  background: var(--ev-superficie);
+  box-shadow: inset 4px 0 0 var(--ev-acento);
+  padding: 16px 20px 18px 24px;
+  transition: background-color 160ms linear;
+
+  &:hover { transform: none; background: var(--ev-superficie-2); }
+}
+.ahora__lado b { font-weight: 600; }
+.ahora__vs { color: var(--ev-tinta-2); font-weight: 700; }
+
+/* ── La ficha técnica: una hoja de datos, no once tarjetas iguales con icono ── */
+
+.vista {
+  gap: 0;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  padding: 6px clamp(14px, 1.6vw, 24px);
+  border-radius: var(--ev-radio-tarjeta);
+  background: var(--ev-superficie);
+}
+.dato {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px 10px;
+  border: 0; border-radius: 0;
+  background: transparent;
+
+  &:hover { transform: none; box-shadow: none; }
+}
+.dato__icono { display: none; }
+.dato__rotulo {
+  font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none;
+  color: var(--ev-tinta-2);
+}
+.dato__valor { grid-column: 1; font-size: 17px; font-weight: 600; color: var(--ev-tinta); }
+
+/* ── La franja: basalto, y el magma en su botón ────────────────────────── */
+
+.franja { border-block: 0; }
+.franja--fuerte {
+  background: var(--ev-superficie);
+  border: 0;
+  box-shadow: inset 0 4px 0 var(--ev-acento);
+  color: var(--ev-tinta);
+
+  .franja__dicho { color: var(--ev-tinta); font-size: 19px; }
+  .franja__boton {
+    background: var(--ev-acento); border-color: var(--ev-acento); color: var(--ev-sobre-acento);
+    &:hover {
+      background: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
+      border-color: color-mix(in srgb, var(--ev-acento) 86%, var(--ev-tinta));
+      color: var(--ev-sobre-acento);
+    }
+  }
+}
+
+/* ── Títulos de sección ──────────────────────────────────────────────── */
+
+.seccion__titulo { font-weight: 800; letter-spacing: -0.03em; }
+.fase__nombre, .col__nombre { font-weight: 700; letter-spacing: -0.02em; }
+
+/* ── Avisos ──────────────────────────────────────────────────────────── */
+
+.aviso { border: 0; &:hover { transform: none; box-shadow: none; } }
+.aviso--fijado {
+  border: 0;
+  box-shadow: inset 4px 0 0 var(--ev-acento);
+  background: var(--ev-superficie-2);
+  h3 { color: var(--ev-tinta); }
+  &::before { display: none; }
+}
+
+/* ── Avatares: iniciales sobre basalto, como en las llaves de la Copa ──── */
+
+.avatar,
+.cinta__inicial {
+  background: var(--ev-superficie-2);
+  color: var(--ev-tinta-2);
+  box-shadow: none;
+  border-radius: 4px;
+}
+.avatar--grande { border-radius: 6px; }
+
+/* Píldoras, «Bo3», «En vivo»: sin filos, el tono hace el trabajo. */
+.bo { border: 0; background: var(--ev-superficie-2); color: var(--ev-tinta-2); }
+.vivo {
+  background: var(--ev-acento); color: var(--ev-sobre-acento); font-weight: 700;
+  &::before { box-shadow: none; }
+}
+.pildora { border: 0; background: var(--ev-superficie); }
+.pildora__a { min-height: 44px; display: inline-flex; align-items: center; }
+.pildora__a--viva,
+.pildora__a--viva:hover { box-shadow: none; }
+
+/* ── LA LLAVE — el componente de la Copa EscalApp ──────────────────────── */
+
+.llave {
+  border: 0;
+  border-radius: var(--ev-radio-tarjeta);
+  background: color-mix(in srgb, var(--ev-tinta) 3%, var(--ev-fondo));
+}
+.col--final .col__nombre { color: var(--ev-tinta); text-shadow: none; }
+.col__cuerpo--final { outline: 0; background: none; }
+.par:not(.par--solo)::after { border-radius: 0 6px 6px 0; }
+
+.serie {
+  border: 0;
+  border-radius: var(--ev-radio);
+  background: transparent;
+  gap: 2px;
+
+  &:hover, &:focus-visible { transform: none; box-shadow: none; }
+  &:focus-visible { outline: 2px solid var(--ev-acento); outline-offset: 3px; }
+}
+.serie--lista, .serie--bronce, .serie--bronce.serie--lista, .serie--final, .serie--cerrada { border: 0; box-shadow: none; }
+.serie--bye { opacity: 0.55; }
+
+.serie__cabeza {
+  min-height: 30px; padding: 0 2px;
+  border: 0; border-radius: 0;
+  background: transparent;
+  color: var(--ev-tinta-2);
+}
+.serie__letra { border: 0; background: var(--ev-superficie-2); color: var(--ev-tinta-2); }
+.serie__cuando { font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.serie--final .serie__cabeza { background: transparent; .serie__cuando { color: var(--ev-tinta); } }
+
+.lado {
+  min-height: 44px; padding: 0 14px 0 12px;
+  background: var(--ev-superficie);
+  color: var(--ev-tinta-2);
+  font-weight: 500;
+}
+.lado + .lado { border-top: 0; }
+.serie__cabeza + .lado { border-radius: var(--ev-radio) var(--ev-radio) 0 0; }
+.lado:last-child { border-radius: 0 0 var(--ev-radio) var(--ev-radio); }
+.lado__nombre { font-weight: 500; }
+.lado__hueco { color: var(--ev-tinta-2); font-weight: 500; i { color: var(--ev-acento-texto); } }
+.lado__marca { font-size: 18px; font-weight: 600; }
+
+/* Ganador: sube a basalto 2, el texto a ceniza, el marcador a rescoldo y la raya magma. */
+.lado--gana {
+  background: var(--ev-superficie-2);
+  color: var(--ev-tinta);
+  .lado__nombre { font-weight: 600; }
+  .lado__marca { color: var(--ev-acento-texto); }
+  .avatar { background: var(--ev-tinta); color: var(--ev-fondo); }
+  &::before {
+    top: 0; bottom: 0; width: 4px; border-radius: 0;
+    box-shadow: none;
+  }
+}
+.serie__cabeza + .lado--gana::before { border-top-left-radius: var(--ev-radio); }
+.lado--gana:last-child::before { border-bottom-left-radius: var(--ev-radio); }
+.lado--pierde .avatar { filter: none; opacity: 1; }
+
+/* En vivo: la cabecera de la serie se pinta de magma. Lo único encendido del cuadro. */
+.serie--viva {
+  box-shadow: none;
+  .serie__cabeza {
+    padding: 0 10px;
+    border-radius: var(--ev-radio) var(--ev-radio) 0 0;
+    background: var(--ev-acento); color: var(--ev-sobre-acento);
+  }
+  .serie__letra { background: var(--ev-sobre-acento); color: var(--ev-acento); }
+  .serie__donde { color: var(--ev-sobre-acento); opacity: 1; }
+  .serie__cabeza + .lado { border-radius: 0; }
+}
+
+/* El foco: origen en ceniza, destino en magma. */
+.serie--origen { box-shadow: 0 0 0 2px var(--ev-tinta-2); border-radius: var(--ev-radio); }
+.serie--destino { box-shadow: 0 0 0 2px var(--ev-acento); border-radius: var(--ev-radio); }
+.serie__va { border-radius: 4px; letter-spacing: 0; text-transform: none; font-size: 12px; }
+.bronce__rotulo { color: var(--ev-tinta-2); }
+
+/* ── El podio de la fase y los líderes ───────────────────────────────── */
+
+.podio__puesto { border: 0; }
+/* El campeón: el único bloque magma, con la placa ladrillo desplazada detrás. */
+.podio { isolation: isolate; }
+.podio-premios { isolation: isolate; }
+.podio__puesto--1 {
+  position: relative;
+  animation: none;
+  background: var(--ev-acento);
+  color: var(--ev-sobre-acento);
+  box-shadow: none;
+  margin: 0 6px 6px 0;
+
+  .podio__cifra, .podio__rotulo, .podio__nombre { color: var(--ev-sobre-acento); }
+  .avatar { background: var(--ev-sobre-acento); color: var(--ev-acento); }
+  &::after {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    transform: translate(6px, 6px);
+    background: var(--ev-placa);
+    border-radius: var(--ev-radio);
+  }
+}
+.podio__rotulo { letter-spacing: 0; text-transform: none; font-size: 13px; }
+
+.lider { border: 0; box-shadow: none; &:hover { transform: none; box-shadow: none; } }
+
+/* ── Líderes, tabla y partidos: el naranja solo en el primero y en lo vivo ── */
+
+.lider, .lider--1 {
+  border: 0;
+  background: var(--ev-superficie);
+}
+.lider--1 { box-shadow: inset 0 4px 0 var(--ev-acento); }
+.lider__puesto svg { filter: none; }
+.lider__barra {
+  height: 4px; border-radius: 0; box-shadow: none;
+  background: linear-gradient(90deg, var(--ev-tinta-2) var(--pct, 0%), var(--ev-superficie-2) var(--pct, 0%));
+}
+.lider--1 .lider__barra {
+  background: linear-gradient(90deg, var(--ev-acento) var(--pct, 0%), var(--ev-superficie-2) var(--pct, 0%));
+}
+
+.tabla tbody tr:hover { background: var(--ev-superficie); }
+.tabla__pos { color: color-mix(in srgb, var(--ev-tinta-2) 70%, var(--ev-fondo)); }
+/* Quien clasifica: la posición y los puntos suben a ceniza. Sin naranja: son ocho, no uno. */
+.tabla__fila--clasifica {
+  .tabla__pos { color: var(--ev-tinta); }
+  .tabla__num--fuerte { color: var(--ev-tinta); }
+}
+.jornada__nombre::after { color: var(--ev-tinta-2); }
+
+.cita__cuando { color: var(--ev-tinta-2); text-transform: none; }
+.cita__lado--gana { color: var(--ev-tinta); }
+.cita--viva { background: var(--ev-superficie); box-shadow: inset 4px 0 0 var(--ev-acento); }
+.agenda__vacio {
+  border: 0; background: var(--ev-superficie);
+  svg { background: var(--ev-superficie-2); stroke: var(--ev-tinta-2); }
+}
+
+/* El cupo: casillas rectas. El magma pinta las plazas tomadas, sin luz. */
+.cupo__casillas li { transform: none; border-radius: 2px; background: var(--ev-superficie-2); }
+.cupo__casillas li.lleno { box-shadow: none; background: var(--ev-acento); }
+.cupo__barra { transform: none; border-radius: 2px; background: var(--ev-superficie-2); span { box-shadow: none; } }
+.panel-cierre__rotulo { letter-spacing: 0; text-transform: none; font-size: 14px; font-weight: 600; }
+
+/* ── Premios: el campeón es el bloque magma de la página ──────────────── */
+
+.trofeo {
+  border: 0;
+  background: var(--ev-superficie);
+  min-height: 230px;
+
+  &::after { height: 4px; box-shadow: none; background: var(--metal); }
+}
+.trofeo__icono svg { filter: none; }
+.trofeo__puesto { font-weight: 800; }
+.trofeo__titulo, .puesto-extra__titulo {
+  font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 600;
+}
+.trofeo .trofeo__foto { display: none; }
+.pieza__icono { border-radius: 4px; }
+
+.trofeo--1 {
+  --metal: var(--ev-sobre-acento);
+  overflow: visible;
+  isolation: auto;
+  /* La entrada anima `transform` y eso crearía un contexto de apilado que dejaría la placa
+     delante del magma: el campeón entra sin ella. */
+  animation: none;
+  margin: 0 6px 6px 0;
+  border: 0;
+  background: var(--ev-acento);
+  color: var(--ev-sobre-acento);
+  box-shadow: none;
+  min-height: 300px;
+
+  &::after {
+    inset: 0; height: auto; z-index: -1;
+    transform: translate(6px, 6px);
+    background: var(--ev-placa);
+    border-radius: var(--ev-radio-tarjeta);
+  }
+  .trofeo__puesto { text-shadow: none; color: var(--ev-sobre-acento); }
+  .trofeo__titulo { color: var(--ev-sobre-acento); }
+  .pieza__icono { background: color-mix(in srgb, var(--ev-sobre-acento) 14%, transparent); }
+}
+.puesto-extra { border: 0; background: var(--ev-superficie); }
+.premio__texto {
+  background: var(--ev-acento);
+  box-shadow: none;
+  border-radius: var(--ev-radio-tarjeta);
+}
+.premio__ademas li { border: 0; background: var(--ev-superficie); border-radius: var(--ev-radio); }
+
+/* ── El torneo, el ambiente y el cierre ──────────────────────────────── */
+
+.intro::before { display: none; }
+.escalera { border: 0; background: var(--ev-superficie); }
+.escalera::before, .escalera::after { display: none; }
+.escalera__l:first-child { color: var(--ev-tinta); }
+.intro__fotos img {
+  border: 0;
+  &:hover { transform: none; box-shadow: none; }
+}
+
+.banda__pie { border: 0; backdrop-filter: none; background: var(--ev-fondo); }
+
+.cierre__tarjeta { border: 0; box-shadow: none; border-radius: var(--ev-radio-tarjeta); }
+.cierre__titulo { font-weight: 800; letter-spacing: -0.035em; }
+
+/* ── Inscritos y reglas ──────────────────────────────────────────────── */
+
+.fila {
+  border: 0;
+  &:hover { transform: none; box-shadow: none; background: var(--ev-superficie-2); }
+}
+.fila--checkin .fila__marca { letter-spacing: 0; text-transform: none; font-size: 13px; }
+.fila--libre { border: 0; box-shadow: inset 4px 0 0 var(--ev-acento); }
+.inscritos__vacio { border: 0; box-shadow: inset 4px 0 0 var(--ev-acento); }
+.reglas__texto { border: 0; color: var(--ev-tinta); }
+
+/* ── Patrocinadores ──────────────────────────────────────────────────── */
+
+.patro-principal {
+  border: 0;
+  background: var(--ev-superficie);
+  box-shadow: inset 4px 0 0 var(--ev-acento);
+}
+.patro-principal__nivel {
+  background: var(--ev-superficie-2);
+  color: var(--ev-tinta);
+  letter-spacing: 0; text-transform: none; font-size: 12px; border-radius: 4px;
+}
+.patro-principal__nombre { text-transform: none; letter-spacing: -0.03em; color: var(--ev-tinta); }
+.cinta__item > a,
+.cinta__item:not(:has(> a)) { border: 0; border-radius: var(--ev-radio); background: var(--ev-superficie); }
+.cinta__item > a:hover { transform: none; background: var(--ev-superficie-2); }
+
+/* ── Inscribirse ─────────────────────────────────────────────────────── */
+
+.inscribirse::before { display: none; }
+
+/* ── EL PIE — como el de la portada Magma: marca y lema, enlaces en columnas, barra legal ── */
+
+.pie {
+  background: var(--ev-fondo);
+  padding-block: clamp(48px, 7vh, 80px) 28px;
+  box-shadow: inset 0 1px 0 var(--ev-linea);
+
+  &::before { display: none; }
+}
+/* El campo del pie siempre es noche, también con la plantilla clara: el pie es de EscalApp. */
+:host([data-campo='claro']) .pie {
+  --ev-fondo: #0F1113;
+  --ev-tinta: #ECEDED;
+  --ev-tinta-2: #A2A8AD;
+  --ev-linea: rgb(236 237 237 / 0.1);
+  --ev-linea-fuerte: rgb(236 237 237 / 0.22);
+  --ev-superficie-2: #2A2E32;
+  --ev-acento-texto: color-mix(in srgb, var(--ev-acento) 40%, #FFFFFF);
+  color: var(--ev-tinta);
+  box-shadow: none;
+  .logo--oscuro { display: block !important; }
+  .logo--claro { display: none !important; }
+}
+.pie__gigante { display: none; }
+.pie__logo img { height: 34px; }
+.pie__col {
+  gap: 2px;
+  h2 {
+    margin-bottom: 4px; padding-bottom: 0;
+    border-bottom: 0;
+    font-family: var(--ev-texto);
+    font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none;
+    color: var(--ev-tinta);
+  }
+  a:not(.boton) {
+    display: inline-flex; align-items: center; min-height: 44px;
+    &::before { display: none; }
+    &:hover { transform: none; color: var(--ev-tinta); text-decoration: underline; text-underline-offset: 5px; }
+  }
+}
+.pie__col p + p { margin-top: 8px; }
+.pie__clave { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.pie__base {
+  margin-top: clamp(40px, 6vw, 64px);
+  border-top: 0;
+  box-shadow: inset 0 1px 0 var(--ev-linea);
+}
+.pie__creditos { opacity: 1; }
+.pie__arriba {
+  display: inline-flex; align-items: center; min-height: 44px;
+  color: var(--ev-tinta);
+}
+
+@media (max-width: 860px) {
+  .vista { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px 12px; }
+  .dato { padding: 12px 6px; }
+  .llave { border-radius: 0; }
+  .escalapp__logo img { height: 26px; }
+  .pie__logo img { height: 30px; }
+  .trofeo--1 { margin-right: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton:active { transform: none; }
+}

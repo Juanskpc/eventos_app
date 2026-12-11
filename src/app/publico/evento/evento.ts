@@ -39,7 +39,7 @@ const REFRESCO_EN_VIVO_MS = 30_000;
   host: { '(click)': 'alClic($event)' },
   imports: [DatePipe, NgTemplateOutlet],
   templateUrl: './evento.html',
-  styleUrls: ['./competicion.scss', './evento.scss', './pie.scss', './marcador.scss'],
+  styleUrls: ['./competicion.scss', './evento.scss', './pie.scss', './marcador.scss', './magma.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventoPublico implements OnDestroy {

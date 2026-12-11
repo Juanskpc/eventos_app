@@ -16,8 +16,10 @@
 -->
 <header class="barra" data-testid="escalapp">
   <div class="barra__marca">
+    <!-- Logo Magma: la versión de campo oscuro y la de campo claro; la hoja muestra la que toca. -->
     <a class="escalapp__logo" href="https://escalapp.cloud" rel="noopener" target="_blank" aria-label="EscalApp">
-      <img src="img/escalapp.svg" width="256" height="251" alt="EscalApp">
+      <img class="logo--oscuro" src="img/logo-horizontal-magma-oscuro.svg" width="924" height="256" alt="EscalApp">
+      <img class="logo--claro" src="img/logo-horizontal-magma-claro.svg" width="924" height="256" alt="">
     </a>
     <span class="escalapp__producto">Eventos</span>
   </div>
@@ -88,7 +90,7 @@
     <p class="heroe__quien">Lo organiza <span class="marca">{{ e.organizador }}</span></p>
   </div>
 
-  <figure class="heroe__cartel">
+  <figure class="heroe__cartel" [class.foto-muestra]="!e.portada_url">
     <img [src]="e.portada_url || 'img/escenario.webp'" width="1632" height="1232"
          [alt]="'Portada de ' + e.nombre" decoding="async">
   </figure>
@@ -1086,7 +1088,8 @@
   <div class="pie__rejilla">
     <div class="pie__marca">
       <a class="pie__logo" href="https://escalapp.cloud" rel="noopener" target="_blank" aria-label="EscalApp">
-        <img src="img/escalapp.svg" width="256" height="251" alt="EscalApp">
+        <img class="logo--oscuro" src="img/logo-horizontal-magma-oscuro.svg" width="924" height="256" alt="EscalApp">
+        <img class="logo--claro" src="img/logo-horizontal-magma-claro.svg" width="924" height="256" alt="">
       </a>
       <p>Esta página la hizo {{ e.organizador }} con <b>EscalApp Eventos</b>: torneos con inscripción, cuadro y resultados en un solo enlace.</p>
       <a class="boton boton--hueco pie__crea" href="https://escalapp.cloud" rel="noopener" target="_blank">Organiza tu torneo <span aria-hidden="true">→</span></a>
