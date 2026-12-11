@@ -99,9 +99,11 @@
   padding: 9px 22px; border-radius: 999px;
   font-size: var(--t-chico); font-weight: 700; text-decoration: none;
   color: var(--ev-tinta);
-  transition: background-color 180ms linear, color 180ms linear;
+  transition: background-color 160ms var(--paso), color 160ms var(--paso);
 
-  &:hover { background: var(--ev-superficie-2); }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { background: var(--ev-superficie-2); }
+  }
 }
 .pildora__a--viva,
 .pildora__a--viva:hover {
@@ -256,13 +258,7 @@
   border: 2px solid var(--ev-linea-fuerte);
   background: var(--ev-tarjeta);
   outline: none;
-  transition:
-    opacity 220ms var(--paso),
-    transform 220ms var(--paso),
-    border-color 200ms linear,
-    box-shadow 220ms var(--paso);
-
-  &:hover, &:focus-visible { transform: translateY(-2px); box-shadow: var(--ev-sombra); }
+  transition: opacity 180ms var(--paso);
 }
 /* Lista para jugarse (con los dos nombres): filo del acento, como la referencia. */
 .serie--lista { border-color: color-mix(in srgb, var(--ev-acento) 70%, transparent); }
@@ -351,7 +347,9 @@
 .lado--pierde { color: var(--ev-tinta-2); .avatar { filter: saturate(0.25); opacity: 0.7; } }
 
 /* El foco: las demás se apagan; la de origen y la de destino quedan encendidas. */
-.llave--foco .serie:not(.serie--origen):not(.serie--destino) { opacity: 0.28; }
+@media (hover: hover) and (pointer: fine) {
+  .llave--foco .serie:not(.serie--origen):not(.serie--destino) { opacity: 0.28; }
+}
 .serie--origen {
   border-color: var(--ev-tinta-2);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ev-acento-2) 30%, transparent);
@@ -385,14 +383,7 @@
   border-radius: var(--ev-radio-tarjeta);
   border: 1px solid color-mix(in srgb, var(--ev-acento) 25%, transparent);
   background: color-mix(in srgb, var(--ev-fondo) 60%, transparent);
-  transition: transform 300ms var(--paso), border-color 300ms linear, box-shadow 300ms var(--paso);
   @include m.revela(18px);
-
-  &:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--ev-acento) 45%, transparent);
-    box-shadow: 0 14px 40px rgb(0 0 0 / 0.45);
-  }
 }
 .lider--1 {
   background:
@@ -455,8 +446,6 @@
   border-bottom: 1px solid var(--ev-linea);
 }
 .tabla td { padding: 12px; border-bottom: 1px solid var(--ev-linea); vertical-align: middle; }
-.tabla tbody tr { transition: background-color 180ms linear; }
-.tabla tbody tr:hover { background: color-mix(in srgb, var(--ev-acento) 5%, transparent); }
 .tabla__num { text-align: right; width: 1%; white-space: nowrap; }
 .tabla thead .tabla__num { text-align: right; }
 .tabla__pos { font-size: 19px; font-weight: 700; font-family: var(--ev-display); text-align: center !important; color: var(--ev-tinta-2); }
