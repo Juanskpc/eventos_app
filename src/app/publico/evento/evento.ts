@@ -7,7 +7,7 @@ import { ActivatedRoute } from '@angular/router';
 
 import {
   AcuseInscripcion, CampoFormulario, ErrorDeCampo, ErrorInscripcion, EventoPublicoService,
-  FasePublica, MiembroEnviado, PaginaEvento, PartidoPublico, PatrocinadorPublico,
+  FasePublica, MiembroEnviado, PaginaEvento, PartidoPublico, PatrocinadorPublico, RondaPublica, FaseProxima,
 } from '../../core/services/evento-publico.service';
 import { plantillaDe, tokensDe } from './plantillas';
 import { ICONOS_PREMIO } from './iconos-premio';
@@ -73,6 +73,33 @@ export class EventoPublico implements OnDestroy {
    * con los títulos de las rondas y los huecos vacíos promete un torneo que todavía no empezó.
    */
   readonly fases = computed(() => this._pagina()?.competicion?.fases ?? []);
+  readonly proximas = computed(() => this._pagina()?.competicion?.proximas ?? []);
+
+  /** Las fases para pintar: la abierta primero y las demás en su orden. */
+  readonly fasesVista = computed(() => {
+    const todas = this.fases();
+    const abierta = todas.find((f) => f.abierta);
+    return abierta ? [abierta, ...todas.filter((f) => f !== abierta)] : todas;
+  });
+
+  esUltimaFase(fase: FasePublica): boolean {
+    const todas = this.fases();
+    return todas[todas.length - 1] === fase;
+  }
+
+  /** La jornada que se despliega: la primera con algo por jugar; terminada la fase, la última. */
+  jornadaViva(fase: FasePublica): number | null {
+    const viva = fase.rondas.find((r) => r.partidos.some((p) => !p.cerrado));
+    return (viva ?? fase.rondas[fase.rondas.length - 1])?.ronda ?? null;
+  }
+
+  /** Liga con impares: quién descansa esa jornada (el que no aparece en ningún partido). */
+  descansan(fase: FasePublica, ronda: RondaPublica): string | null {
+    if (fase.formato !== 'liga') return null;
+    const juegan = new Set(ronda.partidos.flatMap((p) => [p.nombre_a, p.nombre_b]));
+    const libres = fase.clasificacion.map((f) => f.nombre).filter((n) => !juegan.has(n));
+    return libres.length ? libres.join(', ') : null;
+  }
   readonly hayCuadro = computed(() => this.fases().length > 0);
 
   /**
@@ -305,7 +332,10 @@ export class EventoPublico implements OnDestroy {
     }
 
     if (e.estado === 'finalizado') {
-      const campeon = this.fases().flatMap((f) => f.podio).find((p) => p.puesto === 1);
+      // El campeón es el de la ÚLTIMA fase. Con liga + llave, la liga también tiene podio y su
+      // primero no es el campeón del torneo (2026-12-11: el aviso decía el líder de la liga).
+      const fs = this.fases();
+      const campeon = fs.length ? fs[fs.length - 1].podio.find((p) => p.puesto === 1) : undefined;
       return {
         fuerte: Boolean(campeon),
         dicho: campeon ? `Campeón: ${campeon.nombre}.` : 'El torneo terminó.',
@@ -357,10 +387,15 @@ export class EventoPublico implements OnDestroy {
         : 'Jugadores sueltos',
     );
     if (fase) {
-      pon(
-        'Formato',
-        `${fase.formato === 'suizo' ? 'Suizo' : fase.formato === 'liga' ? 'Todos contra todos' : 'Eliminación directa'}, al mejor de ${fase.mejor_de}`,
-      );
+      // Con varias fases se nombran todas: «Todos contra todos (Bo1) → eliminación directa (Bo1,
+      // final Bo3)». Antes salía solo la primera y la llave no aparecía en la ficha.
+      const todas: (FasePublica | FaseProxima)[] = [...this.fases(), ...this.proximas()];
+      const nombre = (f: FasePublica | FaseProxima) =>
+        f.formato === 'suizo' ? 'suizo' : f.formato === 'liga' ? 'todos contra todos' : 'eliminación directa';
+      const texto = todas.length > 1
+        ? todas.map((f) => `${nombre(f)} (${this.mejorDeTexto(f)})`).join(' → ')
+        : `${nombre(fase)}, al mejor de ${fase.mejor_de}`;
+      pon('Formato', texto.charAt(0).toUpperCase() + texto.slice(1));
     }
     pon('Cupo', c ? (c.maximo === null ? `${c.confirmados} inscritos` : `${c.confirmados} de ${c.maximo}`) : null);
     pon('Empieza', this.fechaTexto());
@@ -521,6 +556,12 @@ export class EventoPublico implements OnDestroy {
         ? `Todos contra todos${fase.vueltas === 2 ? ' a ida y vuelta' : ''}, ${fase.total_rondas} ${fase.total_rondas === 1 ? 'jornada' : 'jornadas'}`
         : `Suizo a ${fase.total_rondas} ${fase.total_rondas === 1 ? 'ronda' : 'rondas'}`);
     partes.push(fase.mejor_de === 1 ? 'a un partido' : `al mejor de ${fase.mejor_de}`);
+    if (fase.mejor_de_semifinal && fase.mejor_de_semifinal !== fase.mejor_de) {
+      partes.push(`semifinales al mejor de ${fase.mejor_de_semifinal}`);
+    }
+    if (fase.mejor_de_final && fase.mejor_de_final !== fase.mejor_de) {
+      partes.push(`final al mejor de ${fase.mejor_de_final}`);
+    }
     partes.push(`${fase.participantes} participantes`);
 
     const frase = `${partes.join(', ')}.`;
@@ -569,6 +610,16 @@ export class EventoPublico implements OnDestroy {
     return nombres[clave] ?? clave;
   }
 
+  /** «Bo1» o «Bo1, final Bo3»: el «mejor de» de una fase, con el de la final si es otro. */
+  mejorDeTexto(fase: FasePublica | FaseProxima): string {
+    const partes = [`Bo${fase.mejor_de}`];
+    const semi = fase.mejor_de_semifinal;
+    const final = fase.mejor_de_final;
+    if (semi && semi !== fase.mejor_de) partes.push(`semifinales Bo${semi}`);
+    if (final && final !== fase.mejor_de) partes.push(`final Bo${final}`);
+    return partes.join(', ');
+  }
+
   /** «Victoria 3 · empate 1 · derrota 0. Pasan los 4 primeros.» La otra regla de la tabla. */
   reglaPuntos(fase: FasePublica): string {
     const p = fase.puntos;
@@ -579,7 +630,12 @@ export class EventoPublico implements OnDestroy {
         ? `Cada victoria suma ${n(p.victoria)} ${p.victoria === 1 ? 'punto' : 'puntos'}.`
         : `Victoria ${n(p.victoria)}, empate ${n(p.empate)}, derrota ${n(p.derrota)}.`);
     }
-    if (fase.clasifican) partes.push(`Pasan los ${fase.clasifican} primeros.`);
+    if (fase.clasifican) {
+      const siguiente = [...this.fases(), ...this.proximas()].find((f) => f.orden > fase.orden);
+      partes.push(siguiente
+        ? `Pasan los ${fase.clasifican} primeros a «${siguiente.nombre}».`
+        : `Pasan los ${fase.clasifican} primeros.`);
+    }
     return partes.join(' ');
   }
 
@@ -588,6 +644,7 @@ export class EventoPublico implements OnDestroy {
     // La regla es la cadena entera, aunque algún criterio (el directo) no sea una columna.
     const frase: Record<string, string> = {
       directo: 'el enfrentamiento directo', dif_partidas: 'la diferencia de partidas',
+      gw: 'el porcentaje de partidas ganadas',
     };
     const cadena = fase.desempates?.length ? fase.desempates : this.desempatesDe(fase);
     const claves = cadena.map((c) => frase[c] ?? this.nombreDesempate(c));

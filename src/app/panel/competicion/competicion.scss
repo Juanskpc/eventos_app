@@ -350,3 +350,11 @@
   &:disabled { opacity: 0.6; cursor: wait; }
 }
 .plan:first-child { border-color: var(--p-primario); background: var(--p-primario-tenue); }
+
+/* «Ya se puede finalizar»: no es un problema, es el siguiente paso, así que va en verde. */
+.aviso--listo {
+  align-items: center;
+  background: var(--color-success-bg);
+  border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
+  color: var(--color-success);
+}

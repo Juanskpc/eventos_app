@@ -124,6 +124,15 @@ export interface FilaClasificacionPublica {
   eliminado_en_ronda: number | null;
 }
 
+export interface FaseProxima {
+  orden: number;
+  nombre: string;
+  formato: 'eliminacion_simple' | 'suizo' | 'liga';
+  mejor_de: number;
+  mejor_de_semifinal?: number | null;
+  mejor_de_final?: number | null;
+}
+
 export interface FasePublica {
   orden: number;
   nombre: string;
@@ -137,6 +146,9 @@ export interface FasePublica {
   desempates: string[];
   /** Cuánto vale cada resultado en la tabla (suizo y liga). `null` en una llave. */
   puntos?: { victoria: number; empate: number; derrota: number } | null;
+  /** Llave: el «mejor de» propio de semifinales y final, si lo tienen. */
+  mejor_de_semifinal?: number | null;
+  mejor_de_final?: number | null;
   /** Liga: 1 (ida) o 2 (ida y vuelta). */
   vueltas?: number | null;
   /** Cuántos pasan a la fase siguiente. `null` en la última. */
@@ -152,6 +164,8 @@ export interface FasePublica {
 /** `null` cuando no hay nada sorteado: una fase sin partidos no es un cuadro vacío. */
 export interface CompeticionPublica {
   fases: FasePublica[];
+  /** Las fases creadas y sin sortear: solo lo que son, sin cuadro (2026-12-11). */
+  proximas?: FaseProxima[];
 }
 
 /**
