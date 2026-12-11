@@ -13,7 +13,6 @@ import { environment } from '../../../environments/environment';
  */
 export const authGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
-  const router = inject(Router);
   if (!isPlatformBrowser(inject(PLATFORM_ID))) return true;
 
   // Se llega desde otra app de EscalApp con un código de un solo uso en la URL.
@@ -42,8 +41,10 @@ export const authGuard: CanActivateFn = async () => {
     if (estado !== 'invalida') return true;
   }
 
+  // Sin sesión se sale al login de la consola. false y no parseUrl('/'): '/' es esta misma ruta
+  // protegida y la guarda volvía a correr sin fin; la página se quedaba cargando (2026-12-11).
   window.location.href = `${environment.adminUrl}/auth/login`;
-  return router.parseUrl('/');
+  return false;
 };
 
 /**
