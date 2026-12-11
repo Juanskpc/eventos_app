@@ -358,14 +358,16 @@ export class EspacioDelCapitan implements OnDestroy {
    * Los tokens de la plantilla, en el `:host`.
    *
    * El espacio del capitán no sabe qué plantilla eligió el organizador —no se publica en
-   * `/yo.json`, que es de la persona y no del cartel—, así que usa la de respaldo. Es el mismo
-   * sistema de tokens, así que el día que haga falta traerla, se pinta sola.
+   * `/yo.json`, que es de la persona y no del cartel—, así que usa una fija: «EscalApp» (Magma),
+   * que es con la que se diseñó este espacio (2026-12-10). Desde el 2026-12-11 «Nocturna» volvió a
+   * ser la amarilla de Juan David y ya no sirve de respaldo aquí. Es el mismo sistema de tokens,
+   * así que el día que se publique la plantilla del evento, se pinta sola.
    */
   private pintarPlantilla(): void {
-    const tokens = tokensDe('nocturna', null, null);
+    const tokens = tokensDe('magma', null, null);
     const host = this.host.nativeElement as HTMLElement;
     for (const [nombre, valor] of Object.entries(tokens)) host.style.setProperty(nombre, valor);
-    if (!plantillaDe('nocturna').oscura) this.doc.body.setAttribute('data-ev-claro', '1');
+    if (!plantillaDe('magma').oscura) this.doc.body.setAttribute('data-ev-claro', '1');
   }
 }
 

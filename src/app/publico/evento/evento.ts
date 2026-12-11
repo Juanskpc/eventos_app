@@ -1501,6 +1501,11 @@ export class EventoPublico implements OnDestroy {
     const e = pagina.evento;
     const tokens = tokensDe(e.plantilla, e.color_primario, e.color_acento);
     const host = this.host.nativeElement as HTMLElement;
+    // Las plantillas no traen todas los mismos tokens: sin limpiar, al pasar de un evento en
+    // «Nocturna» a otro en «EscalApp» se quedarían pegados la derrota rosa o el duotono lima.
+    for (const nombre of Array.from(host.style)) {
+      if (nombre.startsWith('--ev-')) host.style.removeProperty(nombre);
+    }
     for (const [nombre, valor] of Object.entries(tokens)) {
       host.style.setProperty(nombre, valor);
     }

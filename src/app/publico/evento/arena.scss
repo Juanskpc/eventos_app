@@ -33,7 +33,8 @@ $raton: '(hover: hover) and (pointer: fine)';
 
 /* ── Fotos: duotono de marca, no gris plano ─────────────────────────────── */
 
-.foto-tinte { filter: url(#ev-duotono) contrast(1.06) !important; }
+/* El filtro lo elige la plantilla (`--ev-duotono`): «Nocturna» tiñe hacia el lima, no al rescoldo. */
+.foto-tinte { filter: var(--ev-duotono, url(#ev-duotono)) contrast(1.06) !important; }
 
 /* ── Avatares: un color estable por jugador, apagado para que no compita ── */
 
@@ -230,6 +231,8 @@ $raton: '(hover: hover) and (pointer: fine)';
   .trofeo__titulo, .trofeo__icono svg { color: var(--ev-sobre-acento); }
   .pieza { background: color-mix(in srgb, var(--ev-sobre-acento) 14%, transparent); color: var(--ev-sobre-acento); }
   .pieza__icono { background: color-mix(in srgb, var(--ev-sobre-acento) 16%, transparent); fill: var(--ev-sobre-acento); }
+  /* El ganador sobre el acento: la píldora oscura heredaba la letra oscura y no se leía. */
+  .trofeo__ganador { background: color-mix(in srgb, var(--ev-sobre-acento) 14%, transparent); color: var(--ev-sobre-acento); }
   .trofeo__escalon {
     background:
       repeating-linear-gradient(-45deg, transparent 0 10px, rgb(0 0 0 / 0.12) 10px 20px),
@@ -293,7 +296,8 @@ $raton: '(hover: hover) and (pointer: fine)';
   background: var(--ev-superficie-2); color: var(--ev-tinta-2);
 }
 .forma__r--v { background: var(--ev-frio); color: var(--ev-sobre-frio); }
-.forma__r--d { background: var(--ev-placa); color: var(--ev-rescoldo); }
+/* La derrota: en Magma cae en la placa ladrillo; «Nocturna» trae su rosa (`--ev-derrota`). */
+.forma__r--d { background: var(--ev-derrota, var(--ev-placa)); color: var(--ev-sobre-derrota, var(--ev-rescoldo)); }
 .forma__r--b { background: var(--ev-superficie-2); color: var(--ev-tinta-2); }
 
 /* Un solo dato de partidas: el porcentaje y el récord; sin la segunda barra. */

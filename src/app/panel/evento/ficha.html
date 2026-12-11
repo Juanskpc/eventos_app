@@ -571,6 +571,12 @@
               <option [value]="p.clave" [selected]="form().plantilla === p.clave">{{ p.nombre }}</option>
             }
           </select>
+          <small class="plantilla-ayuda">
+            <span class="plantilla-ayuda__muestra" aria-hidden="true"
+                  [style.background]="plantillaElegida().tokens['--ev-fondo']"
+                  [style.color]="plantillaElegida().tokens['--ev-acento']"></span>
+            {{ plantillaElegida().descripcion }}
+          </small>
         </label>
 
         <label>

@@ -20,19 +20,66 @@ export interface Plantilla {
 }
 
 /**
- * «Nocturna» es la de arranque, y desde 2026-12-10 lleva la identidad **Magma** de EscalApp:
- * campo noche, tarjetas basalto y el magma solo donde hay intención (el botón, lo que se juega
- * ahora, el ganador). Es una plantilla de **tokens oscuros**, no el modo oscuro resucitado: no
- * toca `data-theme` ni ningún servicio de tema.
+ * «Nocturna» es la de arranque y la de Juan David: fondo casi negro, acento lima-amarillo y los
+ * verdes y rosas con los que todo el mundo lee victorias y derrotas. Es una plantilla de **tokens
+ * oscuros**, no el modo oscuro resucitado: no toca `data-theme` ni ningún servicio de tema.
+ *
+ * Los diez primeros son sus valores originales (los de antes de `4e13138`), y gana/pierde/plata/
+ * bronce son los del respaldo que tenía `evento.scss` entonces. El resto lo pidió después la piel
+ * Magma y aquí se rellena en la familia del amarillo, para que no se cuele un color Magma:
+ *
+ * · `--ev-acento-texto`: el amarillo ya se lee como letra chica sobre negro (≈18:1), va tal cual.
+ * · `--ev-placa`: la placa desplazada detrás del campeón, un oliva oscuro sacado del acento.
+ * · `--ev-rescoldo`: el metal del campeón, el acento aclarado.
+ * · `--ev-frio`: la victoria (la G de la forma, el check-in), el verde de siempre.
+ * · `--ev-derrota`: la P de la forma, el rosa de siempre (en Magma cae en la placa ladrillo).
+ * · `--ev-duotono`: las fotos de ambiente en duotono negro → lima, no negro → rescoldo.
+ */
+const NOCTURNA: Plantilla = {
+  clave: 'nocturna',
+  nombre: 'Nocturna',
+  descripcion: 'Negro y amarillo, de alto contraste. Para torneos y eventos de noche.',
+  oscura: true,
+  tokens: {
+    '--ev-fondo': '#0B0B0B',
+    '--ev-fondo-2': '#141414',
+    '--ev-tinta': '#FFFFFF',
+    '--ev-tinta-2': 'rgba(255, 255, 255, 0.74)',
+    '--ev-acento': '#E9FF1F',
+    '--ev-sobre-acento': '#000000',
+    '--ev-papel': '#E7E7E7',
+    '--ev-sobre-papel': '#000000',
+    '--ev-papel-2': '#4a4a4a',
+    '--ev-acento-2': '#A06DFF',
+    '--ev-gana': '#34D399',
+    '--ev-pierde': '#FB7185',
+    '--ev-plata': '#C9CED6',
+    '--ev-bronce': '#D08A4E',
+    '--ev-acento-texto': 'var(--ev-acento)',
+    '--ev-placa': 'color-mix(in srgb, var(--ev-acento) 38%, #000000)',
+    '--ev-rescoldo': 'color-mix(in srgb, var(--ev-acento) 55%, #FFFFFF)',
+    '--ev-frio': '#34D399',
+    '--ev-sobre-frio': '#000000',
+    '--ev-derrota': '#FB7185',
+    '--ev-sobre-derrota': '#000000',
+    '--ev-duotono': 'url(#ev-duotono-lima)',
+  },
+};
+
+/**
+ * «EscalApp» lleva la identidad **Magma** de EscalApp (2026-12-10): campo noche, tarjetas
+ * basalto y el magma solo donde hay intención (el botón, lo que se juega ahora, el ganador).
+ * Hasta el 2026-12-11 estos valores vivían en `nocturna`; se separaron para que el organizador
+ * elija entre la amarilla y esta.
  *
  * `--ev-acento-texto` es el acento cuando tiene que leerse como TEXTO pequeño: el magma puro solo
  * llega a 4,5:1 sobre noche a partir de 24 px, así que en letra chica sube hacia el rescoldo. Se
  * deriva con `color-mix` del acento, para que siga al color que elija el organizador.
  */
-const NOCTURNA: Plantilla = {
-  clave: 'nocturna',
-  nombre: 'Nocturna',
-  descripcion: 'Noche y magma, la identidad de EscalApp. Para torneos y eventos de noche.',
+const MAGMA: Plantilla = {
+  clave: 'magma',
+  nombre: 'EscalApp',
+  descripcion: 'Noche y magma, con la identidad de EscalApp. Para torneos y eventos de noche.',
   oscura: true,
   tokens: {
     '--ev-fondo': '#0F1113',
@@ -62,7 +109,7 @@ const NOCTURNA: Plantilla = {
 const ARENA: Plantilla = {
   clave: 'arena',
   nombre: 'Arena',
-  descripcion: 'Ceniza y magma. Para eventos académicos, ferias y torneos de día.',
+  descripcion: 'Clara, con la identidad de EscalApp. Para eventos académicos, ferias y torneos de día.',
   oscura: false,
   tokens: {
     '--ev-fondo': '#ECEDED',
@@ -84,7 +131,7 @@ const ARENA: Plantilla = {
   },
 };
 
-export const PLANTILLAS: readonly Plantilla[] = [NOCTURNA, ARENA];
+export const PLANTILLAS: readonly Plantilla[] = [NOCTURNA, MAGMA, ARENA];
 
 /** La plantilla de una clave. Una clave desconocida cae en «Nocturna» en vez de romper la página. */
 export function plantillaDe(clave: string | null | undefined): Plantilla {

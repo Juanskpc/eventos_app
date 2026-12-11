@@ -25,27 +25,28 @@
 
 :host {
   /* ── La paleta de la plantilla (la pisa el componente) ─────────────────
-     Identidad Magma (2026-12-10): noche, basalto, ceniza y el magma con intención. Los valores
-     de aquí son el respaldo de «Nocturna»; la plantilla del evento los pisa en el `:host`. */
-  --ev-fondo: #0F1113;
-  --ev-fondo-2: #1E2124;
-  --ev-tinta: #ECEDED;
-  --ev-tinta-2: #A2A8AD;
-  --ev-acento: #E8401F;
-  --ev-sobre-acento: #0F1113;
-  /* El acento como LETRA chica: el magma puro solo se lee sobre noche desde 24 px. */
-  --ev-acento-texto: color-mix(in srgb, var(--ev-acento) 40%, #FFFFFF);
-  --ev-papel: #1E2124;
-  --ev-sobre-papel: #ECEDED;
-  --ev-papel-2: #5B6167;
-  --ev-acento-2: #A2A8AD;
-  /* La placa ladrillo que va desplazada SOLO detrás del campeón (la de las llaves de la Copa). */
-  --ev-placa: #8F2410;
-  /* Victoria en frailejón; la derrota es gris, nunca magma: el magma no es un número malo. */
-  --ev-gana: #8CC2B2;
-  --ev-pierde: #A2A8AD;
-  --ev-plata: #C9CED3;
-  --ev-bronce: #D29B6E;
+     Los valores de aquí son el respaldo de «Nocturna», la de arranque (negro y amarillo); la
+     plantilla del evento los pisa en el `:host`. «EscalApp» (Magma) y «Arena» traen los suyos
+     completos en `plantillas.ts`. */
+  --ev-fondo: #0B0B0B;
+  --ev-fondo-2: #141414;
+  --ev-tinta: #FFFFFF;
+  --ev-tinta-2: rgba(255, 255, 255, 0.74);
+  --ev-acento: #E9FF1F;
+  --ev-sobre-acento: #000000;
+  /* El acento como LETRA chica: el amarillo se lee tal cual; Magma lo sube hacia el rescoldo. */
+  --ev-acento-texto: var(--ev-acento);
+  --ev-papel: #E7E7E7;
+  --ev-sobre-papel: #000000;
+  --ev-papel-2: #4a4a4a;
+  --ev-acento-2: #A06DFF;
+  /* La placa que va desplazada SOLO detrás del campeón (la de las llaves de la Copa). */
+  --ev-placa: color-mix(in srgb, var(--ev-acento) 38%, #000000);
+  /* Victoria y derrota en los colores que todo el mundo lee igual. */
+  --ev-gana: #34D399;
+  --ev-pierde: #FB7185;
+  --ev-plata: #C9CED6;
+  --ev-bronce: #D08A4E;
   /* Blanco que NO cambia con la plantilla: el texto sobre los avatares, que siempre son de color. */
   --ev-tinta-fija: #FFFFFF;
 

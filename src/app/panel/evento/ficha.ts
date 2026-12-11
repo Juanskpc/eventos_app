@@ -7,7 +7,7 @@ import { numeroONull, textoONull } from '../../core/campos';
 import {
   CampoEvento, EventoApiService, EventoFicha, Juego,
 } from '../../core/services/evento-api.service';
-import { PLANTILLAS } from '../../publico/evento/plantillas';
+import { PLANTILLAS, plantillaDe } from '../../publico/evento/plantillas';
 import {
   type EstiloPremios, type PremioItem, listaDesdeTexto, nombrePuesto, textoDePremios,
 } from '../../publico/evento/cuadro';
@@ -50,6 +50,8 @@ export class PanelEventoFicha {
   readonly ficha = signal<EventoFicha | null>(null);
   readonly juegos = signal<Juego[]>([]);
   readonly plantillas = PLANTILLAS;
+  /** La elegida, para decir debajo del selector de qué va: el nombre solo no basta. */
+  readonly plantillaElegida = computed(() => plantillaDe(this.form().plantilla));
 
   readonly cargando = signal(true);
   readonly guardando = signal(false);
