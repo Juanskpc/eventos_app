@@ -405,7 +405,9 @@ export class PanelEventoFicha {
     return mapa[estado] ?? estado;
   }
 
-  textoAccion(estado: string): string {
+  textoAccion(estado: string, actual?: string): string {
+    // Desde «en curso», ir a «inscripciones cerradas» es VOLVER atrás, no cerrar nada.
+    if (actual === 'en_curso' && estado === 'inscripcion_cerrada') return 'Volver a inscripciones cerradas';
     const mapa: Record<string, string> = {
       publicado: 'Publicar',
       inscripcion_abierta: 'Abrir inscripciones',

@@ -110,6 +110,9 @@
               Participantes
             </a>
           }
+          @if (ev.estado === 'inscripcion_cerrada' || ev.estado === 'en_curso' || ev.estado === 'finalizado') {
+            <a class="enlace" routerLink="/competicion" [queryParams]="{ evento: ev.id_evento }">Competición</a>
+          }
           @if (ev.es_publico) {
             <a class="enlace enlace--fuera" [href]="urlPublica(ev.slug)" target="_blank" rel="noopener">
               Ver la página

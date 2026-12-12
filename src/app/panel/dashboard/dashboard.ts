@@ -118,7 +118,8 @@ export class PanelDashboard {
       publicado: { estado: 'inscripcion_abierta', texto: 'Abrir inscripciones' },
       inscripcion_abierta: { estado: 'inscripcion_cerrada', texto: 'Cerrar inscripciones' },
       inscripcion_cerrada: { estado: 'en_curso', texto: 'Empezar' },
-      en_curso: { estado: 'finalizado', texto: 'Finalizar' },
+      // En curso NO hay «siguiente paso» de estado: lo siguiente es jugar, en Competición. Un
+      // «Finalizar» aquí, a un clic de la lista, terminaba torneos sin jugarlos (2026-12-11).
     };
     return mapa[estado] ?? null;
   }

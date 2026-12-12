@@ -24,17 +24,33 @@
     </div>
 
     <div class="cabecera__acciones">
+      <!-- Con el torneo cerrado o en juego, lo siguiente NO es un cambio de estado: es la
+           competición. «Empezar» solo cambia el estado; los enfrentamientos se crean allí
+           (2026-12-11: un organizador empezó el torneo y no encontraba las llaves). -->
+      @if (ev.estado === 'inscripcion_cerrada' || ev.estado === 'en_curso') {
+        <a class="boton" routerLink="/competicion" [queryParams]="{ evento: ev.id_evento }">
+          Ir a la competición
+        </a>
+      }
       @for (accion of accionesPosibles(); track accion.estado) {
         <button class="boton"
-                [class.boton--fantasma]="accion.estado === 'cancelado' || accion.estado === 'borrador' || accion.estado === 'archivado'"
+                [class.boton--fantasma]="accion.estado === 'cancelado' || accion.estado === 'borrador' || accion.estado === 'archivado' || ev.estado === 'en_curso'"
                 type="button" [disabled]="guardando()" (click)="mover(accion.estado)">
-          {{ textoAccion(accion.estado) }}
+          {{ textoAccion(accion.estado, ev.estado) }}
         </button>
       }
     </div>
   </header>
 
   @if (error(); as e) { <p class="aviso aviso--mal">{{ e }}</p> }
+
+  @if (ev.estado === 'en_curso') {
+    <p class="aviso aviso--info">
+      El torneo está en curso. Los enfrentamientos se crean en
+      <a routerLink="/competicion" [queryParams]="{ evento: ev.id_evento }">Competición</a>: elige el
+      formato y pulsa «Sortear».
+    </p>
+  }
 
   <!-- Lo que impide publicar. Lo decide el backend; aquí solo se lee. -->
   @if (ev.estado === 'borrador' && faltaParaPublicar().length) {
