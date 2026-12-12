@@ -33,6 +33,9 @@ import { plantillaDe, tokensDe } from '../evento/plantillas';
  * · Y no hace falta más: el enlace vive en su WhatsApp, así que volver a entrar es volver a
  *   pulsarlo.
  */
+/** Cada cuánto se pone al día el espacio del jugador con la pestaña a la vista. */
+const REFRESCO_MS = 15_000;
+
 @Component({
   selector: 'ev-capitan',
   templateUrl: './capitan.html',
@@ -254,6 +257,11 @@ export class EspacioDelCapitan implements OnDestroy {
   // ── Entrada ────────────────────────────────────────────────────────────────
 
   private alCambiarElHash: (() => void) | null = null;
+  private refresco: ReturnType<typeof setInterval> | null = null;
+  /** Al volver a la pestaña (el jugador estaba en el juego), se pone al día en el acto. */
+  private readonly alVolver = () => {
+    if (this.doc.visibilityState === 'visible') void this.refrescar();
+  };
 
   constructor() {
     if (this.esNavegador) {
@@ -269,6 +277,9 @@ export class EspacioDelCapitan implements OnDestroy {
         if (token) void this.canjear(token);
       };
       this.doc.defaultView?.addEventListener('hashchange', this.alCambiarElHash);
+      // Sin esto, el «¿Es así?» del rival solo aparecía al recargar a mano (2026-12-11).
+      this.refresco = setInterval(() => void this.refrescar(), REFRESCO_MS);
+      this.doc.addEventListener('visibilitychange', this.alVolver);
     } else {
       // En el servidor no se hace nada: aquí no hay nada público que prerrenderizar, y la
       // sesión vive en el navegador.
@@ -277,6 +288,8 @@ export class EspacioDelCapitan implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.refresco) clearInterval(this.refresco);
+    this.doc.removeEventListener('visibilitychange', this.alVolver);
     if (this.alCambiarElHash) {
       this.doc.defaultView?.removeEventListener('hashchange', this.alCambiarElHash);
     }
@@ -344,6 +357,22 @@ export class EspacioDelCapitan implements OnDestroy {
       }
     } finally {
       this._cargando.set(false);
+    }
+  }
+
+  /**
+   * Recarga en silencio: sin «cargando» y sin pisar un error de red sobre lo que ya está en
+   * pantalla. No corre con la pestaña oculta, sin sesión, mientras se envía algo ni con el
+   * marcador abierto (el jugador está escribiendo).
+   */
+  private async refrescar(): Promise<void> {
+    if (!this.sesion || this.doc.visibilityState !== 'visible') return;
+    if (this._trabajando() !== null || this._reportando() !== null || !this._espacio()) return;
+    try {
+      const espacio = await this.api.miEspacio(this.slug, this.sesion);
+      if (this._trabajando() === null && this._reportando() === null) this.aplicar(espacio);
+    } catch {
+      // Lo que hay en pantalla sigue valiendo; la próxima vuelta lo intenta otra vez.
     }
   }
 

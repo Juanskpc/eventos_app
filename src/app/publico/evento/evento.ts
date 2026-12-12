@@ -18,7 +18,7 @@ import {
 } from './cuadro';
 
 /** Cada cuánto se vuelve a pedir la página mientras el torneo se juega. */
-const REFRESCO_EN_VIVO_MS = 30_000;
+const REFRESCO_EN_VIVO_MS = 15_000;
 
 /**
  * El portal público de un evento: `/e/:slug`.
