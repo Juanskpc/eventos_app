@@ -146,6 +146,12 @@ export interface EventoFicha {
   reporta_resultado: string;
   minutos_confirmacion: number;
   checkin_minutos_antes: number | null;
+  /** true: el rival confirma el reporte. false (de serie): un reporte cierra y se reclama con evidencia. */
+  confirmacion_rival?: boolean;
+  /** LoL: aleatorio / eleccion (1v1), draft / libre (equipos). null = no aplica. */
+  seleccion_campeon?: SeleccionCampeon | null;
+  campeon_roles?: RolCampeon[] | null;
+  campeon_espejo?: boolean;
 
   plantilla: string;
   color_primario: string | null;
@@ -346,6 +352,52 @@ export interface PartidoEvento {
   confirmacion: { vence: string; vencida: boolean; minutos_restantes: number } | null;
   fase_nombre?: string;
   formato?: string;
+  /** Campeones sorteados por juego (claves de Data Dragon). */
+  campeones?: { numero: number; a: string; b: string }[] | null;
+  /** Salas de draft abiertas, por juego de la serie. */
+  drafts?: { numero: number; id_draft: number; estado: string }[] | null;
+  reclamos_abiertos?: number;
+}
+
+export type SeleccionCampeon = 'aleatorio' | 'eleccion' | 'draft' | 'libre';
+export type RolCampeon = 'top' | 'jungla' | 'mid' | 'adc' | 'soporte';
+
+export interface Campeon {
+  clave: string;
+  nombre: string;
+  titulo: string | null;
+  roles: RolCampeon[];
+  imagen: string;
+  splash: string;
+  retrato: string;
+}
+
+export interface ReclamoPanel {
+  id_reclamo: number;
+  id_partido: number;
+  fase: string;
+  ronda: number;
+  nombre_a: string | null;
+  nombre_b: string | null;
+  mejor_de: number;
+  reclamante: string;
+  reclama_lado: 'a' | 'b';
+  resultado_actual: { a: number; b: number; estado: string };
+  propone: { a: number; b: number } | null;
+  texto: string;
+  imagenes: string[];
+  estado: 'abierto' | 'corregido' | 'descartado';
+  respuesta: string | null;
+  creado_en: string;
+  resuelto_en: string | null;
+}
+
+export interface PartidoDeRetiro {
+  id_partido: number;
+  ronda: number;
+  fase: string;
+  formato: string;
+  rival: string | null;
 }
 
 export interface RondaConPartidos {
@@ -374,6 +426,8 @@ export interface ListaFases {
     reporta_resultado: string;
     minutos_confirmacion: number;
     puede_generar: boolean;
+    slug?: string;
+    seleccion_campeon?: SeleccionCampeon | null;
   };
   formatos: string[];
   fases: Fase[];
@@ -922,6 +976,94 @@ export class EventoApiService {
       ),
     );
     return res.data;
+  }
+
+  // ── Baja en pleno torneo, reclamos, campeones y draft (2026-12-13) ─────
+
+  async verRetiro(idEvento: number, idNegocio: number, idParticipante: number): Promise<PartidoDeRetiro[]> {
+    const res = await firstValueFrom(
+      this.http.get<ApiResponse<{ partidos: PartidoDeRetiro[] }>>(
+        `${environment.apiUrl}/${idEvento}/participantes/${idParticipante}/retiro?id_negocio=${idNegocio}`,
+      ),
+    );
+    return res.data.partidos;
+  }
+
+  async retirar(
+    idEvento: number, idNegocio: number, idParticipante: number, motivo: string | null,
+  ): Promise<{ partidos_perdidos: number; avisos: string[] }> {
+    const res = await firstValueFrom(
+      this.http.post<ApiResponse<{ partidos_perdidos: number; avisos: string[] }>>(
+        `${environment.apiUrl}/${idEvento}/participantes/${idParticipante}/retiro`,
+        { id_negocio: idNegocio, motivo },
+      ),
+    );
+    return res.data;
+  }
+
+  async listarReclamos(idEvento: number, idNegocio: number): Promise<ReclamoPanel[]> {
+    const res = await firstValueFrom(
+      this.http.get<ApiResponse<ReclamoPanel[]>>(
+        `${environment.apiUrl}/${idEvento}/reclamos?id_negocio=${idNegocio}`,
+      ),
+    );
+    return res.data;
+  }
+
+  async resolverReclamo(
+    idEvento: number, idNegocio: number, idReclamo: number,
+    datos: { decision: 'corregido' | 'descartado'; respuesta: string; marcador_a?: number; marcador_b?: number },
+  ): Promise<{ avisos: string[] }> {
+    const res = await firstValueFrom(
+      this.http.post<ApiResponse<{ avisos: string[] }>>(
+        `${environment.apiUrl}/${idEvento}/reclamos/${idReclamo}/resolucion`,
+        { id_negocio: idNegocio, ...datos },
+      ),
+    );
+    return res.data;
+  }
+
+  /** El catálogo de campeones (Data Dragon, sincronizado en la base). Se pide una vez. */
+  private campeonesCache: Promise<Campeon[]> | null = null;
+  campeones(): Promise<Campeon[]> {
+    this.campeonesCache ??= firstValueFrom(
+      this.http.get<ApiResponse<{ campeones: Campeon[] }>>(`${environment.apiUrl}/catalogo/campeones`),
+    ).then((r) => r.data.campeones).catch((e) => { this.campeonesCache = null; throw e; });
+    return this.campeonesCache;
+  }
+
+  async sortearCampeon(
+    idEvento: number, idNegocio: number, idPartido: number, numero: number,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.post<ApiResponse<unknown>>(
+        `${environment.apiUrl}/${idEvento}/partidos/${idPartido}/campeones`,
+        { id_negocio: idNegocio, numero },
+      ),
+    );
+  }
+
+  async abrirDraft(
+    idEvento: number, idNegocio: number, idPartido: number, numero: number,
+  ): Promise<{ id_draft: number }> {
+    const res = await firstValueFrom(
+      this.http.post<ApiResponse<{ id_draft: number }>>(
+        `${environment.apiUrl}/${idEvento}/partidos/${idPartido}/draft`,
+        { id_negocio: idNegocio, numero },
+      ),
+    );
+    return res.data;
+  }
+
+  async administrarDraft(
+    idEvento: number, idNegocio: number, idDraft: number, accion: 'reiniciar' | 'intercambiar',
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.post<ApiResponse<unknown>>(
+        `${environment.apiUrl}/${idEvento}/drafts/${idDraft}/${accion}`,
+        { id_negocio: idNegocio },
+      ),
+    );
   }
 
   async programarPartido(

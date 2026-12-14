@@ -627,6 +627,59 @@
       </p>
     </details>
 
+    <!-- ── Campeones (solo League of Legends) ─────────────────────────── -->
+    @if (esLol()) {
+      <section class="bloque" data-testid="campeones">
+        <h2>Campeones</h2>
+        <div class="rejilla">
+          <label class="ancho-2">
+            <span>{{ form().tipo_participante === 'equipo' ? 'Selección (equipos)' : 'Campeón (1v1)' }}</span>
+            <select name="seleccion_campeon" [disabled]="!puedeEditar()"
+                    [ngModel]="form().seleccion_campeon"
+                    (ngModelChange)="campo('seleccion_campeon', $event)">
+              <option value="" [selected]="form().seleccion_campeon === ''">No lo gestiona la plataforma</option>
+              @if (form().tipo_participante === 'equipo') {
+                <option value="draft" [selected]="form().seleccion_campeon === 'draft'">Con bloqueos (sala de draft)</option>
+                <option value="libre" [selected]="form().seleccion_campeon === 'libre'">Selección libre</option>
+              } @else {
+                <option value="aleatorio" [selected]="form().seleccion_campeon === 'aleatorio'">Campeón aleatorio</option>
+                <option value="eleccion" [selected]="form().seleccion_campeon === 'eleccion'">Campeón a elección</option>
+              }
+            </select>
+          </label>
+
+          @if (form().seleccion_campeon === 'aleatorio') {
+            <label class="casilla ancho-2">
+              <input type="checkbox" name="campeon_espejo" [disabled]="!puedeEditar()"
+                     [ngModel]="form().campeon_espejo"
+                     (ngModelChange)="campo('campeon_espejo', $event)">
+              <span>El mismo campeón para los dos (espejo)</span>
+            </label>
+            <fieldset class="roles ancho-3">
+              <legend>Roles que entran al sorteo <small>(ninguno marcado = todos)</small></legend>
+              @for (r of rolesCampeon; track r.clave) {
+                <label class="roles__op">
+                  <input type="checkbox" [disabled]="!puedeEditar()"
+                         [checked]="form().campeon_roles.includes(r.clave)"
+                         (change)="alternarRol(r.clave)">
+                  <span>{{ r.nombre }}</span>
+                </label>
+              }
+            </fieldset>
+          }
+        </div>
+        <p class="nota">
+          @switch (form().seleccion_campeon) {
+            @case ('aleatorio') { Cada juego de cada partido sortea su campeón. Lo puede pedir cualquiera de los dos jugadores una vez; volver a sortear solo puedes tú. }
+            @case ('draft') { Cada partido tiene su sala: los capitanes bloquean y eligen por turnos de 30 segundos, y el público lo ve en vivo. }
+            @case ('libre') { Cada equipo elige en el juego, sin pasar por la plataforma. }
+            @case ('eleccion') { Cada jugador elige su campeón en el juego. }
+            @default { Elige cómo se asignan los campeones en este torneo. }
+          }
+        </p>
+      </section>
+    }
+
     <!-- ── Resultados ──────────────────────────────────────────────── -->
     <details class="bloque bloque--plegado">
       <summary><h2>Resultados</h2></summary>
@@ -638,7 +691,7 @@
                   [ngModel]="form().reporta_resultado"
                   (ngModelChange)="campo('reporta_resultado', $event)">
             <option value="participante" [selected]="form().reporta_resultado === 'participante'">
-              Los participantes, y el rival confirma
+              Los participantes
             </option>
             <option value="staff" [selected]="form().reporta_resultado === 'staff'">
               Solo el staff
@@ -647,6 +700,14 @@
         </label>
 
         @if (form().reporta_resultado === 'participante') {
+          <label class="casilla ancho-2">
+            <input type="checkbox" name="confirmacion_rival" [disabled]="!puedeEditar()"
+                   [ngModel]="form().confirmacion_rival"
+                   (ngModelChange)="campo('confirmacion_rival', $event)">
+            <span>Pedir que el rival confirme cada resultado</span>
+          </label>
+        }
+        @if (form().reporta_resultado === 'participante' && form().confirmacion_rival) {
           <label>
             <span>Minutos para confirmar</span>
             <input type="number" name="minutos_confirmacion" min="5" max="1440" inputmode="numeric"
@@ -658,8 +719,15 @@
       </div>
 
       <p class="nota">
-        Pasado ese tiempo sin que el rival diga nada, el resultado se da por bueno. Sin ese cierre,
-        un torneo se detiene porque alguien se fue a cenar.
+        @if (form().reporta_resultado === 'participante' && !form().confirmacion_rival) {
+          Con el reporte de uno de los dos el partido se cierra. Si el otro no está de acuerdo,
+          abre un reclamo con capturas desde su enlace y te llega en Competición para decidir.
+        } @else if (form().reporta_resultado === 'participante') {
+          Pasado ese tiempo sin que el rival diga nada, el resultado se da por bueno. Sin ese cierre,
+          un torneo se detiene porque alguien se fue a cenar.
+        } @else {
+          Solo tú y tu equipo escriben resultados, y lo que escriben cierra el partido.
+        }
       </p>
     </details>
 

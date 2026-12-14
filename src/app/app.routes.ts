@@ -30,6 +30,12 @@ export const routes: Routes = [
   },
 
   {
+    // La sala de draft 5v5 (2026-12-13): la misma URL para el público y los dos capitanes.
+    path: 'e/:slug/draft/:id',
+    loadComponent: () => import('./publico/draft/draft').then((m) => m.SalaDeDraft),
+  },
+
+  {
     // La puerta del SSO. Tiene que ser una ruta REAL: si cayera en el comodín, el 'redirectTo'
     // lo resolvería el servidor con un 302 que pierde el '?code=' y la sesión nunca se monta.
     path: 'auth/callback',

@@ -386,6 +386,19 @@ $raton: '(hover: hover) and (pointer: fine)';
   @include corte(10px);
 }
 .cruce__que { margin: 0; font-size: 12px; font-weight: 600; color: var(--ev-tinta-2); }
+/* Campeones, reclamo y draft (2026-12-13): una línea de datos bajo el cruce. */
+.cruce__extra { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 12px; color: var(--ev-tinta-2); }
+.cruce__campeones { display: inline-flex; align-items: center; gap: 5px; img { border-radius: 4px; } }
+.cruce__vs { opacity: 0.6; }
+.cruce__revision {
+  padding: 2px 8px; border-radius: 999px; font-weight: 700;
+  color: var(--ev-acento-texto); border: 1px solid var(--ev-acento);
+}
+.cruce__draft { color: var(--ev-acento-texto); font-weight: 700; }
+.cruce__draft--vivo::before {
+  content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%;
+  background: var(--ev-acento); vertical-align: 1px;
+}
 .cruce__fila {
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center; gap: 10px;

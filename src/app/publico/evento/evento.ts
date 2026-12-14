@@ -3,7 +3,7 @@ import {
   PLATFORM_ID, computed, inject, signal,
 } from '@angular/core';
 import { DatePipe, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import {
   AcuseInscripcion, CampoFormulario, ErrorDeCampo, ErrorInscripcion, EventoPublicoService,
@@ -37,7 +37,7 @@ const REFRESCO_EN_VIVO_MS = 15_000;
 @Component({
   selector: 'ev-evento-publico',
   host: { '(click)': 'alClic($event)' },
-  imports: [DatePipe, NgTemplateOutlet],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink],
   templateUrl: './evento.html',
   styleUrls: ['./competicion.scss', './evento.scss', './pie.scss', './marcador.scss', './magma.scss', './arena.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -719,6 +719,28 @@ export class EventoPublico implements OnDestroy {
 
   /** Próximos y resultados, la sección «Partidos». */
   readonly agenda = computed(() => agendaDe(this.fases()));
+
+  // ── Campeones y draft en la agenda (2026-12-13) ──────────────────────────
+  private readonly _campeones = signal<Map<string, { nombre?: string; imagen?: string }>>(new Map());
+
+  campeonPub(clave: string): { nombre?: string; imagen?: string } {
+    return this._campeones().get(clave) ?? { nombre: clave };
+  }
+
+  slugActual(): string {
+    return this.slug;
+  }
+
+  /** El catálogo solo se pide si algún partido ya tiene campeón sorteado. */
+  private cargarCampeones(p: PaginaEvento): void {
+    if (this._campeones().size || !this.esNavegador) return;
+    const hay = (p.competicion?.fases ?? []).some((f) =>
+      (f.rondas ?? []).some((r) => (r.partidos ?? []).some((x) => (x.campeones ?? []).length)));
+    if (!hay) return;
+    this.api.campeones()
+      .then((l) => this._campeones.set(new Map(l.map((c) => [c.clave, c]))))
+      .catch(() => undefined);
+  }
   readonly hayAgenda = computed(
     () => this.agenda().proximos.length + this.agenda().resultados.length > 0,
   );
@@ -1453,6 +1475,7 @@ export class EventoPublico implements OnDestroy {
     try {
       const pagina = await this.api.porSlug(slug);
       this._pagina.set(pagina);
+      this.cargarCampeones(pagina);
       this.aplicarPlantilla(pagina);
       this.prepararRoster(pagina);
     } catch {
@@ -1477,7 +1500,9 @@ export class EventoPublico implements OnDestroy {
   /** Lo que ya se sabe del evento, sin tocar lo que la persona haya escrito. */
   private async recargar(): Promise<void> {
     try {
-      this._pagina.set(await this.api.porSlug(this.slug, { fresco: true }));
+      const pagina = await this.api.porSlug(this.slug, { fresco: true });
+      this._pagina.set(pagina);
+      this.cargarCampeones(pagina);
     } catch {
       // Si falla, lo que hay en pantalla sigue siendo cierto: el acuse ya está dado. Borrarlo
       // por un fallo de red sería la peor respuesta posible a una inscripción que SÍ se guardó.

@@ -58,6 +58,71 @@
     </div>
   }
 
+  <!-- Reclamos de resultado con evidencia (2026-12-13): arriba del todo, son trabajo pendiente. -->
+  @if (reclamosAbiertos().length) {
+    <section class="reclamos" aria-labelledby="reclamos-h" data-testid="reclamos">
+      <h2 class="reclamos__titulo" id="reclamos-h">
+        {{ reclamosAbiertos().length === 1 ? '1 reclamo de resultado' : reclamosAbiertos().length + ' reclamos de resultado' }} por revisar
+      </h2>
+      @for (r of reclamosAbiertos(); track r.id_reclamo) {
+        <article class="reclamo">
+          <header class="reclamo__cab">
+            <strong>{{ r.reclamante }}</strong> reclama
+            <span class="reclamo__partido">{{ r.fase }} · {{ r.nombre_a }} vs {{ r.nombre_b }}</span>
+          </header>
+          <p class="reclamo__marcadores">
+            Quedó <b>{{ r.resultado_actual.a }}–{{ r.resultado_actual.b }}</b>
+            @if (r.propone) { · dice que fue <b>{{ r.propone.a }}–{{ r.propone.b }}</b> }
+          </p>
+          <p class="reclamo__texto">«{{ r.texto }}»</p>
+          @if (r.imagenes.length) {
+            <div class="reclamo__fotos">
+              @for (img of r.imagenes; track img) {
+                <button type="button" class="reclamo__foto" (click)="imagenGrande.set(urlImagen(img))"
+                        aria-label="Ver la captura en grande">
+                  <img [src]="urlImagen(img)" alt="Captura adjunta al reclamo" loading="lazy">
+                </button>
+              }
+            </div>
+          }
+          @if (resolviendo()?.id === r.id_reclamo) {
+            <div class="reclamo__resolver">
+              <div class="reclamo__marcador">
+                <label><span>{{ r.nombre_a }}</span>
+                  <input type="number" min="0" max="9" inputmode="numeric" [ngModel]="resolviendo()!.a"
+                         (ngModelChange)="resolviendo.set({ id: r.id_reclamo, a: $event, b: resolviendo()!.b, respuesta: resolviendo()!.respuesta })">
+                </label>
+                <label><span>{{ r.nombre_b }}</span>
+                  <input type="number" min="0" max="9" inputmode="numeric" [ngModel]="resolviendo()!.b"
+                         (ngModelChange)="resolviendo.set({ id: r.id_reclamo, a: resolviendo()!.a, b: $event, respuesta: resolviendo()!.respuesta })">
+                </label>
+              </div>
+              <label class="reclamo__respuesta"><span>Respuesta para {{ r.reclamante }}</span>
+                <input type="text" maxlength="500" placeholder="Revisé la captura y…" [ngModel]="resolviendo()!.respuesta"
+                       (ngModelChange)="resolviendo.set({ id: r.id_reclamo, a: resolviendo()!.a, b: resolviendo()!.b, respuesta: $event })">
+              </label>
+              <div class="reclamo__botones">
+                <button class="boton boton--chico" type="button" [disabled]="trabajando()"
+                        (click)="resolver(r, 'corregido')">Dar la razón y corregir</button>
+                <button class="boton boton--chico boton--fantasma" type="button" [disabled]="trabajando()"
+                        (click)="resolver(r, 'descartado')">Mantener el resultado</button>
+                <button class="enlace" type="button" (click)="resolviendo.set(null)">Cerrar</button>
+              </div>
+            </div>
+          } @else if (puedeCerrar()) {
+            <button class="boton boton--chico" type="button" (click)="abrirResolucion(r)">Resolver</button>
+          }
+        </article>
+      }
+    </section>
+  }
+  @if (imagenGrande(); as img) {
+    <div class="visor" role="dialog" aria-label="Captura del reclamo" (click)="imagenGrande.set(null)">
+      <img [src]="img" alt="Captura adjunta al reclamo">
+      <button class="visor__cerrar" type="button" (click)="imagenGrande.set(null)">Cerrar</button>
+    </div>
+  }
+
   <!-- Las fases de un torneo son una SECUENCIA, no opciones: van numeradas y en orden. -->
   @if (fases().length) {
     <nav class="pestanas" aria-label="Fases">
@@ -316,6 +381,40 @@
                   </div>
 
                   @if (p.nota_staff) { <p class="partido__nota">{{ p.nota_staff }}</p> }
+                  @if (p.reclamos_abiertos) {
+                    <p class="partido__reclamo">Resultado reclamado: revísalo arriba</p>
+                  }
+                  <!-- Campeón aleatorio: lo sorteado, juego a juego, con su cara. -->
+                  @if (seleccion() === 'aleatorio' && p.campeones?.length) {
+                    <ul class="partido__campeones" aria-label="Campeones sorteados">
+                      @for (c of p.campeones; track c.numero) {
+                        <li>
+                          @if (p.mejor_de > 1) { <span class="partido__juego">J{{ c.numero }}</span> }
+                          @if (campeon(c.a); as ca) { <img [src]="ca.imagen" [alt]="ca.nombre" width="28" height="28"> }
+                          <span>{{ campeon(c.a)?.nombre ?? c.a }}</span>
+                          @if (c.b !== c.a) {
+                            <span class="partido__vs">vs</span>
+                            @if (campeon(c.b); as cb) { <img [src]="cb.imagen" [alt]="cb.nombre" width="28" height="28"> }
+                            <span>{{ campeon(c.b)?.nombre ?? c.b }}</span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (seleccion() === 'draft' && p.drafts?.length) {
+                    <ul class="partido__salas">
+                      @for (d of p.drafts; track d.id_draft) {
+                        <li>
+                          <a class="enlace" [href]="urlDraft(d.id_draft)" target="_blank" rel="noopener">
+                            Draft{{ p.mejor_de > 1 ? ' juego ' + d.numero : '' }} · {{ d.estado === 'terminado' ? 'terminado' : d.estado === 'en_curso' ? 'en vivo' : 'esperando a los capitanes' }}
+                          </a>
+                          @if (puedeCerrar() && d.estado !== 'espera') {
+                            <button class="enlace" type="button" [disabled]="trabajando()" (click)="reiniciarSala(d.id_draft)">Reiniciar</button>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
 
                   <!-- Las acciones del staff -->
                   @if (editando()?.id === p.id_partido) {
@@ -418,6 +517,18 @@
                       } @else if (sePuedeCorregir(p)) {
                         <button class="enlace" type="button"
                                 (click)="abrirMarcador(p, 'correccion')">Corregir</button>
+                      }
+                      @if (puedeCerrar() && p.id_participante_a && p.id_participante_b && p.estado !== 'bye') {
+                        @if (seleccion() === 'aleatorio') {
+                          <button class="enlace" type="button" [disabled]="trabajando()" (click)="sortear(p)">
+                            {{ (p.campeones?.length ?? 0) >= p.mejor_de ? 'Volver a sortear' : 'Sortear campeón' + (p.mejor_de > 1 ? ' (J' + juegoParaSortear(p) + ')' : '') }}
+                          </button>
+                        }
+                        @if (seleccion() === 'draft' && !p.cerrado) {
+                          <button class="enlace" type="button" [disabled]="trabajando()" (click)="abrirSala(p)">
+                            Sala de draft{{ p.mejor_de > 1 ? ' (juego ' + juegoParaDraft(p) + ')' : '' }}
+                          </button>
+                        }
                       }
                     </div>
                   }

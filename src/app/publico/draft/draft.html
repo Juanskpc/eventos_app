@@ -1,0 +1,229 @@
+<!-- Un hueco de ban: el icono cuadrado, tachado. Vacío, un marco con el número. -->
+<ng-template #ban let-h>
+  <div class="ban" [attr.data-lado]="h.lado" [class.ban--activo]="h.activo"
+       [class.ban--nuevo]="h.nuevo" [class.ban--perdido]="h.eleccion && !h.eleccion.clave">
+    @if (h.campeon?.imagen) {
+      <img [src]="h.campeon.imagen" [alt]="'Bloqueado: ' + h.campeon.nombre" width="56" height="56">
+      <span class="ban__tacha" aria-hidden="true"></span>
+    } @else if (h.eleccion && !h.eleccion.clave) {
+      <span class="ban__vacio" title="Se acabó el tiempo sin bloquear">—</span>
+    } @else if (h.activo && previa(); as p) {
+      <img class="ban__previa" [src]="p.imagen" [alt]="p.nombre" width="56" height="56">
+    }
+  </div>
+</ng-template>
+
+<!-- Un pick: la ilustración del campeón a sangre, el jugador y el campeón encima. -->
+<ng-template #pick let-h>
+  <div class="pick" [attr.data-lado]="h.lado" [class.pick--activo]="h.activo"
+       [class.pick--nuevo]="h.nuevo" [class.pick--lleno]="!!h.campeon">
+    @if (h.campeon?.splash) {
+      <img class="pick__arte" [src]="h.campeon.splash" alt="" loading="lazy">
+    } @else if (h.activo && previa(); as p) {
+      <img class="pick__arte pick__arte--previa" [src]="p.splash" alt="">
+    }
+    <div class="pick__texto">
+      <span class="pick__jugador">{{ h.jugador || 'Jugador ' + (h.indice + 1) }}</span>
+      <span class="pick__campeon">
+        @if (h.campeon) {
+          {{ h.campeon.nombre }}
+          @if (h.eleccion?.auto) { <small class="pick__auto">al azar</small> }
+        } @else if (h.activo) {
+          {{ previa()?.nombre || (miTurno() ? 'Elige…' : 'Eligiendo…') }}
+        }
+      </span>
+    </div>
+  </div>
+</ng-template>
+
+@if (cargando() && !vista()) {
+  <div class="estado"><p>Entrando a la sala…</p></div>
+} @else if (!vista()) {
+  <div class="estado">
+    <p>{{ error() || 'No encontramos esta sala.' }}</p>
+    <a class="enlace" [routerLink]="['/e', slug]">Ir al torneo</a>
+  </div>
+} @else if (vista(); as v) {
+<div class="sala" [attr.data-estado]="v.estado" [attr.data-turno]="turno()?.lado">
+
+  <!-- ══ CABECERA ═════════════════════════════════════════════════════ -->
+  <header class="cab">
+    <div class="cab__evento">
+      <a class="cab__volver" [routerLink]="esCapitan() ? ['/e', slug, 'yo'] : ['/e', slug]">
+        ← {{ esCapitan() ? 'Mi espacio' : v.evento.nombre }}
+      </a>
+      <span class="cab__partido">{{ v.partido.fase }}@if (v.partido.mejor_de > 1) { · Juego {{ v.partido.numero }} de {{ v.partido.mejor_de }} }</span>
+    </div>
+    <div class="cab__derecha">
+      @if (v.estado === 'en_curso') { <span class="vivo"><i></i>En vivo</span> }
+      @if (esCapitan()) {
+        <span class="cab__lado" [attr.data-lado]="v.mi_lado">Juegas en el lado {{ v.mi_lado }}</span>
+      }
+      <button class="cab__copiar" type="button" (click)="copiarEnlace()">Compartir</button>
+    </div>
+  </header>
+
+  @if (error(); as e) { <p class="toast toast--mal" role="alert">{{ e }}</p> }
+  @if (aviso(); as a) { <p class="toast" role="status">{{ a }}</p> }
+
+  <!-- ══ MARCADOR: equipos, bloqueos y el reloj en medio ═══════════════ -->
+  <section class="marcador" aria-label="Bloqueos y turno">
+    <div class="equipo" data-lado="azul">
+      <h2 class="equipo__nombre">{{ v.equipos.azul.nombre }}</h2>
+      <div class="bans">
+        @for (h of huecos().azul.bans; track h.indice) {
+          @if (h.indice === 3) { <span class="bans__corte" aria-hidden="true"></span> }
+          <ng-container [ngTemplateOutlet]="ban" [ngTemplateOutletContext]="{ $implicit: h }" />
+        }
+      </div>
+    </div>
+
+    <div class="reloj" [class.reloj--apurado]="apurado()" aria-live="polite">
+      @switch (v.estado) {
+        @case ('en_curso') {
+          <span class="reloj__fase">{{ faseTexto() }}</span>
+          <span class="reloj__cifra">{{ segundos() }}</span>
+          <span class="reloj__quien" [attr.data-lado]="turno()?.lado">{{ titulo() }}</span>
+          <span class="reloj__barra" aria-hidden="true">
+            <i [style.transform]="'scaleX(' + fraccion() + ')'" [attr.data-lado]="turno()?.lado"></i>
+          </span>
+        }
+        @case ('espera') {
+          <span class="reloj__fase">Antes de empezar</span>
+          <span class="reloj__vs">VS</span>
+          <span class="reloj__listos">
+            <span [class.ok]="v.listo_azul" data-lado="azul">{{ v.listo_azul ? 'Listo' : 'Esperando' }}</span>
+            <span [class.ok]="v.listo_rojo" data-lado="rojo">{{ v.listo_rojo ? 'Listo' : 'Esperando' }}</span>
+          </span>
+        }
+        @default {
+          <span class="reloj__fase">{{ v.estado === 'terminado' ? 'Así quedan los equipos' : '' }}</span>
+          <span class="reloj__fin">{{ titulo() }}</span>
+        }
+      }
+    </div>
+
+    <div class="equipo" data-lado="rojo">
+      <h2 class="equipo__nombre">{{ v.equipos.rojo.nombre }}</h2>
+      <div class="bans bans--rojo">
+        @for (h of huecos().rojo.bans; track h.indice) {
+          @if (h.indice === 3) { <span class="bans__corte" aria-hidden="true"></span> }
+          <ng-container [ngTemplateOutlet]="ban" [ngTemplateOutletContext]="{ $implicit: h }" />
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ CUERPO: picks a los lados, campeones en medio ═════════════════ -->
+  <main class="cuerpo">
+    <section class="picks" data-lado="azul" aria-label="Selección de {{ v.equipos.azul.nombre }}">
+      @for (h of huecos().azul.picks; track h.indice) {
+        <ng-container [ngTemplateOutlet]="pick" [ngTemplateOutletContext]="{ $implicit: h }" />
+      }
+    </section>
+
+    <section class="centro" [class.centro--publico]="!esCapitan()">
+      @if (v.estado === 'espera' && esCapitan()) {
+        <div class="listo">
+          <p class="listo__que">
+            Cuando los dos capitanes estén listos empieza el reloj: 30 segundos por turno.
+            Si se acaba el tiempo, el bloqueo se pierde y la selección se hace al azar.
+          </p>
+          @if (estoyListo()) {
+            <button class="btn btn--hueco" type="button" [disabled]="enviando()" (click)="listo(false)">
+              Todavía no estoy listo
+            </button>
+          } @else {
+            <button class="btn" type="button" [disabled]="enviando()" (click)="listo(true)">Estoy listo</button>
+          }
+        </div>
+      }
+
+      @if (v.estado !== 'terminado') {
+        <div class="filtros">
+          <input class="filtros__buscar" type="search" placeholder="Buscar campeón" aria-label="Buscar campeón"
+                 [value]="busqueda()" (input)="busqueda.set($any($event.target).value)">
+          <div class="filtros__roles" role="group" aria-label="Filtrar por rol">
+            @for (r of roles; track r.clave) {
+              <button type="button" class="rol" [class.rol--activo]="rol() === r.clave"
+                      [attr.aria-pressed]="rol() === r.clave" (click)="rol.set(r.clave)">{{ r.nombre }}</button>
+            }
+          </div>
+        </div>
+
+        <div class="rejilla" [class.rejilla--mi-turno]="miTurno()">
+          @for (c of rejilla(); track c.clave) {
+            <button type="button" class="campeon"
+                    [class.campeon--ocupado]="ocupados().has(c.clave)"
+                    [class.campeon--elegido]="elegido() === c.clave"
+                    [disabled]="!miTurno() || ocupados().has(c.clave)"
+                    [attr.aria-pressed]="elegido() === c.clave"
+                    (click)="elegir(c)">
+              <img [src]="c.imagen" [alt]="" width="64" height="64" loading="lazy">
+              <span>{{ c.nombre }}</span>
+            </button>
+          } @empty {
+            <p class="rejilla__nada">Ningún campeón con ese nombre.</p>
+          }
+        </div>
+
+        @if (miTurno()) {
+          <div class="confirmar" [attr.data-lado]="turno()?.lado">
+            <span class="confirmar__que">
+              @if (previa(); as p) { {{ turno()?.tipo === 'ban' ? 'Bloquear' : 'Elegir' }} <b>{{ p.nombre }}</b> }
+              @else { Te toca {{ turno()?.tipo === 'ban' ? 'bloquear' : 'elegir' }}: toca un campeón }
+            </span>
+            <button class="btn" type="button" [disabled]="!elegido() || enviando()" (click)="confirmar()">
+              {{ enviando() ? '…' : (turno()?.tipo === 'ban' ? 'Bloquear' : 'Fijar campeón') }}
+            </button>
+          </div>
+        }
+      } @else {
+        <div class="final">
+          <p class="final__titulo">Draft cerrado</p>
+          <p>Los equipos ya saben con qué juegan. Que gane el mejor.</p>
+          <a class="btn btn--hueco" [routerLink]="esCapitan() ? ['/e', slug, 'yo'] : ['/e', slug]">
+            {{ esCapitan() ? 'Volver a mi espacio' : 'Ver el torneo' }}
+          </a>
+        </div>
+      }
+    </section>
+
+    <section class="picks" data-lado="rojo" aria-label="Selección de {{ v.equipos.rojo.nombre }}">
+      @for (h of huecos().rojo.picks; track h.indice) {
+        <ng-container [ngTemplateOutlet]="pick" [ngTemplateOutletContext]="{ $implicit: h }" />
+      }
+    </section>
+  </main>
+
+  <!-- ══ PATROCINADORES ═══════════════════════════════════════════════ -->
+  @if (patrocinadores().length) {
+    <footer class="patro" [class.patro--carrusel]="carrusel()" aria-label="Patrocinadores">
+      <span class="patro__rotulo">Con el apoyo de</span>
+      <div class="patro__pista">
+        <ul class="patro__lista">
+          @for (p of patrocinadores(); track p.nombre) {
+            <li>
+              <a [attr.href]="p.enlace_url || null" target="_blank" rel="noopener noreferrer" class="patro__item">
+                @if (p.logo_url) { <img [src]="p.logo_url" [alt]="p.nombre" height="32"> } @else { {{ p.nombre }} }
+              </a>
+            </li>
+          }
+        </ul>
+        @if (carrusel()) {
+          <!-- La copia que hace el bucle continuo; los lectores de pantalla no la oyen dos veces. -->
+          <ul class="patro__lista" aria-hidden="true">
+            @for (p of patrocinadores(); track p.nombre) {
+              <li>
+                <a [attr.href]="p.enlace_url || null" target="_blank" rel="noopener noreferrer" class="patro__item" tabindex="-1">
+                  @if (p.logo_url) { <img [src]="p.logo_url" alt="" height="32"> } @else { {{ p.nombre }} }
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </footer>
+  }
+</div>
+}

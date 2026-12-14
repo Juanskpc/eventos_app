@@ -3,7 +3,7 @@ import {
   computed, inject, signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import {
   CampoFormulario, ErrorCapitan, EspacioCapitan, EventoPublicoService, PartidoDelCapitan,
@@ -38,12 +38,14 @@ const REFRESCO_MS = 15_000;
 
 @Component({
   selector: 'ev-capitan',
+  imports: [RouterLink],
   templateUrl: './capitan.html',
   styleUrl: './capitan.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EspacioDelCapitan implements OnDestroy {
   private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly api = inject(EventoPublicoService);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly doc = inject(DOCUMENT);
@@ -185,6 +187,106 @@ export class EspacioDelCapitan implements OnDestroy {
         : 'Lo marcamos como disputado: lo resuelve el organizador.');
     } catch (err: unknown) {
       this._error.set(err instanceof ErrorCapitan ? err.message : 'No pudimos registrar tu respuesta.');
+    } finally {
+      this._trabajando.set(null);
+    }
+  }
+
+  // ── Campeones y draft (2026-12-13) ─────────────────────────────────────────
+
+  readonly esAleatorio = computed(() => this._espacio()?.evento.seleccion_campeon === 'aleatorio');
+  readonly esDraft = computed(() => this._espacio()?.evento.seleccion_campeon === 'draft');
+  /** El juego recién sorteado, para que la tarjeta entre con su animación una sola vez. */
+  readonly recienSorteado = signal<string | null>(null);
+
+  async sortear(p: PartidoDelCapitan): Promise<void> {
+    if (this._trabajando() !== null) return;
+    const numero = (p.campeones?.length ?? 0) + 1;
+    this._trabajando.set(p.id_partido);
+    this._error.set(null);
+    try {
+      const r = await this.api.sortearCampeon(this.slug, this.sesion, p.id_partido, numero);
+      this._espacio.set(r.espacio);
+      this.recienSorteado.set(`${p.id_partido}:${numero}`);
+    } catch (err: unknown) {
+      this._error.set(err instanceof ErrorCapitan ? err.message : 'No pudimos sortear el campeón.');
+    } finally {
+      this._trabajando.set(null);
+    }
+  }
+
+  /** El juego de la serie cuyo draft toca: el siguiente a los ya terminados. */
+  juegoDeDraft(p: PartidoDelCapitan): number {
+    const hechos = (p.drafts ?? []).filter((d) => d.estado === 'terminado').length;
+    return Math.min(p.mejor_de, hechos + 1);
+  }
+
+  /**
+   * La sala se abre en ESTA pestaña: la sesión del capitán vive en `sessionStorage`, que es de
+   * la pestaña, y en otra la sala no sabría que es capitán.
+   */
+  async entrarAlDraft(p: PartidoDelCapitan): Promise<void> {
+    if (this._trabajando() !== null) return;
+    this._trabajando.set(p.id_partido);
+    this._error.set(null);
+    try {
+      const r = await this.api.abrirDraft(this.slug, this.sesion, p.id_partido, this.juegoDeDraft(p));
+      await this.router.navigate(['/e', this.slug, 'draft', r.id_draft]);
+    } catch (err: unknown) {
+      this._error.set(err instanceof ErrorCapitan ? err.message : 'No pudimos abrir la sala de draft.');
+    } finally {
+      this._trabajando.set(null);
+    }
+  }
+
+  // ── Reclamar un resultado ───────────────────────────────────────────────────
+
+  readonly reclamando = signal<number | null>(null);
+  readonly textoReclamo = signal('');
+  readonly miReal = signal('');
+  readonly suReal = signal('');
+  readonly fotos = signal<File[]>([]);
+
+  abrirReclamo(p: PartidoDelCapitan): void {
+    this.reclamando.set(p.id_partido);
+    this.textoReclamo.set('');
+    this.miReal.set('');
+    this.suReal.set('');
+    this.fotos.set([]);
+    this._aviso.set(null);
+    this._error.set(null);
+  }
+
+  elegirFotos(ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    const nuevas = Array.from(input.files ?? []);
+    input.value = '';
+    const grandes = nuevas.filter((f) => f.size > 5 * 1024 * 1024);
+    if (grandes.length) this._error.set(`${grandes[0].name} pesa más de 5 MB.`);
+    this.fotos.set([...this.fotos(), ...nuevas.filter((f) => f.size <= 5 * 1024 * 1024)].slice(0, 3));
+  }
+
+  quitarFoto(i: number): void {
+    this.fotos.set(this.fotos().filter((_, j) => j !== i));
+  }
+
+  async enviarReclamo(p: PartidoDelCapitan): Promise<void> {
+    if (this._trabajando() !== null) return;
+    const texto = this.textoReclamo().trim();
+    if (texto.length < 10) { this._error.set('Cuenta qué pasó con un poco más de detalle (10 caracteres o más).'); return; }
+    if (!this.fotos().length) { this._error.set('Adjunta al menos una captura: sin evidencia el organizador no puede decidir.'); return; }
+    const num = (v: string): number | null => (v === '' || v === null ? null : Math.max(0, Math.min(9, Number(v) || 0)));
+    this._trabajando.set(p.id_partido);
+    this._error.set(null);
+    try {
+      const r = await this.api.reclamar(this.slug, this.sesion, p.id_partido, {
+        texto, mi_marcador: num(this.miReal()), su_marcador: num(this.suReal()), imagenes: this.fotos(),
+      });
+      this._espacio.set(r.espacio);
+      this.reclamando.set(null);
+      this._aviso.set('Reclamo enviado. El organizador lo revisa y la respuesta te aparece aquí.');
+    } catch (err: unknown) {
+      this._error.set(err instanceof ErrorCapitan ? err.message : 'No pudimos enviar el reclamo.');
     } finally {
       this._trabajando.set(null);
     }

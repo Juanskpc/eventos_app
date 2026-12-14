@@ -49,6 +49,20 @@ export class PanelEventoFicha {
 
   readonly ficha = signal<EventoFicha | null>(null);
   readonly juegos = signal<Juego[]>([]);
+
+  /** Los campeones solo existen en League of Legends. */
+  readonly esLol = computed(() =>
+    this.juegos().find((j) => String(j.id_juego) === this.form().id_juego)?.clave === 'LOL');
+
+  readonly rolesCampeon = [
+    { clave: 'top', nombre: 'Top' }, { clave: 'jungla', nombre: 'Jungla' }, { clave: 'mid', nombre: 'Mid' },
+    { clave: 'adc', nombre: 'ADC' }, { clave: 'soporte', nombre: 'Soporte' },
+  ];
+
+  alternarRol(clave: string): void {
+    const actual = this.form().campeon_roles;
+    this.campo('campeon_roles', actual.includes(clave) ? actual.filter((r) => r !== clave) : [...actual, clave]);
+  }
   readonly plantillas = PLANTILLAS;
   /** La elegida, para decir debajo del selector de qué va: el nombre solo no basta. */
   readonly plantillaElegida = computed(() => plantillaDe(this.form().plantilla));
@@ -471,6 +485,10 @@ interface FormEvento {
   reporta_resultado: string;
   minutos_confirmacion: string;
   checkin_minutos_antes: string;
+  confirmacion_rival: boolean;
+  seleccion_campeon: string;
+  campeon_roles: string[];
+  campeon_espejo: boolean;
   plantilla: string;
   color_primario: string;
   color_acento: string;
@@ -491,6 +509,7 @@ function formVacio(): FormEvento {
     tipo_participante: 'individual', jugadores_titulares: '', jugadores_suplentes: '0',
     id_juego: '', juego_otro: '',
     reporta_resultado: 'participante', minutos_confirmacion: '30', checkin_minutos_antes: '',
+    confirmacion_rival: false, seleccion_campeon: '', campeon_roles: [], campeon_espejo: true,
     plantilla: 'nocturna', color_primario: '', color_acento: '',
     logo_url: '', portada_url: '', og_descripcion: '',
   };
@@ -531,6 +550,10 @@ function aFormulario(f: EventoFicha): FormEvento {
     reporta_resultado: f.reporta_resultado,
     minutos_confirmacion: String(f.minutos_confirmacion ?? 30),
     checkin_minutos_antes: f.checkin_minutos_antes === null ? '' : String(f.checkin_minutos_antes),
+    confirmacion_rival: f.confirmacion_rival === true,
+    seleccion_campeon: f.seleccion_campeon ?? '',
+    campeon_roles: [...(f.campeon_roles ?? [])],
+    campeon_espejo: f.campeon_espejo !== false,
     plantilla: f.plantilla ?? 'nocturna',
     color_primario: f.color_primario ?? '',
     color_acento: f.color_acento ?? '',
@@ -562,6 +585,12 @@ function aClaveDeCampo(etiqueta: string): string {
     .replace(/^_+|_+$/g, '')
     .replace(/^([0-9])/, 'c$1')
     .slice(0, 40);
+}
+
+function seleccionValida(form: FormEvento): string {
+  const v = form.seleccion_campeon;
+  if (form.tipo_participante === 'equipo') return v === 'draft' || v === 'libre' ? v : '';
+  return v === 'aleatorio' || v === 'eleccion' ? v : '';
 }
 
 function aPayload(form: FormEvento, ficha: EventoFicha): Record<string, unknown> {
@@ -608,6 +637,12 @@ function aPayload(form: FormEvento, ficha: EventoFicha): Record<string, unknown>
     reporta_resultado: form.reporta_resultado,
     minutos_confirmacion: numeroONull(form.minutos_confirmacion) ?? 30,
     checkin_minutos_antes: numeroONull(form.checkin_minutos_antes),
+    confirmacion_rival: form.confirmacion_rival,
+    // Lo de campeones depende del tipo de participante: un «aleatorio» que quedó de cuando el
+    // torneo era 1v1 no se manda en uno de equipos.
+    seleccion_campeon: seleccionValida(form) || null,
+    campeon_roles: form.campeon_roles.length ? form.campeon_roles : null,
+    campeon_espejo: form.campeon_espejo,
 
     plantilla: form.plantilla,
     color_primario: textoONull(form.color_primario),

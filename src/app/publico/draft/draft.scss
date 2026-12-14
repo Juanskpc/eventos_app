@@ -1,0 +1,454 @@
+/**
+ * La sala de draft (2026-12-13).
+ *
+ * Es una retransmisión, no una pantalla de trabajo: se proyecta en un stream y se mira en el
+ * móvil a la vez. Por eso hereda la identidad Magma del portal (noche, Bricolage para lo que se
+ * lee de lejos, Inter para lo demás) y añade lo único que el portal no tiene: los dos lados.
+ *
+ * Azul y rojo son SEMÁNTICOS — dicen de quién es cada cosa —, así que viven aquí como tokens y
+ * nunca se usan de adorno. El acento del evento queda para lo que es del torneo (en vivo, los
+ * botones).
+ *
+ * Movimiento: solo en lo que pasa pocas veces y hay que ver — un pick que se fija, un ban que se
+ * tacha, el turno activo y los últimos diez segundos. La rejilla, que se usa a cada rato, no
+ * anima nada salvo la pulsación.
+ */
+
+:host {
+  --ev-fondo: #0F1113;
+  --ev-fondo-2: #1E2124;
+  --ev-tinta: #ECEDED;
+  --ev-tinta-2: #A2A8AD;
+  --ev-acento: #E8401F;
+  --ev-sobre-acento: #0F1113;
+  --ev-acento-texto: color-mix(in srgb, var(--ev-acento) 40%, #FFFFFF);
+  --ev-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+  --ev-texto: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --d-azul: #3D8BFF;
+  --d-rojo: #FF4757;
+  --d-blanco: #FFFFFF;
+  --d-negro: #000000;
+  --d-linea: color-mix(in srgb, var(--ev-tinta) 10%, transparent);
+  --d-superficie: color-mix(in srgb, var(--ev-tinta) 5%, var(--ev-fondo));
+  --d-radio: 6px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  display: block;
+  min-height: 100svh;
+  background:
+    radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--d-azul) 10%, transparent), transparent 60%),
+    radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, var(--d-rojo) 10%, transparent), transparent 60%),
+    var(--ev-fondo);
+  color: var(--ev-tinta);
+  font-family: var(--ev-texto);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+[data-lado='azul'] { --lado: var(--d-azul); }
+[data-lado='rojo'] { --lado: var(--d-rojo); }
+
+.estado {
+  display: grid; place-items: center; gap: 12px; min-height: 100svh; text-align: center; padding: 24px;
+}
+.enlace { color: var(--ev-acento-texto); }
+
+.sala {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  min-height: 100svh;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 0 clamp(10px, 2vw, 28px);
+}
+
+/* ── Cabecera ─────────────────────────────────────────────────────── */
+.cab {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 14px 0 10px;
+  font-size: 13px;
+}
+.cab__evento { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+.cab__volver { color: var(--ev-tinta); text-decoration: none; font-weight: 600; }
+.cab__partido { color: var(--ev-tinta-2); }
+.cab__derecha { display: flex; gap: 10px; align-items: center; }
+.cab__lado {
+  padding: 4px 10px; border-radius: 999px; font-weight: 700;
+  color: var(--lado); background: color-mix(in srgb, var(--lado) 14%, transparent);
+}
+.cab__copiar {
+  font: inherit; font-weight: 600; color: var(--ev-tinta);
+  background: transparent; border: 1px solid var(--d-linea); border-radius: 999px; padding: 5px 12px;
+  cursor: pointer; transition: transform 160ms var(--ease-out);
+  &:active { transform: scale(0.97); }
+}
+.vivo {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px;
+  color: var(--ev-acento-texto);
+  i { width: 8px; height: 8px; border-radius: 50%; background: var(--ev-acento); animation: latido 1.6s ease-in-out infinite; }
+}
+@keyframes latido { 50% { opacity: 0.35; } }
+
+.toast {
+  position: fixed; left: 50%; bottom: 84px; z-index: 20;
+  transform: translateX(-50%);
+  max-width: min(520px, 92vw);
+  padding: 10px 16px; border-radius: var(--d-radio);
+  background: var(--ev-fondo-2); border: 1px solid var(--d-linea);
+  font-size: 14px;
+  animation: subir 220ms var(--ease-out);
+}
+.toast--mal { border-color: color-mix(in srgb, var(--d-rojo) 60%, transparent); }
+@keyframes subir { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+/* ── Marcador: equipos, bans, reloj ───────────────────────────────── */
+.marcador {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: clamp(10px, 2vw, 28px);
+  padding: 8px 0 14px;
+  border-bottom: 1px solid var(--d-linea);
+}
+.equipo { display: grid; gap: 10px; min-width: 0; }
+.equipo[data-lado='rojo'] { justify-items: end; text-align: right; }
+.equipo__nombre {
+  margin: 0;
+  font-family: var(--ev-display); font-weight: 800;
+  font-size: clamp(20px, 2.4vw, 34px); line-height: 1;
+  letter-spacing: -0.01em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+  &::before {
+    content: ''; display: inline-block; width: 0.42em; height: 0.42em; margin-right: 0.35em;
+    border-radius: 2px; background: var(--lado); vertical-align: 0.12em;
+  }
+}
+.equipo[data-lado='rojo'] .equipo__nombre::before { display: none; }
+.equipo[data-lado='rojo'] .equipo__nombre::after {
+  content: ''; display: inline-block; width: 0.42em; height: 0.42em; margin-left: 0.35em;
+  border-radius: 2px; background: var(--lado); vertical-align: 0.12em;
+}
+
+.bans { display: flex; gap: 6px; align-items: center; }
+.bans--rojo { flex-direction: row-reverse; }
+.bans__corte { width: 10px; }
+
+.ban {
+  position: relative;
+  width: clamp(38px, 3.6vw, 56px); aspect-ratio: 1;
+  border-radius: var(--d-radio);
+  border: 1px solid var(--d-linea);
+  background: var(--d-superficie);
+  overflow: hidden;
+  display: grid; place-items: center;
+
+  img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(0.55); }
+}
+.ban__previa { filter: grayscale(0.3) brightness(0.8) !important; opacity: 0.7; }
+.ban__vacio { color: var(--ev-tinta-2); font-weight: 700; }
+/* La tacha: una diagonal del color del lado que bloquea. */
+.ban__tacha {
+  position: absolute; inset: -20%;
+  background: linear-gradient(135deg, transparent calc(50% - 1.5px), var(--lado) calc(50% - 1.5px),
+    var(--lado) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+}
+.ban--activo {
+  border-color: var(--lado);
+  box-shadow: 0 0 0 1px var(--lado), 0 0 22px -4px var(--lado);
+  animation: respirar 1.4s ease-in-out infinite;
+}
+@keyframes respirar { 50% { box-shadow: 0 0 0 1px var(--lado), 0 0 8px -6px var(--lado); } }
+.ban--nuevo {
+  img { animation: ban-entra 420ms var(--ease-out) both; }
+  .ban__tacha { animation: tachar 360ms var(--ease-out) 160ms both; }
+}
+@keyframes ban-entra {
+  from { transform: scale(1.25); filter: grayscale(0) brightness(1.2); opacity: 0; }
+}
+@keyframes tachar { from { clip-path: inset(0 100% 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* El reloj */
+.reloj {
+  display: grid; justify-items: center; gap: 4px;
+  min-width: clamp(170px, 18vw, 260px);
+  text-align: center;
+}
+.reloj__fase { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ev-tinta-2); min-height: 1em; }
+.reloj__cifra {
+  font-family: var(--ev-display); font-weight: 800;
+  font-size: clamp(44px, 5vw, 72px); line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+  transition: color 200ms ease;
+}
+.reloj__quien { font-weight: 700; font-size: 14px; color: var(--lado, var(--ev-tinta)); }
+.reloj__barra {
+  width: 100%; height: 4px; border-radius: 4px; overflow: hidden;
+  background: var(--d-linea);
+  i {
+    display: block; height: 100%; background: var(--lado, var(--ev-acento));
+    transform-origin: left center;
+    transition: transform 200ms linear;
+  }
+}
+.reloj--apurado .reloj__cifra { color: var(--ev-acento-texto); animation: tic 1s steps(1) infinite; }
+@keyframes tic { 50% { transform: scale(1.06); } }
+.reloj__vs { font-family: var(--ev-display); font-weight: 800; font-size: clamp(36px, 4vw, 56px); line-height: 1; color: var(--ev-tinta-2); }
+.reloj__listos {
+  display: flex; gap: 8px;
+  span {
+    padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    color: var(--ev-tinta-2); border: 1px solid var(--d-linea);
+    transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease;
+  }
+  .ok { color: var(--lado); border-color: var(--lado); background: color-mix(in srgb, var(--lado) 14%, transparent); }
+}
+.reloj__fin { font-family: var(--ev-display); font-weight: 800; font-size: clamp(22px, 2.4vw, 32px); }
+
+/* ── Cuerpo ───────────────────────────────────────────────────────── */
+.cuerpo {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) minmax(0, 2.1fr) minmax(190px, 1fr);
+  gap: clamp(10px, 1.6vw, 24px);
+  padding: 16px 0;
+  min-height: 0;
+}
+
+.picks { display: grid; grid-template-rows: repeat(5, minmax(68px, 1fr)); gap: 8px; min-height: 0; }
+
+.pick {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--d-radio);
+  background: var(--d-superficie);
+  border: 1px solid var(--d-linea);
+  min-height: 68px;
+  isolation: isolate;
+}
+.pick__arte {
+  position: absolute; inset: 0; z-index: -1;
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 22%;
+}
+.pick__arte--previa { opacity: 0.45; filter: saturate(0.6); }
+/* Degradado del lado: hace legible el texto y dice de quién es el pick sin leer nada. */
+.pick::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ev-fondo) 92%, transparent) 0%,
+    color-mix(in srgb, var(--ev-fondo) 40%, transparent) 55%, transparent 100%);
+}
+[data-lado='rojo'] .pick::after { background: linear-gradient(270deg, color-mix(in srgb, var(--ev-fondo) 92%, transparent) 0%,
+    color-mix(in srgb, var(--ev-fondo) 40%, transparent) 55%, transparent 100%); }
+.pick::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 3px; z-index: 1;
+  background: var(--lado); opacity: 0.35;
+  transition: opacity 200ms ease;
+}
+[data-lado='rojo'] .pick::before { left: auto; right: 0; }
+.pick--lleno::before { opacity: 1; }
+
+.pick__texto {
+  position: absolute; inset: auto 14px 10px 16px;
+  display: grid; gap: 1px;
+}
+[data-lado='rojo'] .pick__texto { inset: auto 16px 10px 14px; text-align: right; }
+.pick__jugador { font-size: 12px; font-weight: 600; color: var(--ev-tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick__campeon {
+  font-family: var(--ev-display); font-weight: 800;
+  font-size: clamp(16px, 1.5vw, 22px); line-height: 1.1;
+  text-transform: uppercase; letter-spacing: 0.01em;
+  text-shadow: 0 1px 12px var(--d-negro);
+}
+.pick__auto { font-family: var(--ev-texto); font-size: 11px; font-weight: 600; text-transform: none; color: var(--ev-tinta-2); margin-left: 4px; }
+
+.pick--activo {
+  border-color: var(--lado);
+  box-shadow: inset 0 0 0 1px var(--lado), 0 0 28px -8px var(--lado);
+  animation: respirar-pick 1.4s ease-in-out infinite;
+  &::before { opacity: 1; }
+}
+@keyframes respirar-pick { 50% { box-shadow: inset 0 0 0 1px var(--lado), 0 0 10px -10px var(--lado); } }
+
+/* El pick que se fija: la ilustración se descubre desde su lado y un destello del color del
+   equipo barre la tarjeta. Pasa diez veces por partida: puede permitirse medio segundo. */
+.pick--nuevo {
+  .pick__arte { animation: revelar-azul 560ms var(--ease-out) both; }
+  .pick__texto { animation: texto-entra 420ms var(--ease-out) 180ms both; }
+  &::before { animation: destello 700ms var(--ease-out); }
+}
+[data-lado='rojo'].pick--nuevo .pick__arte { animation-name: revelar-rojo; }
+@keyframes revelar-azul {
+  from { clip-path: inset(0 100% 0 0); transform: scale(1.08); }
+  to { clip-path: inset(0 0 0 0); transform: scale(1); }
+}
+@keyframes revelar-rojo {
+  from { clip-path: inset(0 0 0 100%); transform: scale(1.08); }
+  to { clip-path: inset(0 0 0 0); transform: scale(1); }
+}
+@keyframes texto-entra { from { opacity: 0; transform: translateY(6px); } }
+@keyframes destello { 0% { width: 100%; opacity: 0.55; } 100% { width: 3px; opacity: 1; } }
+
+/* ── Centro: filtros, rejilla, confirmar ──────────────────────────── */
+/* Columna flexible y no grid de filas fijas: «listo» y «confirmar» aparecen y desaparecen, y con
+   filas fijas cada hijo caería en la fila del vecino. */
+.centro {
+  display: flex; flex-direction: column; gap: 12px;
+  min-height: 0; min-width: 0;
+}
+.filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.filtros__buscar {
+  flex: 1 1 200px;
+  font: inherit; color: var(--ev-tinta);
+  background: var(--d-superficie); border: 1px solid var(--d-linea); border-radius: var(--d-radio);
+  padding: 9px 12px;
+  &:focus-visible { outline: 2px solid var(--ev-acento); outline-offset: 1px; }
+}
+.filtros__roles { display: flex; gap: 4px; flex-wrap: wrap; }
+.rol {
+  font: inherit; font-size: 13px; font-weight: 600;
+  color: var(--ev-tinta-2); background: transparent;
+  border: 1px solid var(--d-linea); border-radius: 999px; padding: 6px 12px;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease, transform 160ms var(--ease-out);
+  &:active { transform: scale(0.97); }
+}
+.rol--activo { color: var(--ev-sobre-acento); background: var(--ev-tinta); border-color: var(--ev-tinta); }
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  gap: 8px;
+  align-content: start;
+  overflow-y: auto;
+  max-height: min(58svh, 640px);
+  padding: 2px 4px 2px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--d-linea) transparent;
+}
+.rejilla__nada { grid-column: 1 / -1; color: var(--ev-tinta-2); }
+.campeon {
+  display: grid; gap: 4px; justify-items: center;
+  padding: 0; border: 0; background: none; color: var(--ev-tinta);
+  font: inherit; font-size: 11px; font-weight: 600;
+  cursor: default;
+  transition: transform 160ms var(--ease-out), opacity 200ms ease;
+
+  img {
+    width: 100%; aspect-ratio: 1; border-radius: var(--d-radio);
+    outline: 2px solid transparent; outline-offset: 1px;
+    transition: outline-color 150ms ease, filter 200ms ease;
+  }
+  span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.rejilla--mi-turno .campeon:not(:disabled) { cursor: pointer; }
+.rejilla--mi-turno .campeon:not(:disabled):active { transform: scale(0.95); }
+@media (hover: hover) and (pointer: fine) {
+  .rejilla--mi-turno .campeon:not(:disabled):hover img { outline-color: var(--d-linea); filter: brightness(1.12); }
+}
+.campeon--ocupado { opacity: 0.22; img { filter: grayscale(1); } }
+.campeon--elegido img { outline-color: var(--ev-acento) !important; filter: brightness(1.15); }
+.campeon--elegido span { color: var(--ev-acento-texto); }
+
+.confirmar {
+  position: sticky; bottom: 8px;
+  display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  padding: 10px 10px 10px 16px;
+  border-radius: var(--d-radio);
+  background: color-mix(in srgb, var(--lado) 16%, var(--ev-fondo-2));
+  border: 1px solid color-mix(in srgb, var(--lado) 50%, transparent);
+  animation: subir-sin-centro 240ms var(--ease-out);
+}
+@keyframes subir-sin-centro { from { opacity: 0; transform: translateY(8px); } }
+.confirmar__que b { font-family: var(--ev-display); font-size: 17px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: 0 22px;
+  font: inherit; font-weight: 800; text-decoration: none;
+  color: var(--ev-sobre-acento); background: var(--ev-acento);
+  border: 2px solid var(--ev-acento); border-radius: var(--d-radio);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), opacity 150ms ease;
+  &:active:not(:disabled) { transform: scale(0.97); }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+}
+.btn--hueco { background: transparent; color: var(--ev-acento-texto); }
+
+.listo {
+  display: grid; gap: 12px; justify-items: start;
+  padding: 14px 16px; border-radius: var(--d-radio);
+  background: var(--d-superficie); border: 1px solid var(--d-linea);
+}
+.listo__que { margin: 0; color: var(--ev-tinta-2); }
+
+.final {
+  display: grid; gap: 12px; place-content: center; justify-items: center; text-align: center;
+  padding: 40px 16px;
+  p { margin: 0; color: var(--ev-tinta-2); }
+}
+.final__titulo { font-family: var(--ev-display); font-weight: 800; font-size: clamp(28px, 3vw, 44px); color: var(--ev-tinta) !important; }
+
+/* ── Patrocinadores ───────────────────────────────────────────────── */
+.patro {
+  display: flex; align-items: center; gap: 18px;
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--d-linea);
+  overflow: hidden;
+}
+.patro__rotulo { flex: none; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ev-tinta-2); }
+.patro__pista { display: flex; min-width: 0; overflow: hidden; }
+.patro__lista { display: flex; gap: 28px; align-items: center; margin: 0; padding: 0 28px 0 0; list-style: none; flex: none; }
+.patro__item {
+  display: inline-flex; align-items: center; height: 36px;
+  color: var(--ev-tinta); font-weight: 700; text-decoration: none; white-space: nowrap;
+  opacity: 0.8; transition: opacity 150ms ease;
+  img { height: 32px; width: auto; max-width: 140px; object-fit: contain; }
+}
+@media (hover: hover) and (pointer: fine) { a.patro__item[href]:hover { opacity: 1; } }
+/* El carrusel: dos copias de la lista que corren juntas; se para al pasar por encima. */
+.patro--carrusel .patro__pista {
+  mask-image: linear-gradient(90deg, transparent, var(--d-negro) 6%, var(--d-negro) 94%, transparent);
+}
+.patro--carrusel .patro__lista { animation: correr 32s linear infinite; }
+.patro--carrusel:hover .patro__lista { animation-play-state: paused; }
+@keyframes correr { to { transform: translateX(-100%); } }
+
+/* En escritorio la sala es una pantalla de retransmisión: cabe entera, sin desplazarse. Lo que
+   se desplaza es solo la rejilla de campeones. */
+@media (min-width: 961px) {
+  .sala { height: 100svh; min-height: 640px; }
+  .cuerpo { min-height: 0; overflow: hidden; }
+  .picks { grid-template-rows: repeat(5, minmax(0, 1fr)); }
+  .pick { min-height: 0; }
+  .rejilla { flex: 1 1 auto; max-height: none; min-height: 0; }
+}
+
+/* ── Pantallas estrechas: todo en una columna, los picks enfrentados ── */
+@media (max-width: 960px) {
+  .marcador { grid-template-columns: 1fr 1fr; align-items: start; }
+  .reloj { grid-column: 1 / -1; grid-row: 1; }
+  .cuerpo { grid-template-columns: 1fr 1fr; }
+  .centro { grid-column: 1 / -1; grid-row: 2; }
+  .picks { grid-template-rows: none; grid-auto-rows: 64px; }
+  .rejilla { max-height: none; overflow: visible; }
+  /* En el móvil del público la rejilla solo empuja hacia abajo: lo que se mira son los equipos. */
+  .centro--publico .filtros, .centro--publico .rejilla { display: none; }
+}
+@media (max-width: 520px) {
+  .bans__corte { width: 4px; }
+  .bans { gap: 4px; }
+  .ban { width: 30px; }
+  .pick__campeon { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ban--activo, .pick--activo, .vivo i, .reloj--apurado .reloj__cifra { animation: none; }
+  .pick--nuevo .pick__arte, .pick--nuevo .pick__texto, .pick--nuevo::before,
+  .ban--nuevo img, .ban--nuevo .ban__tacha { animation: fade-suave 200ms ease both; }
+  .patro--carrusel .patro__lista { animation: none; }
+  .patro--carrusel .patro__pista { overflow-x: auto; }
+}
+@keyframes fade-suave { from { opacity: 0; } }

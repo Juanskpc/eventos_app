@@ -194,3 +194,21 @@
   .cifras__nota { margin-left: 0; }
   .buscador { min-width: 0; width: 100%; }
 }
+
+/* La baja en pleno torneo: la única acción de la fila que no se deshace, así que se ve distinta. */
+.baja {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--color-error) 35%, transparent);
+  border-radius: 12px;
+  background: var(--color-error-bg);
+
+  label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+}
+.baja__titulo { margin: 0; font-weight: 700; color: var(--color-error); }
+.baja__texto, .baja__ojo { margin: 0; font-size: 14px; }
+.baja__ojo { color: var(--color-text-secondary); }
+.baja__lista { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 2px; }
+.baja__botones { display: flex; gap: 8px; flex-wrap: wrap; }

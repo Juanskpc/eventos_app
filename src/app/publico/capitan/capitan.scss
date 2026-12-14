@@ -375,3 +375,67 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .boton:active:not(:disabled), .paso__btn:active { transform: none; }
 }
+
+/* ── Campeón aleatorio (2026-12-13) ─────────────────────────────────── */
+.campeones { display: grid; gap: 12px; }
+.campeones__juego {
+  display: grid; gap: 8px;
+  padding: 12px; border-radius: var(--ev-radio);
+  background: var(--ev-superficie);
+  border: 1px solid var(--ev-linea);
+}
+/* Recién sorteado: la carta se «revela» girando. Una vez, y nada con reduced-motion. */
+.campeones__juego--nuevo .campeon {
+  animation: revelar 640ms var(--paso) both;
+  &:nth-child(2) { animation-delay: 120ms; }
+}
+@keyframes revelar {
+  from { opacity: 0; transform: perspective(600px) rotateY(80deg) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campeones__juego--nuevo .campeon { animation: none; }
+}
+.campeones__n { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ev-tinta-2); }
+.campeones__par { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.campeones__espejo { font-size: var(--t-chico); color: var(--ev-tinta-2); }
+.campeones__ojo { font-size: 13px; color: var(--ev-tinta-2); }
+.campeon {
+  display: flex; align-items: center; gap: 10px; margin: 0;
+  img {
+    width: 64px; height: 64px; border-radius: var(--ev-radio);
+    outline: 2px solid var(--ev-acento); outline-offset: 2px;
+  }
+  figcaption { display: grid; font-family: var(--ev-display); font-weight: 700; font-size: 19px; line-height: 1.15; }
+  small { font-family: var(--ev-texto); font-weight: 500; font-size: 12px; color: var(--ev-tinta-2); }
+}
+
+/* ── Draft ──────────────────────────────────────────────────────────── */
+.salas { display: grid; gap: 8px; justify-items: start; }
+
+/* ── Reclamo con evidencia ──────────────────────────────────────────── */
+.partido__reclamar { background: none; border: 0; padding: 0; cursor: pointer; justify-self: start; }
+.reclamo {
+  display: grid; gap: 12px;
+  padding: 14px; border-radius: var(--ev-radio);
+  background: var(--ev-superficie); border: 1px solid var(--ev-linea-fuerte);
+}
+.reclamo__que { font-weight: 600; }
+.reclamo__campo, .reclamo__fotos, .reclamo__marcador { display: grid; gap: 6px; font-size: var(--t-chico); }
+.reclamo textarea, .reclamo input[type='number'] {
+  font: inherit; color: var(--ev-tinta);
+  background: var(--ev-fondo); border: 1px solid var(--ev-linea-fuerte);
+  border-radius: var(--ev-radio); padding: 10px 12px;
+}
+.reclamo input[type='number'] { width: 72px; margin-left: 6px; }
+.reclamo__cifras { display: flex; gap: 16px; flex-wrap: wrap; label { display: flex; align-items: center; } }
+.reclamo__lista { display: grid; gap: 4px; padding-left: 18px; font-size: var(--t-chico); }
+.reclamo__lista .enlace { background: none; border: 0; cursor: pointer; margin-left: 6px; }
+
+.reclamo-estado {
+  padding: 12px 14px; border-radius: var(--ev-radio);
+  border-left: 3px solid var(--ev-acento);
+  background: var(--ev-velo);
+  font-size: var(--t-chico);
+}
+.reclamo-estado__resp { margin-top: 4px; color: var(--ev-tinta-2); font-style: italic; }

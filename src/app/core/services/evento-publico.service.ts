@@ -98,6 +98,12 @@ export interface PartidoPublico {
   ganador: 'a' | 'b' | null;
   programado_en: string | null;
   estacion: string | null;
+  /** Campeones sorteados por juego (claves). */
+  campeones?: { numero: number; a: string; b: string }[];
+  /** Salas de draft del partido, para «Ver draft en vivo». */
+  drafts?: { numero: number; id_draft: number; estado: string }[];
+  /** Hay un reclamo abierto sobre el resultado. */
+  en_revision?: boolean;
 }
 
 export interface RondaPublica {
@@ -339,6 +345,48 @@ export interface PartidoDelCapitan {
   espera_al_rival: boolean;
   reporte_del_rival: { mi_marcador: number; su_marcador: number; fecha: string } | null;
   confirmacion: { vence: string; vencida: boolean; minutos_restantes: number } | null;
+  /** El último reclamo que abrió sobre este partido, y cómo terminó. */
+  reclamo?: { estado: 'abierto' | 'corregido' | 'descartado'; respuesta: string | null; creado_en: string; resuelto_en: string | null } | null;
+  puede_reclamar?: boolean;
+  drafts?: { numero: number; id_draft: number; estado: string }[];
+  campeones?: { numero: number; mio: CampeonPublico; suyo: CampeonPublico }[];
+}
+
+/** Un campeón del catálogo (Data Dragon). Solo `clave` es seguro: lo demás puede faltar. */
+export interface CampeonPublico {
+  clave: string;
+  nombre?: string;
+  titulo?: string | null;
+  roles?: string[];
+  imagen?: string;
+  splash?: string;
+  retrato?: string;
+}
+
+export type LadoDraft = 'azul' | 'rojo';
+
+export interface EleccionDraft { clave: string | null; auto: boolean; paso: number }
+
+export interface VistaDraft {
+  id_draft: number;
+  version: number;
+  /** Hora del servidor: el reloj del navegador puede ir desfasado y la cuenta atrás no. */
+  ahora: string;
+  evento: { slug: string; nombre: string };
+  partido: { fase: string; ronda: number; mejor_de: number; numero: number };
+  equipos: Record<LadoDraft, { nombre: string; jugadores: string[] }>;
+  /** El lado del capitán que mira, o null (público). */
+  mi_lado: LadoDraft | null;
+  patrocinadores: { nombre: string; logo_url: string | null; enlace_url: string | null; nivel: string | null }[];
+  estado: 'espera' | 'en_curso' | 'terminado' | 'cancelado';
+  listo_azul: boolean;
+  listo_rojo: boolean;
+  segundos: number;
+  paso: number;
+  total: number;
+  turno: { paso: number; lado: LadoDraft; tipo: 'ban' | 'pick'; fase: number; vence_en: string; restante_ms: number } | null;
+  azul: { bans: EleccionDraft[]; picks: EleccionDraft[] };
+  rojo: { bans: EleccionDraft[]; picks: EleccionDraft[] };
 }
 
 export interface EspacioCapitan {
@@ -354,6 +402,9 @@ export interface EspacioCapitan {
     reglamento: string | null;
     reporta_resultado: 'participante' | 'staff';
     minutos_confirmacion: number;
+    /** false: un reporte cierra el partido y el rival puede reclamar con evidencia. */
+    confirmacion_rival?: boolean;
+    seleccion_campeon?: 'aleatorio' | 'eleccion' | 'draft' | 'libre' | null;
     tipo_participante: 'individual' | 'equipo';
     jugadores_titulares: number | null;
     jugadores_suplentes: number | null;
@@ -494,6 +545,100 @@ export class EventoPublicoService {
       return res.data;
     } catch (err: unknown) {
       throw aErrorCapitan(err, 'No pudimos guardar el resultado.');
+    }
+  }
+
+  // ── Campeones, reclamos y draft (2026-12-13) ─────────────────────────────
+
+  private catalogo: Promise<CampeonPublico[]> | null = null;
+
+  /** El catálogo entero. Una vez por visita: cambia con cada parche de LoL, no con cada clic. */
+  campeones(): Promise<CampeonPublico[]> {
+    this.catalogo ??= firstValueFrom(
+      this.http.get<Respuesta<{ campeones: CampeonPublico[] }>>(`${environment.publicoUrl}/_/campeones.json`),
+    ).then((r) => r.data.campeones).catch((e) => { this.catalogo = null; throw e; });
+    return this.catalogo;
+  }
+
+  async sortearCampeon(slug: string, sesion: string, idPartido: number, numero: number): Promise<{ espacio: EspacioCapitan }> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/partidos/${idPartido}/campeones`;
+    try {
+      const res = await firstValueFrom(
+        this.http.post<Respuesta<{ espacio: EspacioCapitan }>>(url, { numero }, { headers: cabecera(sesion) }),
+      );
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos sortear el campeón.');
+    }
+  }
+
+  /** El reclamo va en multipart: el texto, el marcador que propone y hasta tres capturas. */
+  async reclamar(
+    slug: string, sesion: string, idPartido: number,
+    datos: { texto: string; mi_marcador: number | null; su_marcador: number | null; imagenes: File[] },
+  ): Promise<{ espacio: EspacioCapitan }> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/partidos/${idPartido}/reclamo`;
+    const fd = new FormData();
+    fd.append('texto', datos.texto);
+    if (datos.mi_marcador !== null) fd.append('mi_marcador', String(datos.mi_marcador));
+    if (datos.su_marcador !== null) fd.append('su_marcador', String(datos.su_marcador));
+    for (const f of datos.imagenes) fd.append('imagenes', f, f.name);
+    try {
+      const res = await firstValueFrom(
+        this.http.post<Respuesta<{ espacio: EspacioCapitan }>>(url, fd, { headers: cabecera(sesion) }),
+      );
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos enviar el reclamo.');
+    }
+  }
+
+  async abrirDraft(slug: string, sesion: string, idPartido: number, numero: number): Promise<{ id_draft: number }> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/partidos/${idPartido}/draft`;
+    try {
+      const res = await firstValueFrom(
+        this.http.post<Respuesta<{ id_draft: number }>>(url, { numero }, { headers: cabecera(sesion) }),
+      );
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos abrir la sala de draft.');
+    }
+  }
+
+  /** La sala. Con sesión de capitán dice de qué lado juega; sin ella es la vista del público. */
+  async verDraft(slug: string, idDraft: number, sesion: string | null): Promise<VistaDraft> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/draft/${idDraft}.json`;
+    try {
+      const res = await firstValueFrom(
+        this.http.get<Respuesta<VistaDraft>>(url, sesion ? { headers: cabecera(sesion) } : {}),
+      );
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos cargar la sala de draft.');
+    }
+  }
+
+  async listoDraft(slug: string, sesion: string, idDraft: number, listo = true): Promise<VistaDraft> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/draft/${idDraft}/listo`;
+    try {
+      const res = await firstValueFrom(
+        this.http.post<Respuesta<VistaDraft>>(url, { listo }, { headers: cabecera(sesion) }),
+      );
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos marcarte como listo.');
+    }
+  }
+
+  async accionDraft(slug: string, sesion: string, idDraft: number, clave: string): Promise<VistaDraft> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/draft/${idDraft}/accion`;
+    try {
+      const res = await firstValueFrom(
+        this.http.post<Respuesta<VistaDraft>>(url, { clave }, { headers: cabecera(sesion) }),
+      );
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos registrar la jugada.');
     }
   }
 

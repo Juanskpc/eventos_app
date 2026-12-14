@@ -358,3 +358,71 @@
   border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
   color: var(--color-success);
 }
+
+/* ── Reclamos de resultado (2026-12-13) ─────────────────────────────── */
+.reclamos {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--color-error) 30%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-error-bg) 70%, var(--color-surface));
+}
+.reclamos__titulo { margin: 0; font-size: 16px; color: var(--color-error); }
+.reclamo {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.reclamo__cab { font-size: 14px; }
+.reclamo__partido { color: var(--color-text-muted); margin-left: 4px; }
+.reclamo__marcadores, .reclamo__texto { margin: 0; font-size: 14px; }
+.reclamo__texto { color: var(--color-text-secondary); font-style: italic; }
+.reclamo__fotos { display: flex; gap: 8px; flex-wrap: wrap; }
+.reclamo__foto {
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: none;
+  img { display: block; width: 120px; height: 80px; object-fit: cover; }
+}
+.reclamo__resolver { display: grid; gap: 10px; }
+.reclamo__marcador { display: flex; gap: 12px; flex-wrap: wrap;
+  label { display: grid; gap: 4px; font-size: 13px; }
+  input { width: 80px; }
+}
+.reclamo__respuesta { display: grid; gap: 4px; font-size: 13px; }
+.reclamo__botones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.visor {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  padding: 24px;
+  background: color-mix(in srgb, var(--color-text-primary) 82%, transparent);
+  img { max-width: min(1100px, 94vw); max-height: 82vh; border-radius: 10px; }
+}
+.visor__cerrar { color: var(--color-on-primary); background: none; border: 0; font-weight: 600; cursor: pointer; }
+
+.partido__reclamo { margin: 6px 0 0; font-size: 12px; font-weight: 600; color: var(--color-error); }
+.partido__campeones, .partido__salas {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  img { border-radius: 6px; }
+}
+.partido__juego { font-size: 11px; font-weight: 700; color: var(--color-text-muted); }
+.partido__vs { color: var(--color-text-muted); font-size: 12px; }

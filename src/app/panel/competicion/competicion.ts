@@ -14,7 +14,13 @@ import {
   FaseEntrada,
   ListaFases,
   PartidoEvento,
+  Campeon,
+  ReclamoPanel,
 } from '../../core/services/evento-api.service';
+import { environment } from '../../../environments/environment';
+
+/** De dónde cuelgan las capturas de los reclamos (`/uploads/...` es del API, no del panel). */
+const ORIGEN_API = new URL(environment.apiUrl).origin;
 
 /**
  * «Competición»: las fases, el sorteo, el cuadro y los resultados.
@@ -77,6 +83,142 @@ export class PanelCompeticion {
 
   /** Lo destructivo pide confirmación: `reiniciar` o `eliminar`, con la fase. */
   readonly confirmando = signal<'reiniciar' | 'eliminar' | null>(null);
+
+  // ── Reclamos, campeones y draft (2026-12-13) ──────────────────────────
+
+  readonly reclamos = signal<ReclamoPanel[]>([]);
+  readonly reclamosAbiertos = computed(() => this.reclamos().filter((r) => r.estado === 'abierto'));
+  /** La resolución que se está escribiendo, por reclamo. */
+  readonly resolviendo = signal<{ id: number; a: string; b: string; respuesta: string } | null>(null);
+  readonly imagenGrande = signal<string | null>(null);
+  private readonly campeonesPorClave = signal<Map<string, Campeon>>(new Map());
+
+  readonly seleccion = computed(() => this.evento()?.seleccion_campeon ?? null);
+
+  urlImagen(ruta: string): string {
+    return ruta.startsWith('http') ? ruta : ORIGEN_API + ruta;
+  }
+
+  campeon(clave: string | null | undefined): Campeon | null {
+    return clave ? this.campeonesPorClave().get(clave) ?? null : null;
+  }
+
+  /** El juego que toca sortear: el primero sin campeón, o el último si ya están todos. */
+  juegoParaSortear(p: PartidoEvento): number {
+    const hechos = new Set((p.campeones ?? []).map((c) => c.numero));
+    for (let n = 1; n <= p.mejor_de; n += 1) if (!hechos.has(n)) return n;
+    return p.mejor_de;
+  }
+
+  juegoParaDraft(p: PartidoEvento): number {
+    const hechos = (p.drafts ?? []).filter((d) => d.estado === 'terminado').length;
+    return Math.min(p.mejor_de, hechos + 1);
+  }
+
+  urlDraft(idDraft: number): string {
+    return `${environment.portalUrl}/${this.evento()?.slug}/draft/${idDraft}`;
+  }
+
+  private async cargarExtras(): Promise<void> {
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!idNegocio || !idEvento) return;
+    try {
+      this.reclamos.set(await this.api.listarReclamos(idEvento, idNegocio));
+    } catch {
+      this.reclamos.set([]);
+    }
+    const sel = this.seleccion();
+    if ((sel === 'aleatorio' || sel === 'draft') && !this.campeonesPorClave().size) {
+      try {
+        const lista = await this.api.campeones();
+        this.campeonesPorClave.set(new Map(lista.map((c) => [c.clave, c])));
+      } catch {
+        // Sin catálogo se ven las claves: no impide nada.
+      }
+    }
+  }
+
+  abrirResolucion(r: ReclamoPanel): void {
+    const base = r.propone ?? r.resultado_actual;
+    this.resolviendo.set({ id: r.id_reclamo, a: String(base.a), b: String(base.b), respuesta: '' });
+  }
+
+  async resolver(r: ReclamoPanel, decision: 'corregido' | 'descartado'): Promise<void> {
+    const f = this.resolviendo();
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!f || !idNegocio || !idEvento) return;
+    if (f.respuesta.trim().length < 3) {
+      this.error.set('Escribe la respuesta para el jugador: es lo que verá en su enlace.');
+      return;
+    }
+    this.trabajando.set(true);
+    try {
+      const res = await this.api.resolverReclamo(idEvento, idNegocio, r.id_reclamo, {
+        decision, respuesta: f.respuesta.trim(),
+        ...(decision === 'corregido' ? { marcador_a: Number(f.a), marcador_b: Number(f.b) } : {}),
+      });
+      this.resolviendo.set(null);
+      this.error.set(null);
+      this.avisos.set(res.avisos ?? []);
+      await this.cargar();
+    } catch (err: unknown) {
+      this.error.set(this.mensaje(err, 'No pudimos resolver el reclamo.'));
+    } finally {
+      this.trabajando.set(false);
+    }
+  }
+
+  async sortear(p: PartidoEvento): Promise<void> {
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!idNegocio || !idEvento) return;
+    this.trabajando.set(true);
+    try {
+      await this.api.sortearCampeon(idEvento, idNegocio, p.id_partido, this.juegoParaSortear(p));
+      await this.cargar();
+    } catch (err: unknown) {
+      this.error.set(this.mensaje(err, 'No pudimos sortear el campeón.'));
+    } finally {
+      this.trabajando.set(false);
+    }
+  }
+
+  async abrirSala(p: PartidoEvento): Promise<void> {
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!idNegocio || !idEvento) return;
+    // La pestaña se abre YA, dentro del clic: abrirla después del await la bloquea el navegador.
+    const ventana = window.open('', '_blank');
+    this.trabajando.set(true);
+    try {
+      const r = await this.api.abrirDraft(idEvento, idNegocio, p.id_partido, this.juegoParaDraft(p));
+      if (ventana) ventana.location.href = this.urlDraft(r.id_draft);
+      await this.cargar();
+    } catch (err: unknown) {
+      ventana?.close();
+      this.error.set(this.mensaje(err, 'No pudimos abrir la sala de draft.'));
+    } finally {
+      this.trabajando.set(false);
+    }
+  }
+
+  async reiniciarSala(idDraft: number): Promise<void> {
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!idNegocio || !idEvento) return;
+    this.trabajando.set(true);
+    try {
+      await this.api.administrarDraft(idEvento, idNegocio, idDraft, 'reiniciar');
+      this.avisos.set(['La sala volvió a «espera»: los capitanes tienen que pulsar «Listo» otra vez.']);
+      await this.cargar();
+    } catch (err: unknown) {
+      this.error.set(this.mensaje(err, 'No pudimos reiniciar la sala.'));
+    } finally {
+      this.trabajando.set(false);
+    }
+  }
 
   readonly puedeGenerar = computed(() => this.auth.puedeHacer('competicion_generar'));
   readonly puedeCerrar = computed(() => this.auth.puedeHacer('resultados_cerrar'));
@@ -208,6 +350,7 @@ export class PanelCompeticion {
       const lista = await this.api.listarFases(idEvento, idNegocio);
       this.lista.set(lista);
       this.error.set(null);
+      await this.cargarExtras();
 
       const actual = idFase ?? this.fase()?.id_fase ?? lista.fases[0]?.id_fase;
       if (actual && lista.fases.some((f) => f.id_fase === actual)) {

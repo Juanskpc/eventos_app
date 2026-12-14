@@ -86,6 +86,57 @@
            target="_blank" rel="noopener noreferrer">Entrar a la sala</a>
       }
 
+      <!-- CAMPEÓN ALEATORIO: lo sorteado, juego a juego; y el botón para el que falta. -->
+      @if (esAleatorio() && p.rival_definido) {
+        <div class="campeones">
+          @for (c of p.campeones ?? []; track c.numero) {
+            <div class="campeones__juego" [class.campeones__juego--nuevo]="recienSorteado() === p.id_partido + ':' + c.numero">
+              @if (p.mejor_de > 1) { <span class="campeones__n">Juego {{ c.numero }}</span> }
+              <div class="campeones__par">
+                <figure class="campeon">
+                  @if (c.mio.imagen) { <img [src]="c.mio.imagen" [alt]="c.mio.nombre" width="64" height="64"> }
+                  <figcaption><small>Tú</small>{{ c.mio.nombre ?? c.mio.clave }}</figcaption>
+                </figure>
+                @if (c.suyo.clave !== c.mio.clave) {
+                  <figure class="campeon">
+                    @if (c.suyo.imagen) { <img [src]="c.suyo.imagen" [alt]="c.suyo.nombre" width="64" height="64"> }
+                    <figcaption><small>{{ p.rival }}</small>{{ c.suyo.nombre ?? c.suyo.clave }}</figcaption>
+                  </figure>
+                } @else {
+                  <p class="campeones__espejo">Espejo: los dos juegan con él</p>
+                }
+              </div>
+            </div>
+          }
+          @if (!p.cerrado && (p.campeones?.length ?? 0) < p.mejor_de) {
+            <button class="boton boton--hueco" type="button" [disabled]="trabajando() !== null"
+                    (click)="sortear(p)">
+              {{ trabajando() === p.id_partido ? 'Sorteando…' : 'Sortear campeón' + (p.mejor_de > 1 ? ' del juego ' + ((p.campeones?.length ?? 0) + 1) : '') }}
+            </button>
+            <p class="campeones__ojo">Se sortea una sola vez y lo ven los dos. Volver a sortear solo lo puede el organizador.</p>
+          }
+        </div>
+      }
+
+      <!-- DRAFT 5v5: la sala del juego que toca, y las que ya se jugaron. -->
+      @if (esDraft() && p.rival_definido) {
+        <div class="salas">
+          @if (!p.cerrado) {
+            <button class="boton partido__lobby" type="button" [disabled]="trabajando() !== null"
+                    (click)="entrarAlDraft(p)">
+              {{ trabajando() === p.id_partido ? 'Abriendo…' : 'Entrar a la sala de draft' + (p.mejor_de > 1 ? ' · juego ' + juegoDeDraft(p) : '') }}
+            </button>
+          }
+          @for (d of p.drafts ?? []; track d.id_draft) {
+            @if (d.estado === 'terminado') {
+              <a class="enlace" [routerLink]="['/e', esp.evento.slug, 'draft', d.id_draft]">
+                Ver el draft{{ p.mejor_de > 1 ? ' del juego ' + d.numero : '' }}
+              </a>
+            }
+          }
+        </div>
+      }
+
       <!-- CONFIRMAR: la pregunta es concreta, con el marcador dentro. -->
       @if (p.puede_confirmar && p.reporte_del_rival; as r) {
         <div class="decidir">
@@ -139,7 +190,12 @@
               <button class="boton boton--hueco" type="button" (click)="cerrarReporte()">Dejarlo</button>
             </div>
             <p class="marcador__ojo">
-              Lo tiene que confirmar {{ p.rival }}. Si dice otra cosa, lo mira el organizador.
+              @if (esp.evento.confirmacion_rival) {
+                Lo tiene que confirmar {{ p.rival }}. Si dice otra cosa, lo mira el organizador.
+              } @else {
+                Con tu reporte el partido se cierra. Si {{ p.rival }} no está de acuerdo, puede
+                reclamar con capturas y lo decide el organizador.
+              }
             </p>
           </form>
         } @else {
@@ -149,6 +205,62 @@
           <button class="boton" [class.boton--hueco]="p.espera_al_rival" type="button"
                   (click)="abrirReporte(p)">
             {{ p.espera_al_rival ? 'Corregir el resultado' : 'Escribir el resultado' }}
+          </button>
+        }
+      }
+
+      <!-- RECLAMO: el partido se cerró con un resultado que no es. Va con evidencia. -->
+      @if (p.reclamo; as r) {
+        <div class="reclamo-estado" [attr.data-estado]="r.estado">
+          @switch (r.estado) {
+            @case ('abierto') { <p><strong>Reclamo enviado.</strong> El organizador lo está revisando.</p> }
+            @case ('corregido') { <p><strong>Te dieron la razón:</strong> el resultado se corrigió.</p> }
+            @case ('descartado') { <p><strong>El resultado se mantiene.</strong></p> }
+          }
+          @if (r.respuesta) { <p class="reclamo-estado__resp">«{{ r.respuesta }}»</p> }
+        </div>
+      }
+      @if (p.puede_reclamar) {
+        @if (reclamando() === p.id_partido) {
+          <form class="reclamo" (submit)="$event.preventDefault(); enviarReclamo(p)">
+            <p class="reclamo__que">¿Qué pasó? Cuéntalo y adjunta la captura del resultado.</p>
+            <label class="reclamo__campo">
+              <span>Lo que pasó (mínimo 10 caracteres)</span>
+              <textarea rows="3" maxlength="1000" [value]="textoReclamo()"
+                        (input)="textoReclamo.set($any($event.target).value)"
+                        placeholder="Ganamos 2–1, la captura del final lo muestra."></textarea>
+            </label>
+            <div class="reclamo__marcador">
+              <span>El resultado real (opcional)</span>
+              <div class="reclamo__cifras">
+                <label>Tú <input type="number" min="0" max="9" inputmode="numeric" [value]="miReal()"
+                                 (input)="miReal.set($any($event.target).value)"></label>
+                <label>{{ p.rival }} <input type="number" min="0" max="9" inputmode="numeric" [value]="suReal()"
+                                 (input)="suReal.set($any($event.target).value)"></label>
+              </div>
+            </div>
+            <label class="reclamo__fotos">
+              <span>Capturas (hasta 3, JPG/PNG/WebP de 5 MB máx.)</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" multiple
+                     (change)="elegirFotos($event)">
+            </label>
+            @if (fotos().length) {
+              <ul class="reclamo__lista">
+                @for (f of fotos(); track f.name + $index) {
+                  <li>{{ f.name }} <button class="enlace" type="button" (click)="quitarFoto($index)">quitar</button></li>
+                }
+              </ul>
+            }
+            <div class="marcador__botones">
+              <button class="boton" type="submit" [disabled]="trabajando() !== null">
+                {{ trabajando() === p.id_partido ? 'Enviando…' : 'Enviar reclamo' }}
+              </button>
+              <button class="boton boton--hueco" type="button" (click)="reclamando.set(null)">Dejarlo</button>
+            </div>
+          </form>
+        } @else {
+          <button class="enlace partido__reclamar" type="button" (click)="abrirReclamo(p)">
+            ¿El resultado no es correcto? Reclamar con evidencia
           </button>
         }
       }

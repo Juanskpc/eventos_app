@@ -590,6 +590,28 @@
               }
             }
           </div>
+          @if (s.partido.en_revision || s.partido.campeones?.length || s.partido.drafts?.length) {
+            <div class="cruce__extra">
+              @if (s.partido.en_revision) { <span class="cruce__revision">Resultado en revisión</span> }
+              @for (c of s.partido.campeones ?? []; track c.numero) {
+                <span class="cruce__campeones" [attr.title]="s.partido.mejor_de > 1 ? 'Juego ' + c.numero : null">
+                  @if (campeonPub(c.a).imagen) { <img [src]="campeonPub(c.a).imagen" [alt]="campeonPub(c.a).nombre" width="24" height="24"> }
+                  {{ campeonPub(c.a).nombre }}
+                  @if (c.b !== c.a) {
+                    <span class="cruce__vs">vs</span>
+                    @if (campeonPub(c.b).imagen) { <img [src]="campeonPub(c.b).imagen" [alt]="campeonPub(c.b).nombre" width="24" height="24"> }
+                    {{ campeonPub(c.b).nombre }}
+                  }
+                </span>
+              }
+              @for (d of s.partido.drafts ?? []; track d.id_draft) {
+                <a class="cruce__draft" [class.cruce__draft--vivo]="d.estado === 'en_curso'"
+                   [routerLink]="['/e', slugActual(), 'draft', d.id_draft]">
+                  {{ d.estado === 'en_curso' ? 'Draft en vivo' : d.estado === 'terminado' ? 'Ver draft' : 'Sala de draft' }}{{ s.partido.mejor_de > 1 ? ' · J' + d.numero : '' }}
+                </a>
+              }
+            </div>
+          }
         </article>
       </ng-template>
     </section>

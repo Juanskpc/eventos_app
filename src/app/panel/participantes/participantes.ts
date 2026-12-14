@@ -13,6 +13,7 @@ import {
   MiembroRoster,
   Participante,
   ParticipanteEntrada,
+  PartidoDeRetiro,
 } from '../../core/services/evento-api.service';
 
 /**
@@ -71,6 +72,56 @@ export class PanelParticipantes {
 
   /** Pedir el motivo antes de rechazar o cancelar: un «no» sin motivo no se puede explicar luego. */
   readonly motivoPara = signal<{ id: number; hasta: string } | null>(null);
+
+  /** La baja en pleno torneo que se está preguntando, con lo que perdería. */
+  readonly baja = signal<{ id: number; cargando: boolean; partidos: PartidoDeRetiro[] } | null>(null);
+
+  readonly enCurso = computed(() => this.evento()?.estado === 'en_curso');
+
+  /**
+   * Las acciones de estado de la fila. Con el torneo en curso, la cancelación de un confirmado la
+   * hace «Dar de baja del torneo», que además cierra sus partidos: dos botones para casi lo mismo
+   * serían una trampa.
+   */
+  accionesDe(p: Participante): string[] {
+    if (this.enCurso() && p.estado === 'confirmada') return p.acciones.filter((a) => a !== 'cancelada');
+    return p.acciones;
+  }
+
+  async prepararBaja(p: Participante): Promise<void> {
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!idNegocio || !idEvento) return;
+    this.motivoPara.set(null);
+    this.motivo.set('');
+    this.baja.set({ id: p.id_participante, cargando: true, partidos: [] });
+    try {
+      const partidos = await this.api.verRetiro(idEvento, idNegocio, p.id_participante);
+      if (this.baja()?.id === p.id_participante) this.baja.set({ id: p.id_participante, cargando: false, partidos });
+    } catch (err: unknown) {
+      this.baja.set(null);
+      this.error.set(this.mensaje(err, 'No pudimos consultar sus partidos pendientes.'));
+    }
+  }
+
+  async confirmarBaja(): Promise<void> {
+    const pendiente = this.baja();
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!pendiente || !idNegocio || !idEvento) return;
+    this.guardando.set(true);
+    try {
+      const r = await this.api.retirar(idEvento, idNegocio, pendiente.id, this.motivo().trim() || null);
+      this.error.set(null);
+      this.aviso.set(r.avisos.join(' '));
+      this.baja.set(null);
+      await this.cargar();
+    } catch (err: unknown) {
+      this.error.set(this.mensaje(err, 'No pudimos darlo de baja.'));
+    } finally {
+      this.guardando.set(false);
+    }
+  }
   readonly motivo = signal('');
   readonly borrando = signal<number | null>(null);
 

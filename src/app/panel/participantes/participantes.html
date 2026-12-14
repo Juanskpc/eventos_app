@@ -236,7 +236,15 @@
                   {{ p.checkin_en ? 'Deshacer lista' : 'Pasar lista' }}
                 </button>
               }
-              @for (accion of p.acciones; track accion) {
+              @if (enCurso() && p.estado === 'confirmada') {
+                <!-- Con el torneo en juego, «cancelar» dejaría sus partidos colgados: la baja los
+                     da por perdidos (2026-12-13). -->
+                <button class="boton boton--chico boton--peligro" type="button"
+                        [disabled]="guardando()" (click)="prepararBaja(p)">
+                  Dar de baja del torneo
+                </button>
+              }
+              @for (accion of accionesDe(p); track accion) {
                 <button class="boton boton--chico"
                         [class.boton--fantasma]="accion !== 'confirmada'"
                         type="button" [disabled]="guardando()" (click)="mover(p, accion)">
@@ -272,6 +280,46 @@
                 genera otro — y el anterior deja de servir en el acto.
               </p>
             </div>
+          }
+
+          <!-- La baja en pleno torneo: se pregunta con la lista de lo que va a perder delante. -->
+          @if (baja()?.id === p.id_participante) {
+            <form class="baja" role="alertdialog" aria-labelledby="baja-titulo"
+                  (submit)="$event.preventDefault(); confirmarBaja()">
+              <p class="baja__titulo" id="baja-titulo">¿Dar de baja a {{ p.nombre }} del torneo?</p>
+              @if (baja()?.cargando) {
+                <p class="baja__texto">Mirando sus partidos pendientes…</p>
+              } @else if (baja()?.partidos?.length) {
+                <p class="baja__texto">
+                  Perderá por incomparecencia (walkover) {{ baja()!.partidos.length === 1 ? 'este partido' : 'estos ' + baja()!.partidos.length + ' partidos' }},
+                  y sus rivales se llevan la victoria:
+                </p>
+                <ul class="baja__lista">
+                  @for (x of baja()!.partidos; track x.id_partido) {
+                    <li>{{ x.fase }} · {{ x.formato === 'liga' ? 'Jornada' : 'Ronda' }} {{ x.ronda }} — contra {{ x.rival || 'un rival por definir' }}</li>
+                  }
+                </ul>
+              } @else {
+                <p class="baja__texto">No tiene partidos pendientes: solo deja de figurar como activo.</p>
+              }
+              <p class="baja__ojo">
+                No se puede deshacer: los resultados ya habrán movido la tabla y la llave. Tampoco
+                clasificará a la fase siguiente aunque vaya arriba.
+              </p>
+              <label>
+                <span>Motivo (lo verá en su enlace)</span>
+                <input type="text" name="motivo_baja" maxlength="200" placeholder="No pudo seguir jugando"
+                       [ngModel]="motivo()" (ngModelChange)="motivo.set($event)">
+              </label>
+              <div class="baja__botones">
+                <button class="boton boton--chico boton--peligro" type="submit"
+                        [disabled]="guardando() || baja()?.cargando">
+                  {{ guardando() ? 'Dando de baja…' : 'Sí, dar de baja' }}
+                </button>
+                <button class="boton boton--chico boton--fantasma" type="button"
+                        (click)="baja.set(null)">No, dejarlo</button>
+              </div>
+            </form>
           }
 
           <!-- El motivo, pegado a la fila que lo pide. -->
