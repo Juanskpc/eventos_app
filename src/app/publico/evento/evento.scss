@@ -1380,3 +1380,11 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
 
 /* El logo de EscalApp es blanco: sobre el campo claro («Arena») se invierte a negro. */
 :host([data-campo='claro']) :is(.escalapp__logo, .pie__logo) img { filter: invert(1); }
+
+// El código del correo del capitán (2026-12-14): botón y casilla en una fila; en móvil, apilados.
+.verifica { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.verifica__pedir { flex: 0 0 auto; }
+.verifica__codigo {
+  flex: 1 1 180px; max-width: 240px;
+  font-family: var(--ev-display); font-size: 20px; letter-spacing: 0.3em; text-align: center;
+}

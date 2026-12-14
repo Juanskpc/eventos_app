@@ -148,6 +148,8 @@ export interface EventoFicha {
   checkin_minutos_antes: number | null;
   /** true: el rival confirma el reporte. false (de serie): un reporte cierra y se reclama con evidencia. */
   confirmacion_rival?: boolean;
+  /** Avisos por correo a los capitanes con el correo comprobado. */
+  avisos_correo?: boolean;
   /** LoL: aleatorio / eleccion (1v1), draft / libre (equipos). null = no aplica. */
   seleccion_campeon?: SeleccionCampeon | null;
   campeon_roles?: RolCampeon[] | null;

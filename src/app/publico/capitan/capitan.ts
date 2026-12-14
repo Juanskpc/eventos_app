@@ -4,6 +4,7 @@ import {
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
 
 import {
   CampoFormulario, ErrorCapitan, EspacioCapitan, EventoPublicoService, PartidoDelCapitan,
@@ -38,7 +39,7 @@ const REFRESCO_MS = 15_000;
 
 @Component({
   selector: 'ev-capitan',
-  imports: [RouterLink],
+  imports: [RouterLink, NgTemplateOutlet],
   templateUrl: './capitan.html',
   styleUrl: './capitan.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +66,25 @@ export class EspacioDelCapitan implements OnDestroy {
   readonly cargando = this._cargando.asReadonly();
   readonly error = this._error.asReadonly();
   readonly sinSesion = this._sinSesion.asReadonly();
+
+  // «Perdí mi enlace»
+  readonly correoRecuperar = signal('');
+  private readonly _recuperando = signal(false);
+  private readonly _avisoRecuperar = signal<string | null>(null);
+  readonly recuperando = this._recuperando.asReadonly();
+  readonly avisoRecuperar = this._avisoRecuperar.asReadonly();
+
+  async recuperarEnlace(): Promise<void> {
+    this._recuperando.set(true);
+    this._avisoRecuperar.set(null);
+    try {
+      this._avisoRecuperar.set(await this.api.recuperarEnlace(this.slug, this.correoRecuperar().trim()));
+    } catch (err: unknown) {
+      this._avisoRecuperar.set((err as Error).message);
+    } finally {
+      this._recuperando.set(false);
+    }
+  }
   readonly trabajando = this._trabajando.asReadonly();
   readonly aviso = this._aviso.asReadonly();
 

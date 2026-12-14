@@ -13,12 +13,14 @@
       inscribiste y vuelve a pulsarlo.
     </p>
     <p class="vacio__pie">Si lo perdiste, pídele otro: el anterior deja de servir.</p>
+    <ng-container *ngTemplateOutlet="recuperar" />
   </section>
 
 } @else if (error(); as e) {
   <section class="vacio">
     <h1>No pudimos abrirlo</h1>
     <p>{{ e }}</p>
+    <ng-container *ngTemplateOutlet="recuperar" />
   </section>
 
 } @else if (espacio(); as esp) {
@@ -368,3 +370,21 @@
 </footer>
 
 }
+
+
+<!-- «Perdí mi enlace» (2026-12-14): si el capitán comprobó su correo al inscribirse, se le reenvía
+     ahí. La respuesta es la misma exista o no: no confirma quién está inscrito. -->
+<ng-template #recuperar>
+  <form class="recuperar" (submit)="$event.preventDefault(); recuperarEnlace()">
+    <label class="recuperar__et" for="r-mail">¿Te inscribiste con correo? Te lo mandamos de nuevo</label>
+    <div class="recuperar__fila">
+      <input class="recuperar__dato" id="r-mail" type="email" maxlength="120" autocomplete="email"
+             placeholder="tu@correo.com" [value]="correoRecuperar()"
+             (input)="correoRecuperar.set($any($event.target).value)">
+      <button class="boton" type="submit" [disabled]="recuperando() || !correoRecuperar().trim()">
+        {{ recuperando() ? 'Enviando…' : 'Mandarme el enlace' }}
+      </button>
+    </div>
+    @if (avisoRecuperar(); as m) { <p class="recuperar__aviso" role="status">{{ m }}</p> }
+  </form>
+</ng-template>

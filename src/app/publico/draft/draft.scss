@@ -261,8 +261,6 @@
 }
 [data-lado='rojo'] .pick__texto { inset: auto 16px 10px 14px; text-align: right; }
 /* La firma de la casa en la esquina de cada pick: sobrevive a cualquier recorte de la captura. */
-.pick__firma { position: absolute; top: 8px; right: 10px; z-index: 1; color: var(--ev-tinta); }
-[data-lado='rojo'] .pick__firma { right: auto; left: 10px; }
 .pick__rango { vertical-align: -3px; margin-right: 2px; }
 .pick__jugador { font-size: 12px; font-weight: 600; color: var(--ev-tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pick__campeon {

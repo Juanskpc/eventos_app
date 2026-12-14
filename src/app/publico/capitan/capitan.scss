@@ -439,3 +439,18 @@ a { color: inherit; }
   font-size: var(--t-chico);
 }
 .reclamo-estado__resp { margin-top: 4px; color: var(--ev-tinta-2); font-style: italic; }
+
+/* «Perdí mi enlace» (2026-12-14) */
+.recuperar {
+  display: grid; gap: 8px; width: min(460px, 100%); margin-top: 18px; padding-top: 18px;
+  border-top: 1px solid var(--ev-linea-fuerte); text-align: left;
+}
+.recuperar__et { font-size: var(--t-chico); font-weight: 600; color: var(--ev-tinta-2); }
+.recuperar__fila { display: flex; flex-wrap: wrap; gap: 10px; }
+.recuperar__dato {
+  flex: 1 1 220px; min-height: 56px; padding: 0 14px;
+  font: inherit; color: var(--ev-tinta);
+  background: var(--ev-fondo); border: 1px solid var(--ev-linea-fuerte); border-radius: var(--ev-radio);
+}
+.recuperar__dato:focus { outline: 2px solid var(--ev-acento); outline-offset: 1px; }
+.recuperar__aviso { font-size: var(--t-chico); color: var(--ev-tinta-2); }

@@ -1174,7 +1174,70 @@ export class EventoPublico implements OnDestroy {
 
   escribirNombre(valor: string): void { this._nombre.set(valor); this.olvidarError('nombre'); }
   escribirTelefono(valor: string): void { this._telefono.set(valor); this.olvidarError('telefono'); }
-  escribirEmail(valor: string): void { this._email.set(valor); this.olvidarError('email'); }
+  escribirEmail(valor: string): void {
+    this._email.set(valor);
+    this.olvidarError('email');
+    // Otro correo, otro código: el que llegó al anterior ya no vale para este.
+    if (this._codigoPara() && this._codigoPara() !== valor.trim().toLowerCase()) {
+      this._codigoPara.set(null);
+      this._codigo.set('');
+    }
+  }
+
+  // ── El código del correo (torneos por equipos, 2026-12-14) ──────────────────────────────
+  private readonly _codigo = signal('');
+  private readonly _codigoPara = signal<string | null>(null);
+  private readonly _pidiendoCodigo = signal(false);
+  private readonly _esperaCodigo = signal(0);
+  private relojCodigo: ReturnType<typeof setInterval> | null = null;
+  readonly codigo = this._codigo.asReadonly();
+  readonly codigoPara = this._codigoPara.asReadonly();
+  readonly pidiendoCodigo = this._pidiendoCodigo.asReadonly();
+  readonly esperaCodigo = this._esperaCodigo.asReadonly();
+  readonly verificaEmail = computed(() => this.basicos().verifica_email === true);
+
+  escribirCodigo(valor: string): void {
+    this._codigo.set(valor.replace(/\D/g, '').slice(0, 6));
+    this.olvidarError('codigo_email');
+  }
+
+  async pedirCodigo(): Promise<void> {
+    const correo = this._email().trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) {
+      this._erroresCampo.update((l) => [...l.filter((e) => e.clave !== 'email'),
+        { clave: 'email', por_jugador: false, jugador: null, mensaje: 'Escribe bien tu correo para mandarte el código.' }]);
+      return;
+    }
+    this._pidiendoCodigo.set(true);
+    try {
+      const r = await this.api.pedirCodigoCorreo(this.slug, correo);
+      this._codigoPara.set(correo);
+      this._codigo.set('');
+      this.contarEspera(r.espera);
+    } catch (err: unknown) {
+      const espera = (err as { espera?: number }).espera;
+      if (espera) {
+        // Ya se lo mandamos hace un momento: que escriba ese.
+        this._codigoPara.set(correo);
+        this.contarEspera(espera);
+      } else {
+        this._erroresCampo.update((l) => [...l.filter((e) => e.clave !== 'email'),
+          { clave: 'email', por_jugador: false, jugador: null, mensaje: (err as Error).message }]);
+      }
+    } finally {
+      this._pidiendoCodigo.set(false);
+    }
+  }
+
+  private contarEspera(segundos: number): void {
+    if (this.relojCodigo) clearInterval(this.relojCodigo);
+    this._esperaCodigo.set(segundos);
+    this.relojCodigo = setInterval(() => {
+      const quedan = this._esperaCodigo() - 1;
+      this._esperaCodigo.set(Math.max(0, quedan));
+      if (quedan <= 0 && this.relojCodigo) { clearInterval(this.relojCodigo); this.relojCodigo = null; }
+    }, 1000);
+  }
 
   escribirJugador(i: number, valor: string): void {
     this._jugadores.update((lista) => lista.map((m, j) => (j === i ? { ...m, nombre: valor } : m)));
@@ -1286,6 +1349,11 @@ export class EventoPublico implements OnDestroy {
     }
     if (pide.email === 'obligatorio' && !this._email().trim()) {
       locales.push({ clave: 'email', por_jugador: false, jugador: null, mensaje: 'Falta tu correo.' });
+    } else if (this.verificaEmail() && this._codigo().length !== 6) {
+      locales.push({
+        clave: 'codigo_email', por_jugador: false, jugador: null,
+        mensaje: this._codigoPara() ? 'Escribe el código de 6 cifras que te llegó.' : 'Pide el código y escríbelo aquí.',
+      });
     }
     if (this.preguntaEdad() && this._esMenor() === null) {
       locales.push({
@@ -1313,6 +1381,7 @@ export class EventoPublico implements OnDestroy {
         nombre,
         telefono: this.basicos().movil === 'no' ? null : telefono || null,
         email: this.basicos().email === 'no' ? null : this._email().trim() || null,
+        codigo_email: this.verificaEmail() ? this._codigo() : null,
         datos: this._datos(),
         miembros: this.esEquipo()
           ? this._jugadores().filter((m) => m.nombre.trim().length > 0)
@@ -1465,6 +1534,7 @@ export class EventoPublico implements OnDestroy {
   readonly anio = new Date().getFullYear();
 
   ngOnDestroy(): void {
+    if (this.relojCodigo) clearInterval(this.relojCodigo);
     if (this.reloj) clearInterval(this.reloj);
     if (this.refresco) clearInterval(this.refresco);
     this.doc.removeEventListener('visibilitychange', this.alVolver);

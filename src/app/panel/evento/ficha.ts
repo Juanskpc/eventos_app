@@ -487,6 +487,7 @@ interface FormEvento {
   minutos_confirmacion: string;
   checkin_minutos_antes: string;
   confirmacion_rival: boolean;
+  avisos_correo: boolean;
   seleccion_campeon: string;
   campeon_roles: string[];
   campeon_espejo: boolean;
@@ -511,7 +512,7 @@ function formVacio(): FormEvento {
     tipo_participante: 'individual', jugadores_titulares: '', jugadores_suplentes: '0',
     id_juego: '', juego_otro: '',
     reporta_resultado: 'participante', minutos_confirmacion: '30', checkin_minutos_antes: '',
-    confirmacion_rival: false, seleccion_campeon: '', campeon_roles: [], campeon_espejo: true, campeon_rerolls: 0,
+    confirmacion_rival: false, avisos_correo: true, seleccion_campeon: '', campeon_roles: [], campeon_espejo: true, campeon_rerolls: 0,
     plantilla: 'nocturna', color_primario: '', color_acento: '',
     logo_url: '', portada_url: '', og_descripcion: '',
   };
@@ -553,6 +554,7 @@ function aFormulario(f: EventoFicha): FormEvento {
     minutos_confirmacion: String(f.minutos_confirmacion ?? 30),
     checkin_minutos_antes: f.checkin_minutos_antes === null ? '' : String(f.checkin_minutos_antes),
     confirmacion_rival: f.confirmacion_rival === true,
+    avisos_correo: f.avisos_correo !== false,
     seleccion_campeon: f.seleccion_campeon ?? '',
     campeon_roles: [...(f.campeon_roles ?? [])],
     campeon_espejo: f.campeon_espejo !== false,
@@ -641,6 +643,7 @@ function aPayload(form: FormEvento, ficha: EventoFicha): Record<string, unknown>
     minutos_confirmacion: numeroONull(form.minutos_confirmacion) ?? 30,
     checkin_minutos_antes: numeroONull(form.checkin_minutos_antes),
     confirmacion_rival: form.confirmacion_rival,
+    avisos_correo: form.avisos_correo,
     // Lo de campeones depende del tipo de participante: un «aleatorio» que quedó de cuando el
     // torneo era 1v1 no se manda en uno de equipos.
     seleccion_campeon: seleccionValida(form) || null,

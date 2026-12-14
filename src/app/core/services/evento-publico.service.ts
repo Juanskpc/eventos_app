@@ -206,6 +206,8 @@ export type ModoDato = 'obligatorio' | 'opcional' | 'no';
 export interface DatosBasicos {
   movil: ModoDato;
   email: ModoDato;
+  /** El correo se comprueba con un código antes de inscribir (torneos por equipos). */
+  verifica_email?: boolean;
   /** El rótulo del nombre («Riot ID (Nombre#TAG)»). Null = el de siempre. */
   etiqueta_nombre: string | null;
   ayuda_nombre: string | null;
@@ -252,6 +254,8 @@ export interface InscripcionEnviada {
   nombre: string;
   telefono: string | null;
   email: string | null;
+  /** El código de 6 cifras que comprobó el correo (torneos por equipos). */
+  codigo_email?: string | null;
   datos: Record<string, unknown>;
   miembros: MiembroEnviado[];
   /** La autorización de tratamiento. Sin ella el backend no guarda nada. */
@@ -521,6 +525,36 @@ export class EventoPublicoService {
         e?.error?.code ?? null,
         e?.error?.data?.errores ?? [],
       );
+    }
+  }
+
+  /**
+   * Pide el código que comprueba el correo del capitán. Devuelve cuántos segundos hay que esperar
+   * para pedir otro. Lanza `Error` con el mensaje del backend (correo mal escrito, demasiados…).
+   */
+  async pedirCodigoCorreo(slug: string, email: string): Promise<{ minutos: number; espera: number }> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/codigo-correo`;
+    try {
+      const res = await firstValueFrom(this.http.post<Respuesta<{ minutos: number; espera: number }>>(url, { email }));
+      return res.data;
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string; code?: string; data?: { espera?: number } } };
+      const fallo = new Error(e?.error?.message || 'No pudimos mandar el código. Inténtalo otra vez.') as Error & { espera?: number };
+      // «Espera N s»: el código anterior sigue valiendo y la pantalla deja escribirlo.
+      if (e?.error?.code === 'CODIGO_RECIENTE') fallo.espera = Number(e.error.data?.espera) || 60;
+      throw fallo;
+    }
+  }
+
+  /** «Perdí mi enlace»: el backend lo manda al correo verificado. Misma respuesta exista o no. */
+  async recuperarEnlace(slug: string, email: string): Promise<string> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/recuperar-enlace`;
+    try {
+      const res = await firstValueFrom(this.http.post<Respuesta<{ mensaje: string }>>(url, { email }));
+      return res.data?.mensaje || res.message;
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } };
+      throw new Error(e?.error?.message || 'No pudimos mandar el correo. Inténtalo otra vez.');
     }
   }
 

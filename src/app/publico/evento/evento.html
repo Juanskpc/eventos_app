@@ -837,9 +837,16 @@
               antes de que empiece.
             </p>
           }
-          <p class="acuse__nota">
-            Guarda este enlace: la llave y los horarios se publican en esta misma página.
-          </p>
+          @if (verificaEmail()) {
+            <p class="acuse__nota">
+              <b>Revisa tu correo:</b> te mandamos tu enlace de capitán. Desde ahí entras a las salas y
+              reportas resultados, y por ahí te avisamos cuando arranque tu partido.
+            </p>
+          } @else {
+            <p class="acuse__nota">
+              Guarda este enlace: la llave y los horarios se publican en esta misma página.
+            </p>
+          }
         </div>
 
       } @else if (!formularioAbierto()) {
@@ -903,6 +910,33 @@
                      [class.campo__dato--mal]="errorDe('email')"
                      [value]="email()" (input)="escribirEmail($any($event.target).value)">
               @if (errorDe('email'); as mal) { <p class="campo__mal">{{ mal }}</p> }
+              @if (verificaEmail()) {
+                <!-- El correo del capitán se comprueba: por ahí le llegan su enlace y los avisos. -->
+                <div class="verifica">
+                  <button class="boton boton--hueco verifica__pedir" type="button"
+                          [disabled]="pidiendoCodigo() || esperaCodigo() > 0" (click)="pedirCodigo()">
+                    @if (pidiendoCodigo()) { Enviando… }
+                    @else if (esperaCodigo() > 0) { Reenviar en {{ esperaCodigo() }} s }
+                    @else if (codigoPara()) { Reenviar el código }
+                    @else { Enviarme el código }
+                  </button>
+                  @if (codigoPara()) {
+                    <input class="campo__dato verifica__codigo" id="f-codigo" name="codigo_email"
+                           inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+                           placeholder="Código de 6 cifras" aria-label="Código de 6 cifras"
+                           [class.campo__dato--mal]="errorDe('codigo_email')"
+                           [value]="codigo()" (input)="escribirCodigo($any($event.target).value)">
+                  }
+                </div>
+                <p class="campo__ayuda">
+                  @if (codigoPara(); as para) {
+                    Te mandamos un código a <b>{{ para }}</b>. Si no lo ves, mira en spam o promociones.
+                  } @else {
+                    Es obligatorio: te mandamos un código para comprobarlo. Ahí te llegan tu enlace de capitán y los avisos del torneo.
+                  }
+                </p>
+                @if (errorDe('codigo_email'); as mal) { <p class="campo__mal">{{ mal }}</p> }
+              }
             </div>
           }
 

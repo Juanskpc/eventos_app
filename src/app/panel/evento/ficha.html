@@ -370,14 +370,34 @@
           </label>
           <label>
             <span>Correo</span>
-            <select name="pide_email" [disabled]="!puedeEditar()"
-                    [ngModel]="form().pide_email" (ngModelChange)="campo('pide_email', $event)">
-              <option value="obligatorio" [selected]="form().pide_email === 'obligatorio'">Obligatorio</option>
-              <option value="opcional" [selected]="form().pide_email === 'opcional'">Opcional</option>
-              <option value="no" [selected]="form().pide_email === 'no'">No pedirlo</option>
-            </select>
+            @if (form().tipo_participante === 'equipo') {
+              <!-- En equipos el correo del capitán va siempre y se comprueba con un código. -->
+              <select name="pide_email" disabled>
+                <option selected>Obligatorio, con código</option>
+              </select>
+            } @else {
+              <select name="pide_email" [disabled]="!puedeEditar()"
+                      [ngModel]="form().pide_email" (ngModelChange)="campo('pide_email', $event)">
+                <option value="obligatorio" [selected]="form().pide_email === 'obligatorio'">Obligatorio</option>
+                <option value="opcional" [selected]="form().pide_email === 'opcional'">Opcional</option>
+                <option value="no" [selected]="form().pide_email === 'no'">No pedirlo</option>
+              </select>
+            }
           </label>
         </div>
+        @if (form().tipo_participante === 'equipo') {
+          <label class="casilla">
+            <input type="checkbox" name="avisos_correo" [disabled]="!puedeEditar()"
+                   [ngModel]="form().avisos_correo" (ngModelChange)="campo('avisos_correo', $event)">
+            <span>Avisar por correo a los capitanes</span>
+          </label>
+          <p class="nota">
+            En los torneos por equipos el capitán deja su correo y lo comprueba con un código de 6
+            cifras. Ahí le llegan su enlace de capitán (ya no tienes que mandarlo tú), su próximo
+            rival, los resultados que registre el otro equipo, la respuesta a sus reclamos y el
+            podio final.
+          </p>
+        }
         <p class="nota">
           El nombre siempre se pide: es lo que sale en el cuadro y en la tabla. Estos cuatro se
           guardan con <b>Guardar</b>, abajo.
