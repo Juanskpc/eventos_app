@@ -374,6 +374,7 @@
 }
 @keyframes subir-sin-centro { from { opacity: 0; transform: translateY(8px); } }
 .confirmar__que b { font-family: var(--ev-display); font-size: 17px; }
+.confirmar__nota { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--ev-tinta-2); }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center;

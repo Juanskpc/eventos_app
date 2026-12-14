@@ -61,6 +61,7 @@
             <p class="carta__campeon">
               @if (girando(l)) { … }
               @else if (c) { {{ c.nombre }} }
+              @else if (lado === 'a' ? v.oculto_a : v.oculto_b) { Oculto hasta que los dos elijan }
               @else { {{ (lado === 'a' ? v.listo_a : v.listo_b) ? 'Listo' : 'Esperando' }} }
             </p>
             @if (v.estado === 'sorteado') {
@@ -79,7 +80,7 @@
             @if (v.estado === 'sorteado') {
               <span class="centro__cifra" [class.centro__cifra--apurado]="segundos() <= 10">{{ segundos() }}</span>
               <span class="centro__barra" aria-hidden="true"><i [style.transform]="'scaleX(' + fraccion() + ')'"></i></span>
-              <span class="centro__nota">para re-roll y confirmar</span>
+              <span class="centro__nota">para re-roll o confirmar; al acabar, se juega el que salió</span>
             }
             @if (v.espejo) { <span class="centro__nota">Espejo: el mismo campeón para los dos</span> }
           </div>

@@ -166,7 +166,7 @@
                     [disabled]="!miTurno() || ocupados().has(c.clave)"
                     [attr.aria-pressed]="elegido() === c.clave"
                     (click)="elegir(c)">
-              <img [src]="c.imagen" [alt]="" width="64" height="64" loading="lazy">
+              <img [src]="c.imagen" [alt]="" width="64" height="64" loading="lazy" (error)="$any($event.target).style.visibility = 'hidden'">
               <span>{{ c.nombre }}</span>
             </button>
           } @empty {
@@ -177,7 +177,10 @@
         @if (miTurno()) {
           <div class="confirmar" [attr.data-lado]="turno()?.lado">
             <span class="confirmar__que">
-              @if (previa(); as p) { {{ turno()?.tipo === 'ban' ? 'Bloquear' : 'Elegir' }} <b>{{ p.nombre }}</b> }
+              @if (previa(); as p) {
+                {{ turno()?.tipo === 'ban' ? 'Bloquear' : 'Elegir' }} <b>{{ p.nombre }}</b>
+                <small class="confirmar__nota">{{ prorroga() ? '¡Últimos 2 segundos!' : 'si se acaba el tiempo, queda este' }}</small>
+              }
               @else { Te toca {{ turno()?.tipo === 'ban' ? 'bloquear' : 'elegir' }}: toca un campeón }
             </span>
             <button class="btn" type="button" [disabled]="!elegido() || enviando()" (click)="confirmar()">

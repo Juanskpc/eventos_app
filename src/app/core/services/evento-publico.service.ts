@@ -395,6 +395,9 @@ export interface VistaSorteo {
   restante_ms: number | null;
   campeon_a: CampeonPublico | null;
   campeon_b: CampeonPublico | null;
+  /** Sin espejo y con la sala abierta, el campeón del rival no se ve hasta que los dos elijan. */
+  oculto_a?: boolean;
+  oculto_b?: boolean;
   historial: { lado: 'a' | 'b' | 'ambos'; clave: string; motivo: 'sorteo' | 'reroll'; por?: 'a' | 'b'; en: string; campeon: CampeonPublico | null }[];
 }
 
@@ -410,6 +413,8 @@ export interface VistaDraft {
   equipos: Record<LadoDraft, { nombre: string; jugadores: string[]; rangos?: (string | null)[] }>;
   /** El lado del capitán que mira, o null (público). */
   mi_lado: LadoDraft | null;
+  /** El campeón que este capitán tocó en su turno sin confirmarlo: se aplica si el turno vence. */
+  mi_previa?: string | null;
   patrocinadores: { nombre: string; logo_url: string | null; enlace_url: string | null; nivel: string | null }[];
   estado: 'espera' | 'en_curso' | 'terminado' | 'cancelado';
   listo_azul: boolean;
@@ -719,6 +724,12 @@ export class EventoPublicoService {
     } catch (err: unknown) {
       throw aErrorCapitan(err, 'No pudimos marcarte como listo.');
     }
+  }
+
+  /** Guarda el campeón tocado sin confirmar: si el turno vence, se bloquea o se elige ese. */
+  async marcarDraft(slug: string, sesion: string, idDraft: number, clave: string | null): Promise<void> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/draft/${idDraft}/marcar`;
+    await firstValueFrom(this.http.post<Respuesta<VistaDraft>>(url, { clave }, { headers: cabecera(sesion) }));
   }
 
   async accionDraft(slug: string, sesion: string, idDraft: number, clave: string): Promise<VistaDraft> {

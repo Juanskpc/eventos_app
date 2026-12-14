@@ -454,3 +454,21 @@ a { color: inherit; }
 }
 .recuperar__dato:focus { outline: 2px solid var(--ev-acento); outline-offset: 1px; }
 .recuperar__aviso { font-size: var(--t-chico); color: var(--ev-tinta-2); }
+
+/* El selector de capturas del reclamo, con la cara de los botones del portal: el nativo del
+   navegador («Elegir archivos» gris) era lo único de la pantalla sin identidad. */
+.reclamo__fotos input[type='file'] {
+  font: inherit; font-size: var(--t-chico); color: var(--ev-tinta-2);
+  padding: 10px; border: 2px dashed color-mix(in srgb, var(--ev-acento) 45%, transparent);
+  border-radius: var(--ev-radio); cursor: pointer;
+}
+.reclamo__fotos input[type='file']::file-selector-button {
+  margin-right: 14px; min-height: 44px; padding: 0 18px;
+  background: transparent; color: var(--ev-acento-texto);
+  font: inherit; font-weight: 700;
+  border: 2px solid var(--ev-acento); border-radius: var(--ev-radio);
+  cursor: pointer; transition: background-color 160ms linear, color 160ms linear;
+}
+@media (hover: hover) and (pointer: fine) {
+  .reclamo__fotos input[type='file']:hover::file-selector-button { background: var(--ev-acento); color: var(--ev-sobre-acento); }
+}

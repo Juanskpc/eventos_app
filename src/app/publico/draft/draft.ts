@@ -139,6 +139,8 @@ export class SalaDeDraft implements OnDestroy {
     return Math.min(1, this.restanteMs() / (v.segundos * 1000));
   });
   readonly apurado = computed(() => !!this.turno() && this.segundos() <= 10);
+  /** El reloj ya marca 0 pero el servidor deja 2 s más para confirmar (la prórroga). */
+  readonly prorroga = computed(() => this.miTurno() && this.restanteMs() === 0);
 
   /** Lo que ya no se puede elegir: todo lo bloqueado y lo elegido, de los dos lados. */
   readonly ocupados = computed(() => {
@@ -260,6 +262,8 @@ export class SalaDeDraft implements OnDestroy {
 
     // Si el turno cambió, la elección a medias ya no vale.
     if (anterior?.turno?.paso !== v.turno?.paso) this.elegido.set(null);
+    // Al recargar en mitad del turno, lo que ya había tocado sigue marcado.
+    if (!this.elegido() && v.mi_previa && v.turno?.lado === v.mi_lado) this.elegido.set(v.mi_previa);
     this.vista.set(v);
   }
 
@@ -293,7 +297,11 @@ export class SalaDeDraft implements OnDestroy {
 
   elegir(c: CampeonPublico): void {
     if (!this.miTurno() || this.ocupados().has(c.clave)) return;
-    this.elegido.set(this.elegido() === c.clave ? null : c.clave);
+    const nuevo = this.elegido() === c.clave ? null : c.clave;
+    this.elegido.set(nuevo);
+    // Se avisa al servidor: si el turno vence sin pulsar «Bloquear»/«Elegir», se aplica este.
+    // Si falla no pasa nada visible: el clic en el botón sigue funcionando igual.
+    if (this.sesion) this.api.marcarDraft(this.slug, this.sesion, this.idDraft, nuevo).catch(() => undefined);
   }
 
   async confirmar(): Promise<void> {
