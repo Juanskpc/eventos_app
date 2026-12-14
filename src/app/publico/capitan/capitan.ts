@@ -196,6 +196,8 @@ export class EspacioDelCapitan implements OnDestroy {
 
   readonly esAleatorio = computed(() => this._espacio()?.evento.seleccion_campeon === 'aleatorio');
   readonly esDraft = computed(() => this._espacio()?.evento.seleccion_campeon === 'draft');
+  readonly esEquipo = computed(() => this._espacio()?.evento.tipo_participante === 'equipo');
+  readonly eleccionLibre = computed(() => ['eleccion', 'libre'].includes(this._espacio()?.evento.seleccion_campeon ?? ''));
   /** El juego recién sorteado, para que la tarjeta entre con su animación una sola vez. */
   readonly recienSorteado = signal<string | null>(null);
 

@@ -121,6 +121,14 @@
         </div>
       }
 
+      <!-- A ELECCIÓN / LIBRE: la plataforma no interviene, pero lo dice. -->
+      @if (eleccionLibre() && p.rival_definido && !p.cerrado) {
+        <p class="campeones__ojo">
+          @if (esEquipo()) { Selección libre: cada equipo elige sus campeones en la partida, sin bloqueos de la plataforma. }
+          @else { Campeón a elección: cada uno elige el suyo en la partida, sin restricciones de la plataforma. }
+        </p>
+      }
+
       <!-- DRAFT 5v5: la sala del juego que toca, y las que ya se jugaron. -->
       @if (esDraft() && p.rival_definido) {
         <div class="salas">
