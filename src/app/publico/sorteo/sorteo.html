@@ -1,0 +1,154 @@
+<!-- La tarjeta de un jugador: su campeón a sangre, su nombre y su rango. -->
+@if (cargando() && !vista()) {
+  <div class="estado"><p>Entrando al sorteo…</p></div>
+} @else if (!vista()) {
+  <div class="estado">
+    <p>{{ error() || 'No encontramos este sorteo.' }}</p>
+    <a class="enlace" [routerLink]="['/e', slug]">Ir al torneo</a>
+  </div>
+} @else if (vista(); as v) {
+<div class="sala" [attr.data-estado]="v.estado">
+
+  <header class="cab">
+    <div class="cab__evento">
+      <ev-marca-sala parte="logo" />
+      <span class="cab__barra" aria-hidden="true"></span>
+      <a class="cab__volver" [routerLink]="esJugador() ? ['/e', slug, 'yo'] : ['/e', slug]">
+        ← {{ esJugador() ? 'Mi espacio' : v.evento.nombre }}
+      </a>
+      <span class="cab__partido">{{ v.partido.fase }}@if (v.partido.mejor_de > 1) { · Juego {{ v.partido.numero }} de {{ v.partido.mejor_de }} }</span>
+    </div>
+    <div class="cab__derecha">
+      @if (v.estado !== 'cerrado') { <span class="vivo"><i></i>En vivo</span> }
+      <button class="cab__copiar" type="button" (click)="copiarEnlace()">Compartir</button>
+    </div>
+  </header>
+
+  @if (error(); as e) { <p class="toast toast--mal" role="alert">{{ e }}</p> }
+  @if (aviso(); as a) { <p class="toast" role="status">{{ a }}</p> }
+
+  <main class="escena">
+    <ev-marca-sala parte="agua" />
+    <p class="escena__titulo">
+      @switch (v.estado) {
+        @case ('espera') { Sorteo de campeón · esperando a los dos jugadores }
+        @case ('sorteado') { Sorteo de campeón · {{ v.rerolls ? 're-roll y confirmación' : 'confirmación' }} }
+        @default { Campeones del juego{{ v.partido.mejor_de > 1 ? ' ' + v.partido.numero : '' }} }
+      }
+    </p>
+
+    <div class="duelo">
+      @for (lado of lados; track lado) {
+        @let l = lado;
+        @let c = mostrado(l);
+        @let soyYo = v.mi_lado === lado;
+        <section class="carta" [attr.data-lado]="lado" [class.carta--mia]="soyYo"
+                 [class.carta--gira]="girando(l)" [class.carta--cae]="cayo()[l]"
+                 [class.carta--vacia]="!c">
+          @if (c?.retrato) {
+            <img class="carta__arte" [src]="c!.retrato" [alt]="girando(l) ? '' : c!.nombre">
+          } @else {
+            <span class="carta__incognita" aria-hidden="true">?</span>
+          }
+          @if (c && !girando(l)) { <span class="carta__firma"><ev-marca-sala parte="firma" /></span> }
+
+          <div class="carta__pie">
+            <p class="carta__jugador">
+              @if (rango(l); as r) { <img [src]="r.icono" [alt]="r.texto" [title]="r.texto" width="22" height="22"> }
+              <span>{{ v.jugadores[l].nombre }}</span>
+              @if (soyYo) { <small class="carta__tu">Tú</small> }
+            </p>
+            @if (rango(l); as r) { <p class="carta__rango">{{ r.texto }}</p> }
+            <p class="carta__campeon">
+              @if (girando(l)) { … }
+              @else if (c) { {{ c.nombre }} }
+              @else { {{ (lado === 'a' ? v.listo_a : v.listo_b) ? 'Listo' : 'Esperando' }} }
+            </p>
+            @if (v.estado === 'sorteado') {
+              <p class="carta__estado">
+                {{ (lado === 'a' ? v.confirmo_a : v.confirmo_b) ? 'Confirmó' : rerollsDe(l) }}
+              </p>
+            }
+            @if (descartes(l).length) {
+              <p class="carta__descartes">Salió antes: {{ descartesTexto(l) }}</p>
+            }
+          </div>
+        </section>
+        @if (lado === 'a') {
+          <div class="centro">
+            <span class="centro__vs">VS</span>
+            @if (v.estado === 'sorteado') {
+              <span class="centro__cifra" [class.centro__cifra--apurado]="segundos() <= 10">{{ segundos() }}</span>
+              <span class="centro__barra" aria-hidden="true"><i [style.transform]="'scaleX(' + fraccion() + ')'"></i></span>
+              <span class="centro__nota">para re-roll y confirmar</span>
+            }
+            @if (v.espejo) { <span class="centro__nota">Espejo: el mismo campeón para los dos</span> }
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Lo que puede hacer quien juega. El público solo mira. -->
+    @if (esJugador()) {
+      @let m = v.mi_lado!;
+      <div class="acciones">
+        @switch (v.estado) {
+          @case ('espera') {
+            @if (m === 'a' ? v.listo_a : v.listo_b) {
+              <p class="acciones__que">Listo. El campeón sale cuando tu rival también lo esté.</p>
+              <button class="btn btn--hueco" type="button" [disabled]="enviando()" (click)="hacer('listo', false)">Todavía no</button>
+            } @else {
+              <p class="acciones__que">Cuando los dos estén listos, el sistema sortea los campeones delante de los dos.</p>
+              <button class="btn" type="button" [disabled]="enviando()" (click)="hacer('listo')">Estoy listo</button>
+            }
+          }
+          @case ('sorteado') {
+            @if (m === 'a' ? v.confirmo_a : v.confirmo_b) {
+              <p class="acciones__que">Confirmaste. Esperando a tu rival.</p>
+            } @else {
+              <button class="btn btn--hueco" type="button" [disabled]="enviando() || !quedan(m) || girando(m)" (click)="hacer('reroll')">
+                Re-roll{{ v.rerolls ? ' (' + quedan(m) + ')' : '' }}
+              </button>
+              <button class="btn" type="button" [disabled]="enviando() || girando(m)" (click)="hacer('confirmar')">
+                Me quedo con {{ mostrado(m)?.nombre }}
+              </button>
+            }
+          }
+          @default {
+            <a class="btn btn--hueco" [routerLink]="['/e', slug, 'yo']">Volver a mi espacio y reportar</a>
+          }
+        }
+      </div>
+    }
+
+    @if (v.estado === 'cerrado') {
+      <p class="acta" aria-label="Campeones que se deben jugar">
+        <b>{{ v.jugadores.a.nombre }}</b> — {{ v.campeon_a?.nombre }}
+        <span class="acta__vs">vs</span>
+        <b>{{ v.jugadores.b.nombre }}</b> — {{ v.campeon_b?.nombre }}
+      </p>
+    }
+  </main>
+
+  @if (patrocinadores().length) {
+    <footer class="patro" [class.patro--carrusel]="carrusel()" aria-label="Patrocinadores">
+      <span class="patro__rotulo">Con el apoyo de</span>
+      <div class="patro__pista">
+        @for (copia of (carrusel() ? [0, 1] : [0]); track copia) {
+          <ul class="patro__lista" [attr.aria-hidden]="copia === 1 ? 'true' : null">
+            @for (p of patrocinadores(); track p.nombre) {
+              <li>
+                <a [attr.href]="p.enlace_url || null" target="_blank" rel="noopener noreferrer" class="patro__item"
+                   [attr.tabindex]="copia === 1 ? -1 : null">
+                  @if (p.logo_url) { <img [src]="p.logo_url" [alt]="copia === 1 ? '' : p.nombre" height="32"> } @else { {{ p.nombre }} }
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </footer>
+  }
+  <ev-marca-sala parte="pie" />
+</div>
+}

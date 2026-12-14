@@ -22,8 +22,12 @@
     } @else if (h.activo && previa(); as p) {
       <img class="pick__arte pick__arte--previa" [src]="p.splash" alt="">
     }
+    @if (h.campeon) { <span class="pick__firma"><ev-marca-sala parte="firma" /></span> }
     <div class="pick__texto">
-      <span class="pick__jugador">{{ h.jugador || 'Jugador ' + (h.indice + 1) }}</span>
+      <span class="pick__jugador">
+        @if (h.rango; as r) { <img class="pick__rango" [src]="r.icono" [alt]="r.texto" [title]="r.texto" width="16" height="16"> }
+        {{ h.jugador || 'Jugador ' + (h.indice + 1) }}
+      </span>
       <span class="pick__campeon">
         @if (h.campeon) {
           {{ h.campeon.nombre }}
@@ -49,6 +53,8 @@
   <!-- ══ CABECERA ═════════════════════════════════════════════════════ -->
   <header class="cab">
     <div class="cab__evento">
+      <ev-marca-sala parte="logo" />
+      <span class="cab__barra" aria-hidden="true"></span>
       <a class="cab__volver" [routerLink]="esCapitan() ? ['/e', slug, 'yo'] : ['/e', slug]">
         ← {{ esCapitan() ? 'Mi espacio' : v.evento.nombre }}
       </a>
@@ -68,6 +74,7 @@
 
   <!-- ══ MARCADOR: equipos, bloqueos y el reloj en medio ═══════════════ -->
   <section class="marcador" aria-label="Bloqueos y turno">
+    <ev-marca-sala parte="agua" />
     <div class="equipo" data-lado="azul">
       <h2 class="equipo__nombre">{{ v.equipos.azul.nombre }}</h2>
       <div class="bans">
@@ -123,6 +130,7 @@
     </section>
 
     <section class="centro" [class.centro--publico]="!esCapitan()">
+      <ev-marca-sala parte="agua" />
       @if (v.estado === 'espera' && esCapitan()) {
         <div class="listo">
           <p class="listo__que">
@@ -225,5 +233,6 @@
       </div>
     </footer>
   }
+  <ev-marca-sala parte="pie" />
 </div>
 }

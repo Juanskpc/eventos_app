@@ -921,7 +921,10 @@
                 <label class="campo__et" [for]="'f-' + c.clave">
                   {{ c.etiqueta }}@if (c.obligatorio) {<span class="campo__req" aria-hidden="true">*</span>}
                 </label>
-                @if (c.tipo === 'seleccion') {
+                @if (c.tipo === 'rango') {
+                  <ev-selector-rango [valor]="valorCampo(c.clave)" [etiqueta]="c.etiqueta"
+                                     (cambio)="escribir(c.clave, $event)" />
+                } @else if (c.tipo === 'seleccion') {
                   <select class="campo__dato" [id]="'f-' + c.clave" [name]="c.clave"
                           [class.campo__dato--mal]="errorDe(c.clave, null)"
                           (change)="escribir(c.clave, $any($event.target).value)">
@@ -966,7 +969,12 @@
                            [placeholder]="i === 0 ? 'Tu nick' : 'Nick del jugador'"
                            [value]="j.nombre" (input)="escribirJugador(i, $any($event.target).value)">
                     @for (c of camposJugador(); track c.clave) {
-                      @if (c.tipo === 'seleccion') {
+                      @if (c.tipo === 'rango') {
+                        <ev-selector-rango class="jugador__rango" [valor]="valorJugador(i, c.clave)"
+                                           [etiqueta]="puestoJugador(i) + ': ' + c.etiqueta"
+                                           [placeholder]="c.etiqueta + (c.obligatorio ? ' *' : '')"
+                                           (cambio)="escribirDatoJugador(i, c.clave, $event)" />
+                      } @else if (c.tipo === 'seleccion') {
                         <select class="campo__dato" [attr.aria-label]="puestoJugador(i) + ': ' + c.etiqueta"
                                 (change)="escribirDatoJugador(i, c.clave, $any($event.target).value)">
                           <option value="">{{ c.etiqueta }}…</option>

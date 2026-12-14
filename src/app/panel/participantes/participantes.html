@@ -213,12 +213,23 @@
               }
             </div>
             <p class="fila__meta">
-              <!-- Nulo después de una supresión a petición del titular: ahí no hay teléfono que
-                   enseñar, y un hueco en blanco parecería un fallo. -->
-              {{ p.telefono_e164 || '— datos borrados a petición' }}
-              @if (p.email) { · {{ p.email }} }
-              @if (p.motivo) { · {{ p.motivo }} }
+              <!-- Sin teléfono puede ser que el torneo no lo pida (pide_movil = 'no') o una
+                   supresión a petición del titular; esa ya trae su propio motivo. -->
+              {{ contacto(p) }}
+              @if (p.motivo) { {{ contacto(p) ? '·' : '' }} {{ p.motivo }} }
             </p>
+            @if (respuestas(p); as rs) {
+              @if (rs.length) {
+                <p class="fila__meta fila__datos">
+                  @for (r of rs; track $index) {
+                    <span class="fila__dato">
+                      @if (r.emblema) { <img [src]="r.emblema" alt="" width="16" height="16"> }
+                      {{ r.texto }}
+                    </span>
+                  }
+                </p>
+              }
+            }
             @if (p.es_menor && p.acudiente_nombre) {
               <p class="fila__meta">Acudiente: {{ p.acudiente_nombre }} · {{ p.acudiente_telefono }}</p>
             }

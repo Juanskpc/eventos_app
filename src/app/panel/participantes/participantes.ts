@@ -6,6 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { environment } from '../../../environments/environment';
 import { numeroONull, textoONull } from '../../core/campos';
+import { leerRango, urlEmblema } from '../../core/rangos/rangos';
 import {
   EventoApiService,
   EventoResumen,
@@ -275,6 +276,21 @@ export class PanelParticipantes {
   cerrarFormulario(): void {
     this.formulario.set(null);
     this.borrando.set(null);
+  }
+
+  /** Teléfono y correo, lo que haya. Vacío si el torneo no los pide. */
+  contacto(p: Participante): string {
+    return [p.telefono_e164, p.email].filter(Boolean).join(' · ');
+  }
+
+  /** Lo que respondió en el formulario: el rango de LoL sale con su emblema. */
+  respuestas(p: Participante): { texto: string; emblema: string | null }[] {
+    return Object.values(p.datos ?? {})
+      .filter((v) => v !== null && v !== '' && typeof v !== 'boolean')
+      .map((v) => {
+        const r = leerRango(v);
+        return { texto: String(v), emblema: r ? urlEmblema(r.nivel.icono) : null };
+      });
   }
 
   campo<K extends keyof FormParticipante>(clave: K, valor: FormParticipante[K]): void {

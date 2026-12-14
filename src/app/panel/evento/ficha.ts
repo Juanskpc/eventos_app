@@ -256,6 +256,7 @@ export class PanelEventoFicha {
     { valor: 'email', etiqueta: 'Correo' },
     { valor: 'telefono', etiqueta: 'Teléfono' },
     { valor: 'casilla', etiqueta: 'Casilla de aceptación' },
+    { valor: 'rango', etiqueta: 'Rango de LoL (con emblemas)' },
   ];
 
   /** En un torneo individual no hay roster, así que «por jugador» no tiene dónde preguntarse. */
@@ -489,6 +490,7 @@ interface FormEvento {
   seleccion_campeon: string;
   campeon_roles: string[];
   campeon_espejo: boolean;
+  campeon_rerolls: number;
   plantilla: string;
   color_primario: string;
   color_acento: string;
@@ -509,7 +511,7 @@ function formVacio(): FormEvento {
     tipo_participante: 'individual', jugadores_titulares: '', jugadores_suplentes: '0',
     id_juego: '', juego_otro: '',
     reporta_resultado: 'participante', minutos_confirmacion: '30', checkin_minutos_antes: '',
-    confirmacion_rival: false, seleccion_campeon: '', campeon_roles: [], campeon_espejo: true,
+    confirmacion_rival: false, seleccion_campeon: '', campeon_roles: [], campeon_espejo: true, campeon_rerolls: 0,
     plantilla: 'nocturna', color_primario: '', color_acento: '',
     logo_url: '', portada_url: '', og_descripcion: '',
   };
@@ -554,6 +556,7 @@ function aFormulario(f: EventoFicha): FormEvento {
     seleccion_campeon: f.seleccion_campeon ?? '',
     campeon_roles: [...(f.campeon_roles ?? [])],
     campeon_espejo: f.campeon_espejo !== false,
+    campeon_rerolls: Number(f.campeon_rerolls) || 0,
     plantilla: f.plantilla ?? 'nocturna',
     color_primario: f.color_primario ?? '',
     color_acento: f.color_acento ?? '',
@@ -643,6 +646,7 @@ function aPayload(form: FormEvento, ficha: EventoFicha): Record<string, unknown>
     seleccion_campeon: seleccionValida(form) || null,
     campeon_roles: form.campeon_roles.length ? form.campeon_roles : null,
     campeon_espejo: form.campeon_espejo,
+    campeon_rerolls: Math.max(0, Math.min(5, Math.trunc(Number(form.campeon_rerolls) || 0))),
 
     plantilla: form.plantilla,
     color_primario: textoONull(form.color_primario),

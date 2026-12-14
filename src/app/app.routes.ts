@@ -36,6 +36,12 @@ export const routes: Routes = [
   },
 
   {
+    // La sala de sorteo de campeón 1v1 (2026-12-13): «listo», ruleta, re-roll y confirmar.
+    path: 'e/:slug/sorteo/:id',
+    loadComponent: () => import('./publico/sorteo/sorteo').then((m) => m.SalaDeSorteo),
+  },
+
+  {
     // La puerta del SSO. Tiene que ser una ruta REAL: si cayera en el comodín, el 'redirectTo'
     // lo resolvería el servidor con un 302 que pierde el '?code=' y la sesión nunca se monta.
     path: 'auth/callback',

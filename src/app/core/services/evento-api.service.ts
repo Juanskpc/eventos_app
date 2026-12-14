@@ -46,7 +46,7 @@ export interface CampoEvento {
   clave: string;
   etiqueta: string;
   ayuda: string | null;
-  tipo: 'texto' | 'numero' | 'email' | 'telefono' | 'seleccion' | 'casilla';
+  tipo: 'texto' | 'numero' | 'email' | 'telefono' | 'seleccion' | 'casilla' | 'rango';
   opciones: string[] | null;
   obligatorio: boolean;
   por_jugador: boolean;
@@ -152,6 +152,8 @@ export interface EventoFicha {
   seleccion_campeon?: SeleccionCampeon | null;
   campeon_roles?: RolCampeon[] | null;
   campeon_espejo?: boolean;
+  /** Re-roll por jugador y por juego en el sorteo de campeón (0..5). */
+  campeon_rerolls?: number;
 
   plantilla: string;
   color_primario: string | null;
@@ -356,6 +358,7 @@ export interface PartidoEvento {
   campeones?: { numero: number; a: string; b: string }[] | null;
   /** Salas de draft abiertas, por juego de la serie. */
   drafts?: { numero: number; id_draft: number; estado: string }[] | null;
+  sorteos?: { numero: number; id_sorteo: number; estado: string }[] | null;
   reclamos_abiertos?: number;
 }
 
@@ -1039,6 +1042,29 @@ export class EventoApiService {
       this.http.post<ApiResponse<unknown>>(
         `${environment.apiUrl}/${idEvento}/partidos/${idPartido}/campeones`,
         { id_negocio: idNegocio, numero },
+      ),
+    );
+  }
+
+  /** Abre (o devuelve) la sala de sorteo de un juego. */
+  async abrirSorteo(
+    idEvento: number, idNegocio: number, idPartido: number, numero: number,
+  ): Promise<{ id_sorteo: number }> {
+    const res = await firstValueFrom(
+      this.http.post<ApiResponse<{ id_sorteo: number }>>(
+        `${environment.apiUrl}/${idEvento}/partidos/${idPartido}/sorteo`,
+        { id_negocio: idNegocio, numero },
+      ),
+    );
+    return res.data;
+  }
+
+  /** Devuelve la sala a «espera» y borra el campeón de ese juego. */
+  async reiniciarSorteo(idEvento: number, idNegocio: number, idSorteo: number): Promise<void> {
+    await firstValueFrom(
+      this.http.post<ApiResponse<unknown>>(
+        `${environment.apiUrl}/${idEvento}/sorteos/${idSorteo}/reiniciar`,
+        { id_negocio: idNegocio },
       ),
     );
   }

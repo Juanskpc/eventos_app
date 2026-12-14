@@ -102,6 +102,7 @@ export interface PartidoPublico {
   campeones?: { numero: number; a: string; b: string }[];
   /** Salas de draft del partido, para «Ver draft en vivo». */
   drafts?: { numero: number; id_draft: number; estado: string }[];
+  sorteos?: { numero: number; id_sorteo: number; estado: string }[];
   /** Hay un reclamo abierto sobre el resultado. */
   en_revision?: boolean;
 }
@@ -185,7 +186,7 @@ export interface CampoFormulario {
   clave: string;
   etiqueta: string;
   ayuda: string | null;
-  tipo: 'texto' | 'numero' | 'email' | 'telefono' | 'seleccion' | 'casilla';
+  tipo: 'texto' | 'numero' | 'email' | 'telefono' | 'seleccion' | 'casilla' | 'rango';
   /** Solo en `seleccion`; `null` en los demás. */
   opciones: string[] | null;
   obligatorio: boolean;
@@ -349,6 +350,7 @@ export interface PartidoDelCapitan {
   reclamo?: { estado: 'abierto' | 'corregido' | 'descartado'; respuesta: string | null; creado_en: string; resuelto_en: string | null } | null;
   puede_reclamar?: boolean;
   drafts?: { numero: number; id_draft: number; estado: string }[];
+  sorteos?: { numero: number; id_sorteo: number; estado: string }[];
   campeones?: { numero: number; mio: CampeonPublico; suyo: CampeonPublico }[];
 }
 
@@ -365,6 +367,33 @@ export interface CampeonPublico {
 
 export type LadoDraft = 'azul' | 'rojo';
 
+/** La sala de sorteo de campeón de un juego 1v1 (2026-12-13). */
+export interface VistaSorteo {
+  id_sorteo: number;
+  version: number;
+  ahora: string;
+  evento: { slug: string; nombre: string };
+  partido: { fase: string; ronda: number; mejor_de: number; numero: number };
+  jugadores: { a: { nombre: string; rango: string | null }; b: { nombre: string; rango: string | null } };
+  mi_lado: 'a' | 'b' | null;
+  patrocinadores: { nombre: string; logo_url: string | null; enlace_url: string | null; nivel: string | null }[];
+  estado: 'espera' | 'sorteado' | 'cerrado';
+  listo_a: boolean;
+  listo_b: boolean;
+  confirmo_a: boolean;
+  confirmo_b: boolean;
+  rerolls: number;
+  usados_a: number;
+  usados_b: number;
+  espejo: boolean;
+  segundos: number;
+  vence_en: string | null;
+  restante_ms: number | null;
+  campeon_a: CampeonPublico | null;
+  campeon_b: CampeonPublico | null;
+  historial: { lado: 'a' | 'b' | 'ambos'; clave: string; motivo: 'sorteo' | 'reroll'; por?: 'a' | 'b'; en: string; campeon: CampeonPublico | null }[];
+}
+
 export interface EleccionDraft { clave: string | null; auto: boolean; paso: number }
 
 export interface VistaDraft {
@@ -374,7 +403,7 @@ export interface VistaDraft {
   ahora: string;
   evento: { slug: string; nombre: string };
   partido: { fase: string; ronda: number; mejor_de: number; numero: number };
-  equipos: Record<LadoDraft, { nombre: string; jugadores: string[] }>;
+  equipos: Record<LadoDraft, { nombre: string; jugadores: string[]; rangos?: (string | null)[] }>;
   /** El lado del capitán que mira, o null (público). */
   mi_lado: LadoDraft | null;
   patrocinadores: { nombre: string; logo_url: string | null; enlace_url: string | null; nivel: string | null }[];
@@ -405,6 +434,7 @@ export interface EspacioCapitan {
     /** false: un reporte cierra el partido y el rival puede reclamar con evidencia. */
     confirmacion_rival?: boolean;
     seleccion_campeon?: 'aleatorio' | 'eleccion' | 'draft' | 'libre' | null;
+    campeon_rerolls?: number;
     tipo_participante: 'individual' | 'equipo';
     jugadores_titulares: number | null;
     jugadores_suplentes: number | null;
@@ -560,15 +590,42 @@ export class EventoPublicoService {
     return this.catalogo;
   }
 
-  async sortearCampeon(slug: string, sesion: string, idPartido: number, numero: number): Promise<{ espacio: EspacioCapitan }> {
+  /** Abre (o devuelve) la sala de sorteo de un juego: el campeón sale cuando los dos están listos. */
+  async abrirSorteo(slug: string, sesion: string, idPartido: number, numero: number): Promise<{ id_sorteo: number }> {
     const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/partidos/${idPartido}/campeones`;
     try {
       const res = await firstValueFrom(
-        this.http.post<Respuesta<{ espacio: EspacioCapitan }>>(url, { numero }, { headers: cabecera(sesion) }),
+        this.http.post<Respuesta<{ id_sorteo: number }>>(url, { numero }, { headers: cabecera(sesion) }),
       );
       return res.data;
     } catch (err: unknown) {
-      throw aErrorCapitan(err, 'No pudimos sortear el campeón.');
+      throw aErrorCapitan(err, 'No pudimos abrir el sorteo.');
+    }
+  }
+
+  async verSorteo(slug: string, idSorteo: number, sesion: string | null): Promise<VistaSorteo> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/sorteo/${idSorteo}.json`;
+    try {
+      const res = await firstValueFrom(
+        this.http.get<Respuesta<VistaSorteo>>(url, sesion ? { headers: cabecera(sesion) } : {}),
+      );
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos cargar el sorteo.');
+    }
+  }
+
+  async moverSorteo(
+    slug: string, sesion: string, idSorteo: number, accion: 'listo' | 'reroll' | 'confirmar', listo = true,
+  ): Promise<VistaSorteo> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/sorteo/${idSorteo}/${accion}`;
+    try {
+      const res = await firstValueFrom(
+        this.http.post<Respuesta<VistaSorteo>>(url, { listo }, { headers: cabecera(sesion) }),
+      );
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos registrarlo.');
     }
   }
 

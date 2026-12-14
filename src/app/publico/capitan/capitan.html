@@ -111,9 +111,12 @@
           @if (!p.cerrado && (p.campeones?.length ?? 0) < p.mejor_de) {
             <button class="boton boton--hueco" type="button" [disabled]="trabajando() !== null"
                     (click)="sortear(p)">
-              {{ trabajando() === p.id_partido ? 'Sorteando…' : 'Sortear campeón' + (p.mejor_de > 1 ? ' del juego ' + ((p.campeones?.length ?? 0) + 1) : '') }}
+              {{ trabajando() === p.id_partido ? 'Abriendo…' : 'Entrar al sorteo de campeón' + (p.mejor_de > 1 ? ' · juego ' + juegoDeSorteo(p) : '') }}
             </button>
-            <p class="campeones__ojo">Se sortea una sola vez y lo ven los dos. Volver a sortear solo lo puede el organizador.</p>
+            <p class="campeones__ojo">
+              El campeón sale cuando tu rival y tú pulsen «Listo» en la sala.
+              @if (esp.evento.campeon_rerolls; as n) { Tienes {{ n }} re-roll por juego. }
+            </p>
           }
         </div>
       }

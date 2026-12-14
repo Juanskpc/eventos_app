@@ -520,9 +520,20 @@
                       }
                       @if (puedeCerrar() && p.id_participante_a && p.id_participante_b && p.estado !== 'bye') {
                         @if (seleccion() === 'aleatorio') {
-                          <button class="enlace" type="button" [disabled]="trabajando()" (click)="sortear(p)">
-                            {{ (p.campeones?.length ?? 0) >= p.mejor_de ? 'Volver a sortear' : 'Sortear campeón' + (p.mejor_de > 1 ? ' (J' + juegoParaSortear(p) + ')' : '') }}
-                          </button>
+                          @if ((p.campeones?.length ?? 0) < p.mejor_de && !p.cerrado) {
+                            <button class="enlace" type="button" [disabled]="trabajando()" (click)="sortear(p)">
+                              Sala de sorteo{{ p.mejor_de > 1 ? ' (J' + juegoParaSortear(p) + ')' : '' }}
+                            </button>
+                          }
+                          @for (so of p.sorteos ?? []; track so.id_sorteo) {
+                            <!-- Solo con el partido abierto, y con un segundo clic: borra el campeón de ese juego. -->
+                            @if (so.estado !== 'espera' && !p.cerrado) {
+                              <button class="enlace" type="button" [disabled]="trabajando()" (click)="reiniciarSorteo(so.id_sorteo)"
+                                      [class.enlace--peligro]="repetirPendiente() === so.id_sorteo">
+                                @if (repetirPendiente() === so.id_sorteo) { ¿Seguro? Pulsa otra vez } @else { Repetir sorteo{{ p.mejor_de > 1 ? ' J' + so.numero : '' }} }
+                              </button>
+                            }
+                          }
                         }
                         @if (seleccion() === 'draft' && !p.cerrado) {
                           <button class="enlace" type="button" [disabled]="trabajando()" (click)="abrirSala(p)">

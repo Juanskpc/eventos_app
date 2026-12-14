@@ -655,6 +655,12 @@
                      (ngModelChange)="campo('campeon_espejo', $event)">
               <span>El mismo campeón para los dos (espejo)</span>
             </label>
+            <label>
+              <span>Re-roll por jugador y por juego</span>
+              <input type="number" min="0" max="5" inputmode="numeric" name="campeon_rerolls" [disabled]="!puedeEditar()"
+                     [ngModel]="form().campeon_rerolls" (ngModelChange)="campo('campeon_rerolls', $event)">
+              <small>0 = se juega lo que salga. Lo que ya salió no vuelve a salir.</small>
+            </label>
             <fieldset class="roles ancho-3">
               <legend>Roles que entran al sorteo <small>(ninguno marcado = todos)</small></legend>
               @for (r of rolesCampeon; track r.clave) {

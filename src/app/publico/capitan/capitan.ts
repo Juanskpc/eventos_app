@@ -199,17 +199,26 @@ export class EspacioDelCapitan implements OnDestroy {
   /** El juego recién sorteado, para que la tarjeta entre con su animación una sola vez. */
   readonly recienSorteado = signal<string | null>(null);
 
+  /** El juego cuyo campeón falta: el primero sin campeón. */
+  juegoDeSorteo(p: PartidoDelCapitan): number {
+    const hechos = new Set((p.campeones ?? []).map((c) => c.numero));
+    for (let n = 1; n <= p.mejor_de; n += 1) if (!hechos.has(n)) return n;
+    return p.mejor_de;
+  }
+
+  /**
+   * Entra a la sala de sorteo del juego que toca, en ESTA pestaña (la sesión es de la pestaña).
+   * El campeón ya no se sortea aquí: sale en la sala cuando los dos jugadores están listos.
+   */
   async sortear(p: PartidoDelCapitan): Promise<void> {
     if (this._trabajando() !== null) return;
-    const numero = (p.campeones?.length ?? 0) + 1;
     this._trabajando.set(p.id_partido);
     this._error.set(null);
     try {
-      const r = await this.api.sortearCampeon(this.slug, this.sesion, p.id_partido, numero);
-      this._espacio.set(r.espacio);
-      this.recienSorteado.set(`${p.id_partido}:${numero}`);
+      const r = await this.api.abrirSorteo(this.slug, this.sesion, p.id_partido, this.juegoDeSorteo(p));
+      await this.router.navigate(['/e', this.slug, 'sorteo', r.id_sorteo]);
     } catch (err: unknown) {
-      this._error.set(err instanceof ErrorCapitan ? err.message : 'No pudimos sortear el campeón.');
+      this._error.set(err instanceof ErrorCapitan ? err.message : 'No pudimos abrir el sorteo.');
     } finally {
       this._trabajando.set(null);
     }

@@ -392,12 +392,14 @@
   background: none;
   img { display: block; width: 120px; height: 80px; object-fit: cover; }
 }
-.reclamo__resolver { display: grid; gap: 10px; }
+.reclamo__resolver { display: grid; gap: 10px; @include pu.controles; }
 .reclamo__marcador { display: flex; gap: 12px; flex-wrap: wrap;
   label { display: grid; gap: 4px; font-size: 13px; }
-  input { width: 80px; }
+  input { width: 88px; height: 36px; padding: 0 10px; }
 }
-.reclamo__respuesta { display: grid; gap: 4px; font-size: 13px; }
+.reclamo__respuesta { display: grid; gap: 4px; font-size: 13px;
+  input { height: 36px; padding: 0 10px; }
+}
 .reclamo__botones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 .visor {

@@ -11,6 +11,7 @@ import {
 } from '../../core/services/evento-publico.service';
 import { PLANTILLAS, plantillaDe, tokensDe } from './plantillas';
 import { ICONOS_PREMIO } from './iconos-premio';
+import { SelectorRango } from '../../core/rangos/selector-rango';
 import { environment } from '../../../environments/environment';
 import {
   PremioPuesto, Resultado, agendaDe, avatarDe, claveSerie, destinoDe, enJuego, huecoDe,
@@ -37,7 +38,7 @@ const REFRESCO_EN_VIVO_MS = 15_000;
 @Component({
   selector: 'ev-evento-publico',
   host: { '(click)': 'alClic($event)' },
-  imports: [DatePipe, NgTemplateOutlet, RouterLink],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, SelectorRango],
   templateUrl: './evento.html',
   styleUrls: ['./competicion.scss', './evento.scss', './pie.scss', './marcador.scss', './magma.scss', './arena.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -20,6 +20,8 @@ import {
   VistaDraft,
 } from '../../core/services/evento-publico.service';
 import { tokensDe } from '../evento/plantillas';
+import { MarcaSala } from '../marca/marca-sala';
+import { leerRango, urlEmblema } from '../../core/rangos/rangos';
 
 /** Un hueco de la sala: un ban o un pick de un lado, lleno o no. */
 export interface Hueco {
@@ -33,6 +35,8 @@ export interface Hueco {
   /** Acaba de llenarse: entra con su animación una sola vez. */
   nuevo: boolean;
   jugador: string | null;
+  /** El emblema y el texto del rango del jugador, si el torneo lo pide. */
+  rango: { icono: string; texto: string } | null;
 }
 
 const ROLES = [
@@ -66,7 +70,7 @@ const SONDEO_MS = 1000;
  */
 @Component({
   selector: 'ev-draft',
-  imports: [RouterLink, NgTemplateOutlet],
+  imports: [RouterLink, NgTemplateOutlet, MarcaSala],
   templateUrl: './draft.html',
   styleUrl: './draft.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -274,6 +278,7 @@ export class SalaDeDraft implements OnDestroy {
           activo,
           nuevo: !!e && recientes.has(`${lado}-${e.paso}`),
           jugador: tipo === 'pick' ? v.equipos[lado].jugadores[i] ?? null : null,
+          rango: tipo === 'pick' ? rangoDe(v.equipos[lado].rangos?.[i]) : null,
         };
       });
     return { bans: hacer('ban', v[lado].bans), picks: hacer('pick', v[lado].picks) };
@@ -335,6 +340,11 @@ export class SalaDeDraft implements OnDestroy {
       this.aviso.set(location.href);
     }
   }
+}
+
+function rangoDe(valor: string | null | undefined): { icono: string; texto: string } | null {
+  const r = leerRango(valor);
+  return r ? { icono: urlEmblema(r.nivel.icono), texto: String(valor) } : null;
 }
 
 function normalizar(t: string): string {

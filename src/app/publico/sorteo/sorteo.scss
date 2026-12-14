@@ -1,0 +1,215 @@
+/**
+ * La sala de sorteo de campeón (2026-12-13). Hermana de la sala de draft: misma identidad Magma,
+ * misma cabecera y pie, y la marca de EscalApp en la escena y en cada carta (se recorta en
+ * capturas). Lo propio: dos cartas verticales enfrentadas, la ruleta y el acta final.
+ *
+ * A y B no son azul y rojo —en un 1v1 no hay lados del mapa—, así que comparten el acento del
+ * evento; la carta propia se distingue por el borde, no por el color.
+ */
+
+:host {
+  --ev-fondo: #0F1113;
+  --ev-fondo-2: #1E2124;
+  --ev-tinta: #ECEDED;
+  --ev-tinta-2: #A2A8AD;
+  --ev-acento: #E8401F;
+  --ev-sobre-acento: #0F1113;
+  --ev-acento-texto: color-mix(in srgb, var(--ev-acento) 40%, #FFFFFF);
+  --ev-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+  --ev-texto: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --d-negro: #000000;
+  --d-linea: color-mix(in srgb, var(--ev-tinta) 10%, transparent);
+  --d-superficie: color-mix(in srgb, var(--ev-tinta) 5%, var(--ev-fondo));
+  --d-radio: 8px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  display: block;
+  min-height: 100svh;
+  background:
+    radial-gradient(90% 55% at 50% 0%, color-mix(in srgb, var(--ev-acento) 12%, transparent), transparent 65%),
+    var(--ev-fondo);
+  color: var(--ev-tinta);
+  font-family: var(--ev-texto);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.estado { display: grid; place-items: center; gap: 12px; min-height: 100svh; text-align: center; padding: 24px; }
+.enlace { color: var(--ev-acento-texto); }
+
+.sala {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  min-height: 100svh;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 clamp(12px, 2.4vw, 32px);
+}
+
+/* ── Cabecera (igual que el draft) ───────────────────────────────── */
+.cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 0 10px; font-size: 13px; }
+.cab__evento { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.cab__barra { width: 1px; height: 18px; background: var(--d-linea); }
+.cab__volver { color: var(--ev-tinta); text-decoration: none; font-weight: 600; }
+.cab__partido { color: var(--ev-tinta-2); }
+.cab__derecha { display: flex; gap: 10px; align-items: center; }
+.cab__copiar {
+  font: inherit; font-weight: 600; color: var(--ev-tinta); background: transparent;
+  border: 1px solid var(--d-linea); border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+  &:active { transform: scale(0.97); }
+}
+.vivo {
+  display: inline-flex; align-items: center; gap: 6px; font-weight: 800; letter-spacing: 0.08em;
+  text-transform: uppercase; font-size: 12px; color: var(--ev-acento-texto);
+  i { width: 8px; height: 8px; border-radius: 50%; background: var(--ev-acento); animation: latido 1.6s ease-in-out infinite; }
+}
+@keyframes latido { 50% { opacity: 0.35; } }
+.toast {
+  position: fixed; left: 50%; bottom: 84px; z-index: 20; transform: translateX(-50%);
+  max-width: min(520px, 92vw); padding: 10px 16px; border-radius: var(--d-radio);
+  background: var(--ev-fondo-2); border: 1px solid var(--d-linea); font-size: 14px;
+}
+.toast--mal { border-color: color-mix(in srgb, var(--ev-acento) 70%, transparent); }
+
+/* ── Escena ──────────────────────────────────────────────────────── */
+.escena {
+  position: relative;
+  --agua-ancho: 300px;
+  --agua-opacidad: 0.05;
+  display: grid; justify-items: center; align-content: center; gap: 22px;
+  padding: 12px 0 24px;
+}
+.escena > :not(ev-marca-sala) { position: relative; z-index: 1; }
+.escena__titulo {
+  margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ev-tinta-2);
+}
+
+.duelo {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) auto minmax(0, 300px);
+  align-items: center;
+  gap: clamp(14px, 4vw, 56px);
+  width: 100%;
+  justify-content: center;
+}
+
+.carta {
+  position: relative;
+  aspect-ratio: 308 / 560;
+  width: 100%;
+  max-height: 62svh;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--d-superficie);
+  border: 1px solid var(--d-linea);
+  isolation: isolate;
+  justify-self: center;
+}
+.carta--mia { border-color: color-mix(in srgb, var(--ev-acento) 70%, transparent); box-shadow: 0 0 40px -14px var(--ev-acento); }
+.carta__arte { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+.carta::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--ev-fondo) 92%, transparent) 88%);
+}
+.carta__incognita {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-family: var(--ev-display); font-weight: 800; font-size: 120px; color: var(--d-linea);
+}
+.carta__firma { position: absolute; top: 10px; right: 12px; z-index: 1; }
+.carta__pie { position: absolute; inset: auto 16px 16px; display: grid; gap: 2px; }
+.carta__jugador {
+  display: flex; align-items: center; gap: 6px; margin: 0;
+  font-weight: 700; font-size: 15px;
+  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.carta__tu {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 2px 6px; border-radius: 4px; background: var(--ev-acento); color: var(--ev-sobre-acento);
+}
+.carta__rango { margin: 0; font-size: 12px; color: var(--ev-tinta-2); }
+.carta__campeon {
+  margin: 4px 0 0;
+  font-family: var(--ev-display); font-weight: 800; text-transform: uppercase;
+  font-size: clamp(24px, 3vw, 36px); line-height: 1;
+  text-shadow: 0 2px 18px var(--d-negro);
+}
+.carta__estado { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: var(--ev-acento-texto); }
+.carta__descartes { margin: 2px 0 0; font-size: 11px; color: var(--ev-tinta-2); }
+
+/* La ruleta: las caras pasan rápidas y algo borrosas; al caer, un golpe corto. */
+.carta--gira .carta__arte { filter: blur(1.5px) saturate(0.7); }
+.carta--cae { animation: cae 520ms var(--ease-out); }
+.carta--cae .carta__arte { animation: revela 620ms var(--ease-out); }
+.carta--cae .carta__campeon { animation: nombre 420ms var(--ease-out) 120ms both; }
+@keyframes cae { 0% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes revela { from { filter: brightness(1.8) saturate(1.3); transform: scale(1.08); } }
+@keyframes nombre { from { opacity: 0; transform: translateY(8px); } }
+
+.centro { display: grid; justify-items: center; gap: 6px; min-width: 120px; text-align: center; }
+.centro__vs { font-family: var(--ev-display); font-weight: 800; font-size: clamp(36px, 5vw, 64px); line-height: 1; color: var(--ev-tinta-2); }
+.centro__cifra { font-family: var(--ev-display); font-weight: 800; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.centro__cifra--apurado { color: var(--ev-acento-texto); }
+.centro__barra {
+  width: 110px; height: 4px; border-radius: 4px; overflow: hidden; background: var(--d-linea);
+  i { display: block; height: 100%; background: var(--ev-acento); transform-origin: left center; transition: transform 200ms linear; }
+}
+.centro__nota { font-size: 12px; color: var(--ev-tinta-2); max-width: 150px; }
+
+.acciones { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.acciones__que { margin: 0; width: 100%; text-align: center; color: var(--ev-tinta-2); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 0 24px;
+  font: inherit; font-weight: 800; text-decoration: none;
+  color: var(--ev-sobre-acento); background: var(--ev-acento);
+  border: 2px solid var(--ev-acento); border-radius: var(--d-radio); cursor: pointer;
+  transition: transform 160ms var(--ease-out), opacity 150ms ease;
+  &:active:not(:disabled) { transform: scale(0.97); }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+}
+.btn--hueco { background: transparent; color: var(--ev-acento-texto); }
+
+/* El acta: lo que tiene que verse en la partida. Es lo que permite pillar una trampa. */
+.acta {
+  margin: 0; padding: 12px 18px; border-radius: var(--d-radio);
+  background: var(--d-superficie); border: 1px solid var(--d-linea);
+  font-size: 16px; text-align: center;
+  b { font-family: var(--ev-display); }
+}
+.acta__vs { margin: 0 10px; color: var(--ev-tinta-2); font-weight: 700; }
+
+/* ── Patrocinadores (igual que el draft) ─────────────────────────── */
+.patro { display: flex; align-items: center; gap: 18px; padding: 12px 0; border-top: 1px solid var(--d-linea); overflow: hidden; }
+.patro__rotulo { flex: none; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ev-tinta-2); }
+.patro__pista { display: flex; min-width: 0; overflow: hidden; }
+.patro__lista { display: flex; gap: 28px; align-items: center; margin: 0; padding: 0 28px 0 0; list-style: none; flex: none; }
+.patro__item {
+  display: inline-flex; align-items: center; height: 36px; color: var(--ev-tinta); font-weight: 700;
+  text-decoration: none; white-space: nowrap; opacity: 0.85;
+  img { height: 32px; width: auto; max-width: 180px; object-fit: contain; }
+}
+.patro--carrusel .patro__pista { mask-image: linear-gradient(90deg, transparent, var(--d-negro) 6%, var(--d-negro) 94%, transparent); }
+.patro--carrusel .patro__lista { animation: correr 32s linear infinite; }
+.patro--carrusel:hover .patro__lista { animation-play-state: paused; }
+@keyframes correr { to { transform: translateX(-100%); } }
+
+@media (max-width: 640px) {
+  .duelo { grid-template-columns: 1fr auto 1fr; gap: 10px; }
+  .carta__pie { inset: auto 10px 10px; }
+  .carta__campeon { font-size: 18px; }
+  .carta__jugador { font-size: 12px; }
+  .centro { min-width: 0; }
+  .centro__vs { font-size: 28px; }
+  .centro__cifra { font-size: 26px; }
+  .centro__barra { width: 56px; }
+  .centro__nota { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vivo i, .carta--cae, .carta--cae .carta__arte, .carta--cae .carta__campeon { animation: none; }
+  .patro--carrusel .patro__lista { animation: none; }
+  .patro--carrusel .patro__pista { overflow-x: auto; }
+}

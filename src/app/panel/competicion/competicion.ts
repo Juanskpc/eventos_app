@@ -170,16 +170,54 @@ export class PanelCompeticion {
     }
   }
 
+  /**
+   * El organizador abre la sala de sorteo del juego que toca, en otra pestaña: los dos jugadores
+   * entran a la misma desde su espacio, y es ahí donde sale el campeón.
+   */
   async sortear(p: PartidoEvento): Promise<void> {
     const idNegocio = this.idNegocio();
     const idEvento = this.idEvento();
     if (!idNegocio || !idEvento) return;
+    const ventana = window.open('', '_blank');
     this.trabajando.set(true);
     try {
-      await this.api.sortearCampeon(idEvento, idNegocio, p.id_partido, this.juegoParaSortear(p));
+      const r = await this.api.abrirSorteo(idEvento, idNegocio, p.id_partido, this.juegoParaSortear(p));
+      if (ventana) ventana.location.href = this.urlSorteo(r.id_sorteo);
       await this.cargar();
     } catch (err: unknown) {
-      this.error.set(this.mensaje(err, 'No pudimos sortear el campeón.'));
+      ventana?.close();
+      this.error.set(this.mensaje(err, 'No pudimos abrir el sorteo.'));
+    } finally {
+      this.trabajando.set(false);
+    }
+  }
+
+  urlSorteo(idSorteo: number): string {
+    return `${environment.portalUrl}/${this.evento()?.slug}/sorteo/${idSorteo}`;
+  }
+
+  /** El sorteo que espera el segundo clic de «Repetir sorteo». Caduca a los 4 s. */
+  readonly repetirPendiente = signal<number | null>(null);
+  private repetirReloj: ReturnType<typeof setTimeout> | null = null;
+
+  async reiniciarSorteo(idSorteo: number): Promise<void> {
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!idNegocio || !idEvento) return;
+    if (this.repetirPendiente() !== idSorteo) {
+      this.repetirPendiente.set(idSorteo);
+      if (this.repetirReloj) clearTimeout(this.repetirReloj);
+      this.repetirReloj = setTimeout(() => this.repetirPendiente.set(null), 4000);
+      return;
+    }
+    this.repetirPendiente.set(null);
+    this.trabajando.set(true);
+    try {
+      await this.api.reiniciarSorteo(idEvento, idNegocio, idSorteo);
+      this.avisos.set(['El sorteo volvió a «espera»: los jugadores tienen que pulsar «Listo» otra vez.']);
+      await this.cargar();
+    } catch (err: unknown) {
+      this.error.set(this.mensaje(err, 'No pudimos reiniciar el sorteo.'));
     } finally {
       this.trabajando.set(false);
     }
