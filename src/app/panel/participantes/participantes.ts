@@ -6,6 +6,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { environment } from '../../../environments/environment';
 import { numeroONull, textoONull } from '../../core/campos';
+import { esContenido } from '../../core/contenido/contenido';
+import { VistaContenido } from '../../core/contenido/vista-contenido';
 import { leerRango, urlEmblema } from '../../core/rangos/rangos';
 import {
   EventoApiService,
@@ -42,7 +44,7 @@ import {
  */
 @Component({
   selector: 'ev-panel-participantes',
-  imports: [DatePipe, FormsModule, NgTemplateOutlet],
+  imports: [DatePipe, FormsModule, NgTemplateOutlet, VistaContenido],
   templateUrl: './participantes.html',
   styleUrl: './participantes.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -286,11 +288,16 @@ export class PanelParticipantes {
   /** Lo que respondió en el formulario: el rango de LoL sale con su emblema. */
   respuestas(p: Participante): { texto: string; emblema: string | null }[] {
     return Object.values(p.datos ?? {})
-      .filter((v) => v !== null && v !== '' && typeof v !== 'boolean')
+      .filter((v) => v !== null && v !== '' && typeof v !== 'boolean' && !esContenido(v))
       .map((v) => {
         const r = leerRango(v);
         return { texto: String(v), emblema: r ? urlEmblema(r.nivel.icono) : null };
       });
+  }
+
+  /** Los «Texto con imágenes» (la evidencia que pidió el organizador), que se leen en bloque. */
+  contenidos(p: Participante): string[] {
+    return Object.values(p.datos ?? {}).filter(esContenido) as string[];
   }
 
   campo<K extends keyof FormParticipante>(clave: K, valor: FormParticipante[K]): void {

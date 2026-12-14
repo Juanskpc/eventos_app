@@ -230,6 +230,12 @@
                 </p>
               }
             }
+            @for (txt of contenidos(p); track $index) {
+              <details class="fila__evidencia">
+                <summary>Ver lo que adjuntó</summary>
+                <ev-vista-contenido [texto]="txt" />
+              </details>
+            }
             @if (p.es_menor && p.acudiente_nombre) {
               <p class="fila__meta">Acudiente: {{ p.acudiente_nombre }} · {{ p.acudiente_telefono }}</p>
             }

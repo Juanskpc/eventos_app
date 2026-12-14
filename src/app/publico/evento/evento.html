@@ -966,6 +966,9 @@
                 @if (c.tipo === 'rango') {
                   <ev-selector-rango [valor]="valorCampo(c.clave)" [etiqueta]="c.etiqueta"
                                      (cambio)="escribir(c.clave, $event)" />
+                } @else if (c.tipo === 'contenido') {
+                  <ev-caja-contenido [valor]="valorCampo(c.clave)" [slug]="slugActual()" [etiqueta]="c.etiqueta"
+                                     (cambio)="escribir(c.clave, $event)" />
                 } @else if (c.tipo === 'seleccion') {
                   <select class="campo__dato" [id]="'f-' + c.clave" [name]="c.clave"
                           [class.campo__dato--mal]="errorDe(c.clave, null)"

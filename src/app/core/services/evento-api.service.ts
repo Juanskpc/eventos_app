@@ -46,7 +46,7 @@ export interface CampoEvento {
   clave: string;
   etiqueta: string;
   ayuda: string | null;
-  tipo: 'texto' | 'numero' | 'email' | 'telefono' | 'seleccion' | 'casilla' | 'rango';
+  tipo: 'texto' | 'numero' | 'email' | 'telefono' | 'seleccion' | 'casilla' | 'rango' | 'contenido';
   opciones: string[] | null;
   obligatorio: boolean;
   por_jugador: boolean;

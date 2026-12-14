@@ -186,7 +186,7 @@ export interface CampoFormulario {
   clave: string;
   etiqueta: string;
   ayuda: string | null;
-  tipo: 'texto' | 'numero' | 'email' | 'telefono' | 'seleccion' | 'casilla' | 'rango';
+  tipo: 'texto' | 'numero' | 'email' | 'telefono' | 'seleccion' | 'casilla' | 'rango' | 'contenido';
   /** Solo en `seleccion`; `null` en los demás. */
   opciones: string[] | null;
   obligatorio: boolean;
@@ -723,6 +723,19 @@ export class EventoPublicoService {
       return res.data;
     } catch (err: unknown) {
       throw aErrorCapitan(err, 'No pudimos marcarte como listo.');
+    }
+  }
+
+  /** Sube una imagen del campo «Texto con imágenes» y devuelve su ruta (`/uploads/...`). */
+  async subirImagenInscripcion(slug: string, archivo: File): Promise<string> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/inscripcion/imagen`;
+    const fd = new FormData();
+    fd.append('imagen', archivo);
+    try {
+      const res = await firstValueFrom(this.http.post<Respuesta<{ url: string }>>(url, fd));
+      return res.data.url;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos subir la imagen.');
     }
   }
 

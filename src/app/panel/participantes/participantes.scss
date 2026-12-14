@@ -215,3 +215,8 @@
 
 .fila__datos { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .fila__dato { display: inline-flex; align-items: center; gap: 4px; }
+
+/* La evidencia de un campo «Texto con imágenes»: plegada, que la lista no crezca sola. */
+.fila__evidencia { margin-top: 6px; }
+.fila__evidencia summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--color-primary, #312e81); }
+.fila__evidencia ev-vista-contenido { margin-top: 8px; padding: 10px 12px; border-left: 3px solid var(--color-primary, #312e81); background: rgba(49, 46, 129, .04); }
