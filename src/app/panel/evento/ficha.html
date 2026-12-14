@@ -385,15 +385,15 @@
             }
           </label>
         </div>
-        @if (form().tipo_participante === 'equipo') {
+        @if (form().tipo_participante === 'equipo' || form().pide_email === 'obligatorio') {
           <label class="casilla">
             <input type="checkbox" name="avisos_correo" [disabled]="!puedeEditar()"
                    [ngModel]="form().avisos_correo" (ngModelChange)="campo('avisos_correo', $event)">
-            <span>Avisar por correo a los capitanes</span>
+            <span>Avisar por correo a los inscritos</span>
           </label>
           <p class="nota">
-            En los torneos por equipos el capitán deja su correo y lo comprueba con un código de 6
-            cifras. Ahí le llegan su enlace de capitán (ya no tienes que mandarlo tú), su próximo
+            {{ form().tipo_participante === 'equipo' ? 'En los torneos por equipos el capitán deja su correo' : 'Con el correo obligatorio, cada jugador deja el suyo' }}
+            y lo comprueba con un código de 6 cifras. Ahí le llegan su enlace de capitán (ya no tienes que mandarlo tú), su próximo
             rival, los resultados que registre el otro equipo, la respuesta a sus reclamos y el
             podio final.
           </p>

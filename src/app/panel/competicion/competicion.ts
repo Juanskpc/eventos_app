@@ -275,7 +275,21 @@ export class PanelCompeticion {
   readonly rondas = computed(() => this.detalle()?.rondas ?? []);
   readonly clasificacion = computed(() => this.detalle()?.clasificacion ?? []);
 
-  readonly esLlave = computed(() => this.fase()?.formato === 'eliminacion_simple');
+  readonly esLlave = computed(() => ['eliminacion_simple', 'eliminacion_doble'].includes(this.fase()?.formato ?? ''));
+  readonly esDoble = computed(() => this.fase()?.formato === 'eliminacion_doble');
+  /**
+   * Las rondas en bloques para pintarlas: en la doble eliminación, la llave superior, la inferior
+   * y la gran final van cada una en su fila; en los demás formatos, un solo bloque sin título.
+   */
+  readonly bloques = computed(() => {
+    const todas = this.rondas();
+    if (!this.esDoble()) return [{ titulo: null as string | null, rondas: todas }];
+    return [
+      { titulo: 'Llave superior', rondas: todas.filter((r) => r.llave === 'superior') },
+      { titulo: 'Llave inferior (perdedores)', rondas: todas.filter((r) => r.llave === 'inferior') },
+      { titulo: 'Gran final', rondas: todas.filter((r) => r.llave === 'final') },
+    ].filter((b) => b.rondas.length);
+  });
 
   /** «Victoria 3 · Empate 1 · Derrota 0», para la cabecera de una fase con tabla. */
   readonly textoPuntos = computed(() => {
@@ -913,6 +927,7 @@ interface RespuestaError {
 
 const FORMATOS: Record<string, string> = {
   eliminacion_simple: 'Eliminación simple',
+  eliminacion_doble: 'Doble eliminación',
   suizo: 'Suizo de rondas fijas',
   liga: 'Todos contra todos (liga)',
 };

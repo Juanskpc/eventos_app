@@ -134,7 +134,7 @@ export interface FilaClasificacionPublica {
 export interface FaseProxima {
   orden: number;
   nombre: string;
-  formato: 'eliminacion_simple' | 'suizo' | 'liga';
+  formato: 'eliminacion_simple' | 'eliminacion_doble' | 'suizo' | 'liga';
   mejor_de: number;
   mejor_de_semifinal?: number | null;
   mejor_de_final?: number | null;
@@ -143,7 +143,7 @@ export interface FaseProxima {
 export interface FasePublica {
   orden: number;
   nombre: string;
-  formato: 'eliminacion_simple' | 'suizo' | 'liga';
+  formato: 'eliminacion_simple' | 'eliminacion_doble' | 'suizo' | 'liga';
   estado: 'pendiente' | 'en_curso' | 'finalizada' | 'requiere_revision';
   mejor_de: number;
   tercer_puesto: boolean;

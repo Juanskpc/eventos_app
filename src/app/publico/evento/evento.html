@@ -357,17 +357,20 @@
           }
 
           <!-- ── LA LLAVE ─────────────────────────────────────────────────── -->
-          @if (fase.formato === 'eliminacion_simple') {
+          @if (esCuadro(fase)) {
+            @for (cuadro of cuadrosDe(fase); track cuadro.clave) {
+            @if (cuadro.titulo) { <h4 class="llave__titulo">{{ cuadro.titulo }}</h4> }
             <div class="llave" data-testid="llave" role="group"
-                 [attr.aria-label]="'Cuadro de ' + fase.nombre"
+                 [attr.aria-label]="'Cuadro de ' + fase.nombre + (cuadro.titulo ? ' · ' + cuadro.titulo : '')"
                  [class.llave--foco]="hayFoco(fi)"
-                 [style.--filas]="filasDe(fase)"
+                 [class.llave--sola]="cuadro.clave === 'final'"
+                 [style.--filas]="cuadro.filas"
                  (mouseleave)="soltar()" (focusout)="soltar()">
-              @for (ronda of rondasPrincipales(fase); track ronda.ronda; let ultima = $last) {
+              @for (ronda of cuadro.rondas; track ronda.ronda; let ultima = $last) {
                 <div class="col" [class.col--final]="ultima">
                   <header class="col__cabeza">
                     <span class="bo">Bo{{ mejorDeRonda(ronda.partidos, fase) }}</span>
-                    <h4 class="col__nombre">{{ ronda.nombre }}</h4>
+                    <h4 class="col__nombre">{{ cuadro.titulo ? nombreCorto(ronda.nombre) : ronda.nombre }}</h4>
                   </header>
 
                   @if (!ultima) {
@@ -386,7 +389,7 @@
                       @for (p of ronda.partidos; track p.orden_en_ronda) {
                         <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: p, fi: fi, final: true }" />
                       }
-                      @if (bronce(fase); as b) {
+                      @if (cuadro.conBronce && bronce(fase); as b) {
                         <div class="bronce">
                           <p class="bronce__rotulo"><span class="bo">Bo{{ b.mejor_de || fase.mejor_de }}</span> Tercer puesto</p>
                           <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: b, fi: fi, bronce: true }" />
@@ -397,11 +400,16 @@
                 </div>
               }
             </div>
-            <p class="llave__ayuda">Pasa el ratón por una serie para ver a dónde va el ganador.</p>
+            }
+            @if (!esDoble(fase)) {
+              <p class="llave__ayuda">Pasa el ratón por una serie para ver a dónde va el ganador.</p>
+            } @else {
+              <p class="llave__ayuda">Hay que perder dos veces para quedar fuera: quien pierde arriba baja a la llave inferior.</p>
+            }
           }
 
           <!-- ── LA TABLA (suizo y liga): líderes, tabla y jornadas ──────────── -->
-          @if (fase.formato !== 'eliminacion_simple') {
+          @if (!esCuadro(fase)) {
             @if (fase.clasificacion.length >= 3) {
               <ol class="lideres" aria-label="Los tres primeros">
                 @for (fila of fase.clasificacion.slice(0, 3); track fila.nombre; let i = $index) {
@@ -839,7 +847,7 @@
           }
           @if (verificaEmail()) {
             <p class="acuse__nota">
-              <b>Revisa tu correo:</b> te mandamos tu enlace de capitán. Desde ahí entras a las salas y
+              <b>Revisa tu correo:</b> te mandamos tu enlace {{ esEquipo() ? 'de capitán' : 'personal' }}. Desde ahí entras a las salas y
               reportas resultados, y por ahí te avisamos cuando arranque tu partido.
             </p>
           } @else {
@@ -932,7 +940,7 @@
                   @if (codigoPara(); as para) {
                     Te mandamos un código a <b>{{ para }}</b>. Si no lo ves, mira en spam o promociones.
                   } @else {
-                    Es obligatorio: te mandamos un código para comprobarlo. Ahí te llegan tu enlace de capitán y los avisos del torneo.
+                    Es obligatorio: te mandamos un código para comprobarlo. Ahí te llegan tu enlace {{ esEquipo() ? 'de capitán' : 'personal' }} y los avisos del torneo.
                   }
                 </p>
                 @if (errorDe('codigo_email'); as mal) { <p class="campo__mal">{{ mal }}</p> }

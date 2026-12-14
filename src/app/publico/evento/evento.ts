@@ -392,7 +392,8 @@ export class EventoPublico implements OnDestroy {
       // final Bo3)». Antes salía solo la primera y la llave no aparecía en la ficha.
       const todas: (FasePublica | FaseProxima)[] = [...this.fases(), ...this.proximas()];
       const nombre = (f: FasePublica | FaseProxima) =>
-        f.formato === 'suizo' ? 'suizo' : f.formato === 'liga' ? 'todos contra todos' : 'eliminación directa';
+        f.formato === 'suizo' ? 'suizo' : f.formato === 'liga' ? 'todos contra todos'
+          : f.formato === 'eliminacion_doble' ? 'doble eliminación' : 'eliminación directa';
       const texto = todas.length > 1
         ? todas.map((f) => `${nombre(f)} (${this.mejorDeTexto(f)})`).join(' → ')
         : `${nombre(fase)}, al mejor de ${fase.mejor_de}`;
@@ -595,12 +596,14 @@ export class EventoPublico implements OnDestroy {
     const partes: string[] = [];
     partes.push(fase.formato === 'eliminacion_simple'
       ? 'Eliminación directa'
+      : fase.formato === 'eliminacion_doble'
+        ? 'Doble eliminación: llave superior, llave inferior y gran final'
       : fase.formato === 'liga'
         ? `Todos contra todos${fase.vueltas === 2 ? ' a ida y vuelta' : ''}, ${fase.total_rondas} ${fase.total_rondas === 1 ? 'jornada' : 'jornadas'}`
         : `Suizo a ${fase.total_rondas} ${fase.total_rondas === 1 ? 'ronda' : 'rondas'}`);
     partes.push(fase.mejor_de === 1 ? 'a un partido' : `al mejor de ${fase.mejor_de}`);
     if (fase.mejor_de_semifinal && fase.mejor_de_semifinal !== fase.mejor_de) {
-      partes.push(`semifinales al mejor de ${fase.mejor_de_semifinal}`);
+      partes.push(`${fase.formato === 'eliminacion_doble' ? 'finales de llave' : 'semifinales'} al mejor de ${fase.mejor_de_semifinal}`);
     }
     if (fase.mejor_de_final && fase.mejor_de_final !== fase.mejor_de) {
       partes.push(`final al mejor de ${fase.mejor_de_final}`);
@@ -865,6 +868,39 @@ export class EventoPublico implements OnDestroy {
   racha(fase: FasePublica, nombre: string): Resultado[] { return rachaDe(fase, nombre); }
 
   /** Las rondas de la llave principal, sin el tercer puesto (que va dentro de la zona final). */
+  /** Llave simple o doble: se pinta como cuadro, no como tabla. */
+  esCuadro(fase: FasePublica): boolean {
+    return fase.formato === 'eliminacion_simple' || fase.formato === 'eliminacion_doble';
+  }
+
+  esDoble(fase: FasePublica): boolean {
+    return fase.formato === 'eliminacion_doble';
+  }
+
+  /**
+   * Los cuadros de la fase. La llave simple es uno; la doble eliminación son tres —superior,
+   * inferior y gran final—, cada uno con sus columnas, porque la inferior no es un árbol que se
+   * cierre como el de arriba (alterna rondas que reciben a los que caen).
+   */
+  cuadrosDe(fase: FasePublica) {
+    if (!this.esDoble(fase)) {
+      return [{ clave: 'llave', titulo: null as string | null, rondas: this.rondasPrincipales(fase), filas: this.filasDe(fase), conBronce: true }];
+    }
+    const de = (llave: string) => fase.rondas.filter((r) => r.llave === llave);
+    return [
+      { clave: 'superior', titulo: 'Llave superior', rondas: de('superior') },
+      { clave: 'inferior', titulo: 'Llave inferior · perdedores', rondas: de('inferior') },
+      { clave: 'final', titulo: null, rondas: de('final') },
+    ]
+      .filter((c) => c.rondas.length)
+      .map((c) => ({ ...c, filas: Math.max(1, c.rondas[0].partidos.length), conBronce: false }));
+  }
+
+  /** Dentro del cuadro «Llave superior» sobra decir «Superior ·» en cada columna. */
+  nombreCorto(nombre: string): string {
+    return nombre.replace(/^(Superior|Inferior) · /, '');
+  }
+
   rondasPrincipales(fase: FasePublica) {
     return fase.rondas.filter((r) => r.llave !== 'tercero');
   }

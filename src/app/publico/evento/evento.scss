@@ -1388,3 +1388,11 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   flex: 1 1 180px; max-width: 240px;
   font-family: var(--ev-display); font-size: 20px; letter-spacing: 0.3em; text-align: center;
 }
+
+// Doble eliminación (2026-12-14): el título de cada cuadro.
+.llave__titulo {
+  margin: 28px 0 10px;
+  font-family: var(--ev-display); font-size: 15px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ev-acento);
+}
+.llave--sola { max-width: 460px; margin-inline: auto; }

@@ -428,3 +428,10 @@
 }
 .partido__juego { font-size: 11px; font-weight: 700; color: var(--color-text-muted); }
 .partido__vs { color: var(--color-text-muted); font-size: 12px; }
+
+/* Doble eliminación (2026-12-14): cada llave en su fila, con su título. */
+.bloque__titulo {
+  margin: 22px 0 8px;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--color-text-secondary, #555);
+}

@@ -178,6 +178,10 @@
           <b>Eliminación directa</b>
           <span>Se pierde y se va a casa.</span>
         </button>
+        <button class="plan" type="button" [disabled]="trabajando()" (click)="abrirNueva('eliminacion_doble')">
+          <b>Doble eliminación</b>
+          <span>Llave superior e inferior: hay que perder dos veces para quedar fuera.</span>
+        </button>
         <button class="plan" type="button" [disabled]="trabajando()" (click)="abrirNueva('suizo')">
           <b>Suizo</b>
           <span>Rondas contra quien va como tú, sin eliminar a nadie.</span>
@@ -334,8 +338,10 @@
       }
 
       <!-- ── Los partidos ───────────────────────────────────────────── -->
+      @for (bloque of bloques(); track bloque.titulo) {
+      @if (bloque.titulo) { <h3 class="bloque__titulo">{{ bloque.titulo }}</h3> }
       <div class="rondas" [class.rondas--cuadro]="esLlave()">
-        @for (r of rondas(); track r.ronda + (r.llave ?? '')) {
+        @for (r of bloque.rondas; track r.ronda + (r.llave ?? '')) {
           <section class="ronda">
             <h3 class="ronda__titulo">{{ r.nombre }}</h3>
             <div class="ronda__partidos">
@@ -549,6 +555,7 @@
           </section>
         }
       </div>
+      }
 
       @if (esLlave()) {
         <ng-container [ngTemplateOutlet]="tabla" />
@@ -574,6 +581,9 @@
         } @else if (f.formato === 'liga') {
           Cada uno juega contra todos los demás. El calendario sale entero al sortear y manda la
           tabla: los primeros ganan, o pasan a la fase siguiente si pones cuántos clasifican.
+        } @else if (f.formato === 'eliminacion_doble') {
+          Hay que perder dos veces para quedar fuera: quien pierde en la llave superior baja a la
+          inferior. La gran final es el ganador de la superior contra el de la inferior.
         } @else {
           Se pierde y se va a casa. Con participantes que no son potencia de dos, los mejores
           sembrados pasan directo la primera ronda.
@@ -597,7 +607,7 @@
         }
       </select>
       <!-- Solo impares, y no es un capricho: en un Bo2 el 1-1 es empate y no habría quién pase. -->
-      <small>{{ f.formato === 'eliminacion_simple' ? 'El de cada serie de la llave' : 'El de cada partido' }}. Siempre impar.</small>
+      <small>{{ f.formato === 'eliminacion_simple' || f.formato === 'eliminacion_doble' ? 'El de cada serie de la llave' : 'El de cada partido' }}. Siempre impar.</small>
     </label>
 
     @if (f.formato === 'suizo') {
@@ -620,7 +630,7 @@
       </label>
     } @else {
       <label class="campo campo--corto">
-        <span>Semifinales</span>
+        <span>{{ f.formato === 'eliminacion_doble' ? 'Finales de llave' : 'Semifinales' }}</span>
         <select [ngModel]="f.mejor_de_semifinal" name="mejorDeSemi"
                 (ngModelChange)="destino === 'nueva' ? campoNueva('mejor_de_semifinal', $event) : campoConfig('mejor_de_semifinal', $event)">
           <option value="" [selected]="!f.mejor_de_semifinal">Igual que la fase</option>
@@ -628,10 +638,10 @@
             <option [value]="n" [selected]="n === f.mejor_de_semifinal">Bo{{ n }}</option>
           }
         </select>
-        <small>El «mejor de» de las semifinales.</small>
+        <small>{{ f.formato === 'eliminacion_doble' ? 'El de la final de la superior y la de la inferior.' : 'El «mejor de» de las semifinales.' }}</small>
       </label>
       <label class="campo campo--corto">
-        <span>Final</span>
+        <span>{{ f.formato === 'eliminacion_doble' ? 'Gran final' : 'Final' }}</span>
         <select [ngModel]="f.mejor_de_final" name="mejorDeFinal"
                 (ngModelChange)="destino === 'nueva' ? campoNueva('mejor_de_final', $event) : campoConfig('mejor_de_final', $event)">
           <option value="" [selected]="!f.mejor_de_final">Igual que la fase</option>
@@ -639,14 +649,16 @@
             <option [value]="n" [selected]="n === f.mejor_de_final">Bo{{ n }}</option>
           }
         </select>
-        <small>Y el del tercer puesto, si lo hay.</small>
+        <small>{{ f.formato === 'eliminacion_doble' ? 'Una sola serie, sin revancha.' : 'Y el del tercer puesto, si lo hay.' }}</small>
       </label>
+      @if (f.formato !== 'eliminacion_doble') {
       <label class="campo campo--interruptor">
         <input type="checkbox" name="tercero" [ngModel]="f.tercer_puesto"
                (ngModelChange)="destino === 'nueva' ? campoNueva('tercer_puesto', $event) : campoConfig('tercer_puesto', $event)" />
         <span>Partido por el tercer puesto</span>
         <small>Cuelga de las semifinales, así que se decide antes de sortear.</small>
       </label>
+      }
     }
 
     <label class="campo campo--corto">
