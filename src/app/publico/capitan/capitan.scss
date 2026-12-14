@@ -385,19 +385,28 @@ a { color: inherit; }
   border: 1px solid var(--ev-linea);
 }
 /* Recién sorteado: la carta se «revela» girando. Una vez, y nada con reduced-motion. */
-.campeones__juego--nuevo .campeon {
+.campeones__juego--nuevo .duelo__lado {
   animation: revelar 640ms var(--paso) both;
-  &:nth-child(2) { animation-delay: 120ms; }
+  &:nth-child(3) { animation-delay: 120ms; }
 }
 @keyframes revelar {
   from { opacity: 0; transform: perspective(600px) rotateY(80deg) scale(0.92); }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .campeones__juego--nuevo .campeon { animation: none; }
+  .campeones__juego--nuevo .duelo__lado { animation: none; }
 }
 .campeones__n { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ev-tinta-2); }
-.campeones__par { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+/* 1v1: «imagen · Tú  vs  rival · imagen», cada uno en su extremo. */
+.duelo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
+.duelo__lado { display: flex; align-items: center; gap: 12px; margin: 0; min-width: 0; }
+.duelo__lado--rival { justify-content: flex-end; text-align: right; }
+.duelo__lado img { width: 72px; height: 72px; flex: none; border-radius: 10px; object-fit: cover; border: 2px solid var(--ev-acento); }
+.duelo__lado--rival img { border-color: var(--ev-linea, rgba(255,255,255,.25)); }
+.duelo__lado figcaption { display: grid; min-width: 0; font-family: var(--ev-display); font-size: clamp(16px, 2.2vw, 22px); line-height: 1.1; overflow-wrap: anywhere; }
+.duelo__lado small { font-family: var(--ev-texto, inherit); font-size: 13px; color: var(--ev-tinta-2); font-weight: 600; }
+.duelo__vs { font-family: var(--ev-display); font-size: 20px; color: var(--ev-tinta-2); text-transform: uppercase; }
+@media (max-width: 480px) { .duelo__lado img { width: 52px; height: 52px; } }
 .campeones__espejo { font-size: var(--t-chico); color: var(--ev-tinta-2); }
 .campeones__ojo { font-size: 13px; color: var(--ev-tinta-2); }
 .campeon {

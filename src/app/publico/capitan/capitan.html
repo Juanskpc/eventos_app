@@ -16,7 +16,7 @@
     <ng-container *ngTemplateOutlet="recuperar" />
   </section>
 
-} @else if (error(); as e) {
+} @else if (!espacio() && error(); as e) {
   <section class="vacio">
     <h1>No pudimos abrirlo</h1>
     <p>{{ e }}</p>
@@ -94,20 +94,18 @@
           @for (c of p.campeones ?? []; track c.numero) {
             <div class="campeones__juego" [class.campeones__juego--nuevo]="recienSorteado() === p.id_partido + ':' + c.numero">
               @if (p.mejor_de > 1) { <span class="campeones__n">Juego {{ c.numero }}</span> }
-              <div class="campeones__par">
-                <figure class="campeon">
-                  @if (c.mio.imagen) { <img [src]="c.mio.imagen" [alt]="c.mio.nombre" width="64" height="64"> }
+              <div class="duelo">
+                <figure class="duelo__lado">
+                  @if (c.mio.imagen) { <img [src]="c.mio.imagen" [alt]="c.mio.nombre" width="72" height="72"> }
                   <figcaption><small>Tú</small>{{ c.mio.nombre ?? c.mio.clave }}</figcaption>
                 </figure>
-                @if (c.suyo.clave !== c.mio.clave) {
-                  <figure class="campeon">
-                    @if (c.suyo.imagen) { <img [src]="c.suyo.imagen" [alt]="c.suyo.nombre" width="64" height="64"> }
-                    <figcaption><small>{{ p.rival }}</small>{{ c.suyo.nombre ?? c.suyo.clave }}</figcaption>
-                  </figure>
-                } @else {
-                  <p class="campeones__espejo">Espejo: los dos juegan con él</p>
-                }
+                <span class="duelo__vs">vs</span>
+                <figure class="duelo__lado duelo__lado--rival">
+                  <figcaption><small>{{ p.rival }}</small>{{ c.suyo.nombre ?? c.suyo.clave }}</figcaption>
+                  @if (c.suyo.imagen) { <img [src]="c.suyo.imagen" [alt]="c.suyo.nombre" width="72" height="72"> }
+                </figure>
               </div>
+              @if (c.suyo.clave === c.mio.clave) { <p class="campeones__espejo">Espejo: los dos juegan con el mismo campeón</p> }
             </div>
           }
           @if (!p.cerrado && (p.campeones?.length ?? 0) < p.mejor_de) {
@@ -264,6 +262,7 @@
                 }
               </ul>
             }
+            @if (error(); as e) { <p class="aviso aviso--mal" role="alert">{{ e }}</p> }
             <div class="marcador__botones">
               <button class="boton" type="submit" [disabled]="trabajando() !== null">
                 {{ trabajando() === p.id_partido ? 'Enviando…' : 'Enviar reclamo' }}

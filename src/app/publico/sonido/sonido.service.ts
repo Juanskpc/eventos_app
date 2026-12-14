@@ -98,44 +98,46 @@ export class SonidoService {
     s.start(t);
   }
 
-  /** Un «tic» de la ruleta. */
+  /** Un «tic» de la ruleta: un clic seco de madera, no un pitido. */
   tic(): void {
     const c = this.listo(); if (!c) return;
-    this.tono(c, { f: 1700 + Math.random() * 300, tipo: 'square', dura: 0.03, vol: 0.05 });
+    this.ruido(c, { dura: 0.025, vol: 0.12, filtro: 'bandpass', f: 1800 + Math.random() * 400 });
   }
 
-  /** Un campeón bloqueado: golpe grave y metálico. */
+  /** Un campeón bloqueado: golpe sordo y grave, como una puerta que se cierra. */
   bloqueo(): void {
     const c = this.listo(); if (!c) return;
-    this.tono(c, { f: 140, f2: 45, dura: 0.45, vol: 0.5 });
-    this.tono(c, { f: 260, f2: 180, tipo: 'square', dura: 0.12, vol: 0.08 });
-    this.ruido(c, { dura: 0.25, vol: 0.25, f: 1200, f2: 200 });
+    this.tono(c, { f: 90, f2: 32, dura: 0.7, vol: 0.55 });
+    this.ruido(c, { dura: 0.18, vol: 0.22, f: 500, f2: 80 });
+    this.tono(c, { f: 155.56, tipo: 'sawtooth', desde: 0.02, dura: 0.5, vol: 0.035 });
   }
 
-  /** Un campeón elegido: subida brillante y acorde. */
+  /** Un campeón elegido: un soplo que sube y un impacto grave con cola en quinta (sin acorde alegre). */
   eleccion(): void {
     const c = this.listo(); if (!c) return;
-    this.ruido(c, { dura: 0.35, vol: 0.08, filtro: 'bandpass', f: 600, f2: 5000 });
-    [659.25, 987.77, 1318.5].forEach((f, i) => this.tono(c, { f, tipo: 'triangle', desde: 0.12 + i * 0.06, dura: 0.7, vol: 0.12 }));
-    this.tono(c, { f: 110, f2: 70, desde: 0.12, dura: 0.4, vol: 0.3 });
+    this.ruido(c, { dura: 0.45, vol: 0.06, filtro: 'bandpass', f: 300, f2: 2400 });
+    this.tono(c, { f: 70, f2: 38, desde: 0.32, dura: 0.9, vol: 0.5 });
+    this.tono(c, { f: 110, tipo: 'sawtooth', desde: 0.32, dura: 1.6, vol: 0.05, ataque: 0.04 });
+    this.tono(c, { f: 164.81, tipo: 'sawtooth', desde: 0.32, dura: 1.6, vol: 0.035, ataque: 0.04 });
   }
 
-  /** El campeón del sorteo cae: golpe y brillo. */
+  /** El campeón del sorteo cae: golpe profundo y un brillo oscuro que se apaga. */
   revelar(): void {
     const c = this.listo(); if (!c) return;
-    this.tono(c, { f: 120, f2: 40, dura: 0.6, vol: 0.55 });
-    this.ruido(c, { dura: 0.4, vol: 0.18, filtro: 'highpass', f: 3000, f2: 8000 });
-    [523.25, 783.99, 1046.5].forEach((f) => this.tono(c, { f, tipo: 'triangle', desde: 0.04, dura: 1.1, vol: 0.09 }));
+    this.tono(c, { f: 80, f2: 30, dura: 1.0, vol: 0.6 });
+    this.ruido(c, { dura: 0.6, vol: 0.08, filtro: 'highpass', f: 4000, f2: 1500 });
+    this.tono(c, { f: 220, tipo: 'triangle', desde: 0.05, dura: 1.8, vol: 0.05, ataque: 0.05 });
+    this.tono(c, { f: 261.63, tipo: 'triangle', desde: 0.05, dura: 1.8, vol: 0.035, ataque: 0.05 });
   }
 
-  /** Te toca: dos notas cortas. */
+  /** Te toca: una campana grave, una sola vez. */
   turno(): void {
     const c = this.listo(); if (!c) return;
-    this.tono(c, { f: 880, tipo: 'triangle', dura: 0.15, vol: 0.12 });
-    this.tono(c, { f: 1320, tipo: 'triangle', desde: 0.12, dura: 0.25, vol: 0.12 });
+    this.tono(c, { f: 392, tipo: 'sine', dura: 1.2, vol: 0.12 });
+    this.tono(c, { f: 784.5, tipo: 'sine', dura: 0.6, vol: 0.03 });
   }
 
-  /** Fondo de la sala: un zumbido grave que respira. Suena mientras la sala esté abierta. */
+  /** Fondo de la sala: suspenso. Un bajo en tono menor que respira y un pulso lento, como un corazón. */
   ambienteSi(activo: boolean): void {
     this.quiereAmbiente = activo;
     if (activo) this.arrancarAmbiente();
@@ -147,17 +149,18 @@ export class SonidoService {
     const c = this.listo(); if (!c) return;
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, c.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.05, c.currentTime + 2.5);
+    g.gain.exponentialRampToValueAtTime(0.06, c.currentTime + 3);
     const lp = c.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 420;
-    lp.Q.value = 6;
+    lp.frequency.value = 260;
+    lp.Q.value = 3;
     const lfo = c.createOscillator();
     const lfoG = c.createGain();
-    lfo.frequency.value = 0.08;
-    lfoG.gain.value = 220;
+    lfo.frequency.value = 0.05;
+    lfoG.gain.value = 120;
     lfo.connect(lfoG).connect(lp.frequency);
-    const oscs = [55, 55.4, 82.4, 110.2].map((f, i) => {
+    // La menor grave (A1 + do + mi), con un poco de batido entre las dos fundamentales.
+    const oscs = [55, 55.3, 65.41, 82.41].map((f, i) => {
       const o = c.createOscillator();
       o.type = i < 2 ? 'sawtooth' : 'triangle';
       o.frequency.value = f;
@@ -167,8 +170,16 @@ export class SonidoService {
     });
     lp.connect(g).connect(this.maestro!);
     lfo.start();
+    // El pulso: dos latidos graves cada 1,6 s.
+    const latir = () => {
+      const k = this.listo(); if (!k) return;
+      this.tono(k, { f: 58, f2: 40, dura: 0.22, vol: 0.14 });
+      this.tono(k, { f: 52, f2: 36, desde: 0.26, dura: 0.22, vol: 0.09 });
+    };
+    const pulso = setInterval(latir, 1600);
     this.ambiente = {
       parar: () => {
+        clearInterval(pulso);
         const t = c.currentTime;
         g.gain.cancelScheduledValues(t);
         g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
