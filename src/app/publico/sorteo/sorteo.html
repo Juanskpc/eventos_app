@@ -20,6 +20,8 @@
     </div>
     <div class="cab__derecha">
       @if (v.estado !== 'cerrado') { <span class="vivo"><i></i>En vivo</span> }
+      <button class="cab__sonido" type="button" (click)="sonido.alternar()" [attr.aria-pressed]="sonido.encendido()"
+              [title]="sonido.encendido() ? 'Silenciar' : 'Activar sonido'">{{ sonido.encendido() ? 'Sonido: sí' : 'Sonido: no' }}</button>
       <button class="cab__copiar" type="button" (click)="copiarEnlace()">Compartir</button>
     </div>
   </header>

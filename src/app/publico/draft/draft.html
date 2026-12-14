@@ -64,6 +64,8 @@
       @if (esCapitan()) {
         <span class="cab__lado" [attr.data-lado]="v.mi_lado">Juegas en el lado {{ v.mi_lado }}</span>
       }
+      <button class="cab__sonido" type="button" (click)="sonido.alternar()" [attr.aria-pressed]="sonido.encendido()"
+              [title]="sonido.encendido() ? 'Silenciar' : 'Activar sonido'">{{ sonido.encendido() ? 'Sonido: sí' : 'Sonido: no' }}</button>
       <button class="cab__copiar" type="button" (click)="copiarEnlace()">Compartir</button>
     </div>
   </header>
@@ -130,6 +132,18 @@
 
     <section class="centro" [class.centro--publico]="!esCapitan()">
       <ev-marca-sala parte="agua" />
+      @if (revelado(); as r) {
+        <div class="jugada" [attr.data-lado]="r.lado" [attr.data-tipo]="r.tipo" aria-live="assertive">
+          <div class="jugada__carta">
+            @if (r.campeon?.splash) { <img class="jugada__arte" [src]="r.tipo === 'pick' ? r.campeon!.splash : (r.campeon!.retrato || r.campeon!.splash)" alt=""> }
+            @if (r.tipo === 'ban') { <span class="jugada__tachon" aria-hidden="true"></span> }
+            <span class="jugada__brillo" aria-hidden="true"></span>
+          </div>
+          <p class="jugada__que">{{ r.equipo }} {{ r.tipo === 'ban' ? (r.campeon ? 'bloquea' : 'se quedó sin bloqueo') : 'elige' }}</p>
+          @if (r.campeon) { <p class="jugada__nombre">{{ r.campeon.nombre }}</p> }
+          @if (r.auto && r.campeon) { <p class="jugada__auto">se acabó el tiempo</p> }
+        </div>
+      }
       @if (v.estado === 'espera' && esCapitan()) {
         <div class="listo">
           <p class="listo__que">
@@ -158,7 +172,16 @@
           </div>
         </div>
 
-        <div class="rejilla" [class.rejilla--mi-turno]="miTurno()">
+        <div class="rejilla-marco">
+        @if (!revelado() && esperaRival(); as er) {
+          <div class="espera-rival" [attr.data-lado]="er.lado" role="status">
+            <span class="espera-rival__pulso" aria-hidden="true"></span>
+            <p class="espera-rival__equipo">{{ er.equipo }}</p>
+            <p class="espera-rival__que">{{ er.que }}</p>
+            <p class="espera-rival__reloj">{{ segundos() }} s</p>
+          </div>
+        }
+        <div class="rejilla" [class.rejilla--mi-turno]="miTurno()" [class.rejilla--apagada]="!!esperaRival()">
           @for (c of rejilla(); track c.clave) {
             <button type="button" class="campeon"
                     [class.campeon--ocupado]="ocupados().has(c.clave)"
@@ -172,6 +195,7 @@
           } @empty {
             <p class="rejilla__nada">Ningún campeón con ese nombre.</p>
           }
+        </div>
         </div>
 
         @if (miTurno()) {

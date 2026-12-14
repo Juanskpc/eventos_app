@@ -18,6 +18,7 @@ import {
   VistaSorteo,
 } from '../../core/services/evento-publico.service';
 import { tokensDe } from '../evento/plantillas';
+import { SonidoService } from '../sonido/sonido.service';
 import { MarcaSala } from '../marca/marca-sala';
 import { leerRango, urlEmblema } from '../../core/rangos/rangos';
 
@@ -25,7 +26,10 @@ type Lado = 'a' | 'b';
 
 const SONDEO_MS = 1000;
 /** Lo que dura la ruleta antes de caer en el campeón: se ve, pero no hace esperar. */
-const RULETA_MS = 1500;
+/** Cuánto gira la ruleta antes de caer el campeón: se tienen que ver pasar muchos. */
+const RULETA_MS = 3400;
+/** Cuántas caras se precargan para la ruleta: sin precargar, las imágenes no llegan a tiempo y solo se ven dos. */
+const CARAS_RULETA = 28;
 
 /**
  * La sala de sorteo de campeón: `/e/:slug/sorteo/:id` (2026-12-13).
@@ -63,6 +67,9 @@ export class SalaDeSorteo implements OnDestroy {
   readonly enviando = signal(false);
 
   private catalogo: CampeonPublico[] = [];
+  /** Las caras de la ruleta ya descargadas: con ellas cada cambio se ve en el acto. */
+  private caras: CampeonPublico[] = [];
+  readonly sonido = inject(SonidoService);
   /** Lo que enseña cada tarjeta mientras gira la ruleta (null = el campeón de verdad). */
   readonly ruleta = signal<Record<Lado, CampeonPublico | null>>({ a: null, b: null });
   /** La tarjeta que acaba de caer: entra con su golpe una vez. */
@@ -103,7 +110,10 @@ export class SalaDeSorteo implements OnDestroy {
     this.sesion = sessionStorage.getItem(`eventos_capitan_${this.slug}`);
     this.doc.addEventListener('visibilitychange', this.alVolver);
     this.tic = setInterval(() => this.reloj.set(Date.now()), 200);
-    this.api.campeones().then((l) => (this.catalogo = l)).catch(() => undefined);
+    this.api.campeones().then((l) => {
+      this.catalogo = l;
+      this.precargarCaras();
+    }).catch(() => undefined);
     void this.leer().then(() => this.cargando.set(false));
   }
 
@@ -111,6 +121,7 @@ export class SalaDeSorteo implements OnDestroy {
     if (this.sondeo) clearTimeout(this.sondeo);
     if (this.tic) clearInterval(this.tic);
     this.giros.forEach(clearInterval);
+    this.sonido.ambienteSi(false);
     if (this.esNavegador) this.doc.removeEventListener('visibilitychange', this.alVolver);
   }
 
@@ -139,6 +150,7 @@ export class SalaDeSorteo implements OnDestroy {
     if (anterior && anterior.version === v.version && anterior.mi_lado === v.mi_lado
         && anterior.espejo === v.espejo && anterior.rerolls === v.rerolls) return;
     this.vista.set(v);
+    this.sonido.ambienteSi(v.estado !== 'cerrado');
     for (const lado of ['a', 'b'] as const) {
       const clave = v[`campeon_${lado}`]?.clave ?? null;
       if (clave && clave !== this.vistos[lado] && !this.primera) this.girar(lado);
@@ -147,24 +159,39 @@ export class SalaDeSorteo implements OnDestroy {
     this.primera = false;
   }
 
-  /** La ruleta: caras al azar cada vez más despacio, y al final el campeón de verdad. */
+  private precargarCaras(): void {
+    const mezcla = [...this.catalogo].sort(() => Math.random() - 0.5).slice(0, CARAS_RULETA);
+    for (const c of mezcla) {
+      if (!c.retrato) continue;
+      const img = new Image();
+      img.onload = () => this.caras.push(c);
+      img.src = c.retrato;
+    }
+  }
+
+  /** La ruleta: caras al azar, rápido al principio y cada vez más despacio; al final el de verdad. */
   private girar(lado: Lado): void {
-    if (!this.catalogo.length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const fuente = this.caras.length >= 6 ? this.caras : this.catalogo;
+    if (!fuente.length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.marcarCaida(lado);
       return;
     }
     const inicio = Date.now();
-    let paso = 55;
+    let paso = 45;
+    let anterior: CampeonPublico | null = null;
     const tirar = () => {
-      const c = this.catalogo[Math.floor(Math.random() * this.catalogo.length)];
+      let c = fuente[Math.floor(Math.random() * fuente.length)];
+      if (c === anterior && fuente.length > 1) c = fuente[(fuente.indexOf(c) + 1) % fuente.length];
+      anterior = c;
       this.ruleta.update((r) => ({ ...r, [lado]: c }));
+      if (lado === 'a' || this.vista()?.espejo === false) this.sonido.tic();
       const hecho = Date.now() - inicio;
       if (hecho >= RULETA_MS) {
         this.ruleta.update((r) => ({ ...r, [lado]: null }));
         this.marcarCaida(lado);
         return;
       }
-      paso = Math.min(220, paso * 1.12);
+      paso = Math.min(260, paso * 1.07);
       const t = setTimeout(tirar, paso);
       this.giros.push(t as unknown as ReturnType<typeof setInterval>);
     };
@@ -172,6 +199,7 @@ export class SalaDeSorteo implements OnDestroy {
   }
 
   private marcarCaida(lado: Lado): void {
+    if (lado === 'a' || this.vista()?.espejo === false) this.sonido.revelar();
     this.cayo.update((c) => ({ ...c, [lado]: true }));
     setTimeout(() => this.cayo.update((c) => ({ ...c, [lado]: false })), 900);
   }

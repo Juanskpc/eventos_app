@@ -20,6 +20,7 @@ import {
   VistaDraft,
 } from '../../core/services/evento-publico.service';
 import { tokensDe } from '../evento/plantillas';
+import { SonidoService } from '../sonido/sonido.service';
 import { MarcaSala } from '../marca/marca-sala';
 import { leerRango, urlEmblema } from '../../core/rangos/rangos';
 
@@ -130,7 +131,9 @@ export class SalaDeDraft implements OnDestroy {
   readonly restanteMs = computed(() => {
     const t = this.turno();
     if (!t) return 0;
-    return Math.max(0, Date.parse(t.vence_en) - (this.reloj() + this.desfase));
+    // Nunca más que el turno: en el segundo de transición el servidor ya marca el siguiente.
+    const tope = (this.vista()?.segundos ?? 30) * 1000;
+    return Math.min(tope, Math.max(0, Date.parse(t.vence_en) - (this.reloj() + this.desfase)));
   });
   readonly segundos = computed(() => Math.ceil(this.restanteMs() / 1000));
   readonly fraccion = computed(() => {
@@ -171,6 +174,19 @@ export class SalaDeDraft implements OnDestroy {
   /** El campeón que se está mirando para el hueco activo (solo en la pantalla de quien elige). */
   readonly previa = computed(() => (this.miTurno() ? this.campeon(this.elegido()) : null));
 
+  /** Lo que se ve en medio mientras le toca al OTRO (o al mirar como público). */
+  readonly esperaRival = computed(() => {
+    const v = this.vista();
+    const t = v?.turno;
+    if (!v || v.estado !== 'en_curso' || !t || t.lado === v.mi_lado) return null;
+    return { lado: t.lado, equipo: v.equipos[t.lado].nombre, que: t.tipo === 'ban' ? 'está bloqueando un campeón' : 'está eligiendo campeón' };
+  });
+
+  /** La tarjeta grande del último bloqueo o selección: la ven los dos capitanes y el público. */
+  readonly revelado = signal<{ id: string; lado: LadoDraft; tipo: 'ban' | 'pick'; equipo: string; campeon: CampeonPublico | null; auto: boolean } | null>(null);
+  private quitarRevelado: ReturnType<typeof setTimeout> | null = null;
+  readonly sonido = inject(SonidoService);
+
   readonly patrocinadores = computed(() => this.vista()?.patrocinadores ?? []);
   /** Con muchos, carrusel; con pocos, una fila quieta. */
   readonly carrusel = computed(() => this.patrocinadores().length > 4);
@@ -205,6 +221,8 @@ export class SalaDeDraft implements OnDestroy {
   ngOnDestroy(): void {
     if (this.sondeo) clearTimeout(this.sondeo);
     if (this.tic) clearInterval(this.tic);
+    if (this.quitarRevelado) clearTimeout(this.quitarRevelado);
+    this.sonido.ambienteSi(false);
     if (this.esNavegador) this.doc.removeEventListener('visibilitychange', this.alCambiarVisibilidad);
   }
 
@@ -257,7 +275,12 @@ export class SalaDeDraft implements OnDestroy {
     if (!this.primeraCarga && nuevos.length) {
       this.recientes.set(new Set(nuevos));
       setTimeout(() => this.recientes.set(new Set()), 1400);
+      this.mostrarJugada(v, nuevos);
     }
+    // Sonidos: el fondo mientras la sala está viva, y un aviso cuando empieza mi turno.
+    this.sonido.ambienteSi(v.estado === 'espera' || v.estado === 'en_curso');
+    const miTurnoAhora = v.estado === 'en_curso' && !!v.turno && v.turno.lado === v.mi_lado;
+    if (miTurnoAhora && anterior?.turno?.paso !== v.turno?.paso && !this.primeraCarga) this.sonido.turno();
     this.primeraCarga = false;
 
     // Si el turno cambió, la elección a medias ya no vale.
@@ -265,6 +288,28 @@ export class SalaDeDraft implements OnDestroy {
     // Al recargar en mitad del turno, lo que ya había tocado sigue marcado.
     if (!this.elegido() && v.mi_previa && v.turno?.lado === v.mi_lado) this.elegido.set(v.mi_previa);
     this.vista.set(v);
+  }
+
+  /** La última jugada nueva, en grande en medio, con su sonido. */
+  private mostrarJugada(v: VistaDraft, nuevos: string[]): void {
+    let ultima: { lado: LadoDraft; tipo: 'ban' | 'pick'; e: EleccionDraft } | null = null;
+    for (const lado of ['azul', 'rojo'] as const) {
+      for (const tipo of ['bans', 'picks'] as const) {
+        for (const e of v[lado][tipo]) {
+          if (nuevos.includes(`${lado}-${e.paso}`) && (!ultima || e.paso > ultima.e.paso)) {
+            ultima = { lado, tipo: tipo === 'bans' ? 'ban' : 'pick', e };
+          }
+        }
+      }
+    }
+    if (!ultima) return;
+    this.revelado.set({
+      id: `${ultima.lado}-${ultima.e.paso}`, lado: ultima.lado, tipo: ultima.tipo,
+      equipo: v.equipos[ultima.lado].nombre, campeon: this.campeon(ultima.e.clave), auto: ultima.e.auto,
+    });
+    if (ultima.tipo === 'ban') this.sonido.bloqueo(); else this.sonido.eleccion();
+    if (this.quitarRevelado) clearTimeout(this.quitarRevelado);
+    this.quitarRevelado = setTimeout(() => this.revelado.set(null), 1900);
   }
 
   // ── Huecos ─────────────────────────────────────────────────────────────────

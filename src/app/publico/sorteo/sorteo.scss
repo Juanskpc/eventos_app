@@ -53,7 +53,7 @@
 .cab__volver { color: var(--ev-tinta); text-decoration: none; font-weight: 600; }
 .cab__partido { color: var(--ev-tinta-2); }
 .cab__derecha { display: flex; gap: 10px; align-items: center; }
-.cab__copiar {
+.cab__copiar, .cab__sonido {
   font: inherit; font-weight: 600; color: var(--ev-tinta); background: transparent;
   border: 1px solid var(--d-linea); border-radius: 999px; padding: 5px 12px; cursor: pointer;
   transition: transform 160ms var(--ease-out);

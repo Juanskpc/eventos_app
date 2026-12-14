@@ -80,7 +80,7 @@
   padding: 4px 10px; border-radius: 999px; font-weight: 700;
   color: var(--lado); background: color-mix(in srgb, var(--lado) 14%, transparent);
 }
-.cab__copiar {
+.cab__copiar, .cab__sonido {
   font: inherit; font-weight: 600; color: var(--ev-tinta);
   background: transparent; border: 1px solid var(--d-linea); border-radius: 999px; padding: 5px 12px;
   cursor: pointer; transition: transform 160ms var(--ease-out);
@@ -309,6 +309,7 @@
   min-height: 0; min-width: 0;
 }
 .centro > :not(ev-marca-sala) { position: relative; z-index: 1; }
+.centro > .jugada { position: absolute; z-index: 5; }
 .filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .filtros__buscar {
   flex: 1 1 200px;
@@ -335,6 +336,7 @@
   align-content: start;
   overflow-y: auto;
   max-height: min(58svh, 640px);
+  min-height: 260px;
   padding: 2px 4px 2px 2px;
   scrollbar-width: thin;
   scrollbar-color: var(--d-linea) transparent;
@@ -464,3 +466,80 @@
   .patro--carrusel .patro__pista { overflow-x: auto; }
 }
 @keyframes fade-suave { from { opacity: 0; } }
+
+/* ── Cuando le toca al otro (2026-12-14) ─────────────────────────────
+   La rejilla se apaga y en medio se dice quién está decidiendo: antes se veía la lista entera y
+   parecía que el que miraba era el que tenía que elegir. */
+.rejilla-marco { position: relative; min-height: 0; display: flex; flex-direction: column; }
+.rejilla--apagada { filter: grayscale(0.85) brightness(0.45); pointer-events: none; transition: filter 300ms ease; }
+.espera-rival {
+  position: absolute; left: 50%; top: 42%; z-index: 2; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+  min-width: min(380px, 90%); padding: 26px 36px;
+  background: rgba(8, 9, 12, 0.86); border: 1px solid color-mix(in srgb, var(--lado) 55%, transparent);
+  border-radius: 16px; box-shadow: 0 24px 60px -20px color-mix(in srgb, var(--lado) 55%, transparent);
+  pointer-events: none;
+}
+.espera-rival > p { margin: 0; }
+.espera-rival__pulso {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--lado);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--lado) 60%, transparent);
+  animation: pulso-rival 1.4s var(--ease-out) infinite;
+}
+@keyframes pulso-rival { 70% { box-shadow: 0 0 0 18px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.espera-rival__equipo {
+  font-family: var(--ev-display); font-size: clamp(26px, 3vw, 42px); line-height: 1;
+  color: var(--lado); text-shadow: 0 2px 24px rgba(0, 0, 0, .6);
+}
+.espera-rival__que { font-size: clamp(16px, 1.6vw, 20px); font-weight: 700; color: var(--ev-tinta); }
+.espera-rival__reloj { font-family: var(--ev-display); font-size: 22px; color: var(--ev-tinta-2); }
+
+/* ── La jugada en grande ─────────────────────────────────────────────
+   Bloqueo: carta en rojo, apagada y tachada, con un golpe. Selección: carta con destello del
+   color del equipo. La ven los dos capitanes y el público. */
+.jugada > p { margin: 0; }
+.jugada {
+  position: absolute; inset: 0; z-index: 5;
+  display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center;
+  background: radial-gradient(60% 55% at 50% 45%, color-mix(in srgb, var(--lado) 22%, transparent), rgba(5, 6, 8, .86) 70%);
+  animation: jugada-entra 1900ms var(--ease-out) both;
+  pointer-events: none;
+}
+@keyframes jugada-entra {
+  0% { opacity: 0; } 8% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; }
+}
+.jugada__carta {
+  position: relative; width: clamp(180px, 18vw, 260px); aspect-ratio: 308 / 560; overflow: hidden;
+  border-radius: 14px; border: 3px solid var(--lado);
+  box-shadow: 0 20px 60px -10px color-mix(in srgb, var(--lado) 70%, transparent);
+  animation: carta-entra 520ms var(--ease-out) both;
+}
+.jugada[data-tipo='pick'] .jugada__carta { aspect-ratio: 16 / 10; width: clamp(280px, 30vw, 440px); }
+@keyframes carta-entra { from { transform: scale(1.25) translateY(10px); opacity: 0; } }
+.jugada__arte { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jugada[data-tipo='ban'] .jugada__carta { border-color: var(--d-rojo); animation: carta-entra 420ms var(--ease-out) both, golpe 360ms 380ms both; }
+.jugada[data-tipo='ban'] .jugada__arte { filter: grayscale(1) brightness(0.55) sepia(0.5) hue-rotate(-30deg) saturate(3); }
+.jugada__tachon {
+  position: absolute; left: -10%; top: 50%; width: 120%; height: 8px; background: var(--d-rojo);
+  transform: rotate(-58deg) scaleX(0); transform-origin: 50% 50%;
+  box-shadow: 0 0 24px var(--d-rojo);
+  animation: tachar 280ms 260ms var(--ease-out) forwards;
+}
+@keyframes tachar { to { transform: rotate(-58deg) scaleX(1); } }
+@keyframes golpe { 20% { transform: translateX(-8px); } 45% { transform: translateX(7px); } 70% { transform: translateX(-4px); } }
+.jugada__brillo { position: absolute; inset: 0; pointer-events: none; }
+.jugada[data-tipo='pick'] .jugada__brillo {
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .75) 48%, color-mix(in srgb, var(--lado) 60%, white) 52%, transparent 70%);
+  transform: translateX(-120%); animation: destello 900ms 220ms var(--ease-out) forwards;
+}
+.jugada[data-tipo='pick'] .jugada__carta { animation: carta-entra 520ms var(--ease-out) both, resplandor 1.2s 300ms ease-out both; }
+@keyframes destello { to { transform: translateX(120%); } }
+@keyframes resplandor { 0% { box-shadow: 0 0 0 0 var(--lado); } 40% { box-shadow: 0 0 80px 12px color-mix(in srgb, var(--lado) 80%, transparent); } }
+.jugada__que { font-weight: 700; font-size: 16px; color: var(--ev-tinta-2); margin-top: 6px; }
+.jugada__nombre { font-family: var(--ev-display); font-size: clamp(30px, 3.4vw, 52px); line-height: 1; color: var(--ev-tinta); }
+.jugada[data-tipo='ban'] .jugada__nombre { color: var(--d-rojo); text-decoration: line-through; text-decoration-thickness: 4px; }
+.jugada__auto { font-size: 13px; color: var(--ev-tinta-2); }
+@media (prefers-reduced-motion: reduce) {
+  .jugada, .jugada__carta, .jugada__tachon, .jugada__brillo, .espera-rival__pulso { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+  .jugada { animation: jugada-entra 1900ms linear both !important; }
+}
