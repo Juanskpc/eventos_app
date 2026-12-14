@@ -14,7 +14,7 @@ import {
   FaseEntrada,
   ListaFases,
   PartidoEvento,
-  Campeon,
+  Campeon, MapaCatalogo,
   ReclamoPanel,
 } from '../../core/services/evento-api.service';
 import { environment } from '../../../environments/environment';
@@ -94,6 +94,51 @@ export class PanelCompeticion {
   private readonly campeonesPorClave = signal<Map<string, Campeon>>(new Map());
 
   readonly seleccion = computed(() => this.evento()?.seleccion_campeon ?? null);
+  readonly mapaModo = computed(() => this.evento()?.mapa_modo ?? null);
+  private readonly mapasPorClave = signal<Map<string, MapaCatalogo>>(new Map());
+  nombreMapa(clave: string): string {
+    return this.mapasPorClave().get(clave)?.nombre ?? clave;
+  }
+
+  urlVeto(idVeto: number): string {
+    return `${environment.portalUrl}/${this.evento()?.slug}/veto/${idVeto}`;
+  }
+
+  async abrirVeto(p: PartidoEvento): Promise<void> {
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!idNegocio || !idEvento) return;
+    const ventana = window.open('', '_blank');
+    this.trabajando.set(true);
+    try {
+      const r = p.veto ? { id_veto: p.veto.id_veto } : await this.api.abrirVeto(idEvento, idNegocio, p.id_partido);
+      if (ventana) ventana.location.href = this.urlVeto(r.id_veto);
+      await this.cargar();
+    } catch (err: unknown) {
+      ventana?.close();
+      this.error.set(this.mensaje(err, 'No pudimos abrir la sala de veto.'));
+    } finally {
+      this.trabajando.set(false);
+    }
+  }
+
+  async administrarVeto(idVeto: number, accion: 'reiniciar' | 'intercambiar'): Promise<void> {
+    const idNegocio = this.idNegocio();
+    const idEvento = this.idEvento();
+    if (!idNegocio || !idEvento) return;
+    this.trabajando.set(true);
+    try {
+      await this.api.administrarVeto(idEvento, idNegocio, idVeto, accion);
+      this.avisos.set([accion === 'reiniciar'
+        ? 'El veto volvió a «espera»: los capitanes tienen que pulsar «Listo» otra vez.'
+        : 'Se cambió quién abre el veto. Empieza de cero.']);
+      await this.cargar();
+    } catch (err: unknown) {
+      this.error.set(this.mensaje(err, 'No pudimos cambiar la sala de veto.'));
+    } finally {
+      this.trabajando.set(false);
+    }
+  }
 
   urlImagen(ruta: string): string {
     return ruta.startsWith('http') ? ruta : ORIGEN_API + ruta;
@@ -128,10 +173,14 @@ export class PanelCompeticion {
     } catch {
       this.reclamos.set([]);
     }
+    if (this.mapaModo() === 'aleatorio' && !this.mapasPorClave().size) {
+      this.api.mapas(this.evento()?.juego ?? 'VALORANT')
+        .then((l) => this.mapasPorClave.set(new Map(l.map((m) => [m.clave, m])))).catch(() => undefined);
+    }
     const sel = this.seleccion();
     if ((sel === 'aleatorio' || sel === 'draft') && !this.campeonesPorClave().size) {
       try {
-        const lista = await this.api.campeones();
+        const lista = await this.api.campeones(this.evento()?.juego ?? 'LOL');
         this.campeonesPorClave.set(new Map(lista.map((c) => [c.clave, c])));
       } catch {
         // Sin catálogo se ven las claves: no impide nada.

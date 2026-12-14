@@ -647,23 +647,25 @@
       </p>
     </details>
 
-    <!-- ── Campeones (solo League of Legends) ─────────────────────────── -->
-    @if (esLol()) {
+    <!-- ── Campeones (LoL) o agentes (Valorant) ────────────────────────── -->
+    @if (esLol() || esValorant()) {
       <section class="bloque" data-testid="campeones">
-        <h2>Campeones</h2>
+        <h2>{{ esValorant() ? 'Agentes' : 'Campeones' }}</h2>
         <div class="rejilla">
           <label class="ancho-2">
-            <span>{{ form().tipo_participante === 'equipo' ? 'Selección (equipos)' : 'Campeón (1v1)' }}</span>
+            <span>{{ form().tipo_participante === 'equipo' ? 'Selección (equipos)' : (esValorant() ? 'Agente (1v1)' : 'Campeón (1v1)') }}</span>
             <select name="seleccion_campeon" [disabled]="!puedeEditar()"
                     [ngModel]="form().seleccion_campeon"
                     (ngModelChange)="campo('seleccion_campeon', $event)">
               <option value="" [selected]="form().seleccion_campeon === ''">No lo gestiona la plataforma</option>
               @if (form().tipo_participante === 'equipo') {
-                <option value="draft" [selected]="form().seleccion_campeon === 'draft'">Con bloqueos (sala de draft)</option>
-                <option value="libre" [selected]="form().seleccion_campeon === 'libre'">Selección libre</option>
+                @if (!esValorant()) {
+                  <option value="draft" [selected]="form().seleccion_campeon === 'draft'">Con bloqueos (sala de draft)</option>
+                }
+                <option value="libre" [selected]="form().seleccion_campeon === 'libre'">{{ esValorant() ? 'Selección de agentes en el juego (como VCT)' : 'Selección libre' }}</option>
               } @else {
-                <option value="aleatorio" [selected]="form().seleccion_campeon === 'aleatorio'">Campeón aleatorio</option>
-                <option value="eleccion" [selected]="form().seleccion_campeon === 'eleccion'">Campeón a elección</option>
+                <option value="aleatorio" [selected]="form().seleccion_campeon === 'aleatorio'">{{ esValorant() ? 'Agente aleatorio' : 'Campeón aleatorio' }}</option>
+                <option value="eleccion" [selected]="form().seleccion_campeon === 'eleccion'">{{ esValorant() ? 'Agente a elección' : 'Campeón a elección' }}</option>
               }
             </select>
           </label>
@@ -673,7 +675,7 @@
               <input type="checkbox" name="campeon_espejo" [disabled]="!puedeEditar()"
                      [ngModel]="form().campeon_espejo"
                      (ngModelChange)="campo('campeon_espejo', $event)">
-              <span>El mismo campeón para los dos (espejo)</span>
+              <span>El mismo {{ esValorant() ? 'agente' : 'campeón' }} para los dos (espejo)</span>
             </label>
             <label>
               <span>Re-roll por jugador y por juego</span>
@@ -698,9 +700,55 @@
           @switch (form().seleccion_campeon) {
             @case ('aleatorio') { Cada juego de cada partido sortea su campeón. Lo puede pedir cualquiera de los dos jugadores una vez; volver a sortear solo puedes tú. }
             @case ('draft') { Cada partido tiene su sala: los capitanes bloquean y eligen por turnos de 30 segundos, y el público lo ve en vivo. }
-            @case ('libre') { Cada equipo elige en el juego, sin pasar por la plataforma. }
+            @case ('libre') { {{ esValorant() ? 'Como en el circuito oficial: los agentes se eligen en la selección del juego, los dos equipos a la vez. La plataforma hace el veto de mapas.' : 'Cada equipo elige en el juego, sin pasar por la plataforma.' }} }
             @case ('eleccion') { Cada jugador elige su campeón en el juego. }
-            @default { Elige cómo se asignan los campeones en este torneo. }
+            @default { Elige cómo se asignan {{ esValorant() ? 'los agentes' : 'los campeones' }} en este torneo. }
+          }
+        </p>
+      </section>
+    }
+
+    <!-- ── Mapas (Valorant) ─────────────────────────────────────────────── -->
+    @if (esValorant()) {
+      <section class="bloque" data-testid="mapas">
+        <h2>Mapas</h2>
+        <div class="rejilla">
+          <label class="ancho-2">
+            <span>Cómo se eligen</span>
+            <select name="mapa_modo" [disabled]="!puedeEditar()" [ngModel]="form().mapa_modo"
+                    (ngModelChange)="campo('mapa_modo', $event)">
+              <option value="" [selected]="form().mapa_modo === ''">No lo gestiona la plataforma</option>
+              <option value="veto" [selected]="form().mapa_modo === 'veto'">Veto de mapas en sala (como VCT)</option>
+              <option value="aleatorio" [selected]="form().mapa_modo === 'aleatorio'">Al azar</option>
+            </select>
+          </label>
+        </div>
+        @if (form().mapa_modo) {
+          <fieldset class="mapas-pool">
+            <legend>Mapas del torneo <small>({{ form().mapa_pool.length || 'ninguno marcado = todos los de serie' }}{{ form().mapa_pool.length ? ' elegidos' : '' }})</small></legend>
+            <div class="mapas-pool__rejilla">
+              @for (m of mapasDelTipo(); track m.clave) {
+                <label class="mapa-op" [class.mapa-op--si]="form().mapa_pool.includes(m.clave)">
+                  <input type="checkbox" [disabled]="!puedeEditar()" [checked]="form().mapa_pool.includes(m.clave)"
+                         (change)="alternarMapa(m.clave)">
+                  <img [src]="m.miniatura" alt="" loading="lazy">
+                  <span>{{ m.nombre }}@if (m.tipo === 'escaramuza') { <small> · 1v1</small> }</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+          @if (form().mapa_modo === 'veto' && form().tipo_participante === 'equipo' && form().mapa_pool.length !== 7) {
+            <p class="aviso-mapas" role="status">
+              El circuito oficial juega el veto con <strong>7 mapas</strong>: marca los 7 del ciclo de competitivo
+              vigente{{ form().mapa_pool.length ? ' (llevas ' + form().mapa_pool.length + ')' : '' }}. Sin marcar entran todos los competitivos, también los que están fuera de rotación, y el veto se alarga.
+            </p>
+          }
+        }
+        <p class="nota">
+          @switch (form().mapa_modo) {
+            @case ('veto') { Cada serie tiene su sala de veto. El mejor sembrado (o una moneda) abre; en un Bo3: bloqueo, bloqueo, elige mapa 1 y el rival su lado, elige mapa 2 y el otro su lado, bloqueo, bloqueo y el que queda es el decisivo. El circuito oficial juega con 7 mapas. }
+            @case ('aleatorio') { Cada partido recibe sus mapas al azar del grupo, sin repetir dentro de la serie. En 1v1 lo normal son los mapas de Escaramuza. }
+            @default { Elige si la plataforma decide los mapas de cada partido. }
           }
         </p>
       </section>

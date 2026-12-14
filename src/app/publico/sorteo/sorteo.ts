@@ -70,6 +70,9 @@ export class SalaDeSorteo implements OnDestroy {
   /** Las caras de la ruleta ya descargadas: con ellas cada cambio se ve en el acto. */
   private caras: CampeonPublico[] = [];
   readonly sonido = inject(SonidoService);
+  /** Valorant juega con agentes; LoL, con campeones. */
+  readonly esValorant = computed(() => this.vista()?.evento.juego === 'VALORANT');
+  readonly palabra = computed(() => (this.esValorant() ? 'agente' : 'campeón'));
   /** Lo que enseña cada tarjeta mientras gira la ruleta (null = el campeón de verdad). */
   readonly ruleta = signal<Record<Lado, CampeonPublico | null>>({ a: null, b: null });
   /** La tarjeta que acaba de caer: entra con su golpe una vez. */
@@ -110,11 +113,15 @@ export class SalaDeSorteo implements OnDestroy {
     this.sesion = sessionStorage.getItem(`eventos_capitan_${this.slug}`);
     this.doc.addEventListener('visibilitychange', this.alVolver);
     this.tic = setInterval(() => this.reloj.set(Date.now()), 200);
-    this.api.campeones().then((l) => {
-      this.catalogo = l;
-      this.precargarCaras();
-    }).catch(() => undefined);
-    void this.leer().then(() => this.cargando.set(false));
+    // El catálogo depende del juego del torneo (campeones de LoL o agentes de Valorant): se pide
+    // con la primera lectura de la sala.
+    void this.leer().then(() => {
+      this.cargando.set(false);
+      this.api.campeones(this.vista()?.evento.juego || 'LOL').then((l) => {
+        this.catalogo = l;
+        this.precargarCaras();
+      }).catch(() => undefined);
+    });
   }
 
   ngOnDestroy(): void {

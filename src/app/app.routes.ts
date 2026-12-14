@@ -42,6 +42,12 @@ export const routes: Routes = [
   },
 
   {
+    // La sala de veto de mapas de Valorant (2026-12-14): una por serie, en el orden de VCT.
+    path: 'e/:slug/veto/:id',
+    loadComponent: () => import('./publico/veto/veto').then((m) => m.SalaDeVeto),
+  },
+
+  {
     // La puerta del SSO. Tiene que ser una ruta REAL: si cayera en el comodín, el 'redirectTo'
     // lo resolvería el servidor con un 302 que pierde el '?code=' y la sesión nunca se monta.
     path: 'auth/callback',

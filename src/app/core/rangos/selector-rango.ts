@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 
-import { DIVISIONES, NIVELES, Nivel, SIN_CLASIFICAR, leerRango, urlEmblema } from './rangos';
+import { Nivel, divisionesDe, leerRango, nivelesDe, sinClasificarDe, urlEmblema } from './rangos';
 
 /**
  * Elegir el rango de LoL con sus emblemas (2026-12-13).
@@ -33,7 +33,7 @@ import { DIVISIONES, NIVELES, Nivel, SIN_CLASIFICAR, leerRango, urlEmblema } fro
         <img [src]="emblema(a.nivel.icono)" alt="" width="22" height="22">
         <span>{{ valor() }}</span>
       } @else {
-        <img [src]="emblema('unranked')" alt="" width="22" height="22" class="apagado">
+        <img [src]="emblema(sinClasificar().icono)" alt="" width="22" height="22" class="apagado">
         <span>{{ placeholder() }}</span>
       }
       <i class="flecha" aria-hidden="true"></i>
@@ -42,7 +42,7 @@ import { DIVISIONES, NIVELES, Nivel, SIN_CLASIFICAR, leerRango, urlEmblema } fro
     @if (abierto()) {
       <div class="bandeja" role="dialog" [attr.aria-label]="'Elige ' + etiqueta()">
         <div class="niveles">
-          @for (n of niveles; track n.nombre) {
+          @for (n of niveles(); track n.nombre) {
             <button type="button" class="nivel" [class.nivel--activo]="nivel()?.nombre === n.nombre"
                     (click)="elegirNivel(n)">
               <img [src]="emblema(n.icono)" alt="" width="34" height="34">
@@ -53,13 +53,13 @@ import { DIVISIONES, NIVELES, Nivel, SIN_CLASIFICAR, leerRango, urlEmblema } fro
         @if (nivel()?.conDivision) {
           <div class="divisiones" role="group" aria-label="División">
             <span>División</span>
-            @for (d of divisiones; track d) {
+            @for (d of divisiones(); track d) {
               <button type="button" class="division" (click)="elegirDivision(d)"
                       [class.division--activa]="actual()?.division === d && actual()?.nivel?.nombre === nivel()?.nombre">{{ d }}</button>
             }
           </div>
         }
-        <button type="button" class="sin" (click)="elegirNivel(sinClasificar)">Sin clasificar</button>
+        <button type="button" class="sin" (click)="elegirNivel(sinClasificar())">Sin clasificar</button>
       </div>
     }
   `,
@@ -119,19 +119,23 @@ export class SelectorRango {
   readonly placeholder = input<string>('Elige tu rango');
   readonly cambio = output<string>();
 
-  readonly niveles = NIVELES;
-  readonly divisiones = DIVISIONES;
-  readonly sinClasificar = SIN_CLASIFICAR;
+  /** El juego del torneo: LoL (por defecto) o Valorant. */
+  readonly juego = input<string | null | undefined>('LOL');
+  readonly niveles = computed(() => nivelesDe(this.juego()));
+  readonly divisiones = computed(() => divisionesDe(this.juego()));
+  readonly sinClasificar = computed(() => sinClasificarDe(this.juego()));
 
   readonly abierto = signal(false);
   /** El nivel que se está mirando en la bandeja (puede no estar elegido todavía). */
   readonly nivel = signal<Nivel | null>(null);
-  readonly actual = computed(() => leerRango(this.valor()));
+  readonly actual = computed(() => leerRango(this.valor(), this.juego()));
 
   emblema = urlEmblema;
 
   alternar(): void {
-    this.nivel.set(this.actual()?.nivel ?? null);
+    const a = this.actual();
+    // Lo elegido es el nivel de la lista (en Valorant el emblema de la división es otro objeto).
+    this.nivel.set(a ? this.niveles().find((n) => n.nombre === a.nivel.nombre) ?? null : null);
     this.abierto.set(!this.abierto());
   }
 

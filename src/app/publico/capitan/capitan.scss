@@ -481,3 +481,16 @@ a { color: inherit; }
 @media (hover: hover) and (pointer: fine) {
   .reclamo__fotos input[type='file']:hover::file-selector-button { background: var(--ev-acento); color: var(--ev-sobre-acento); }
 }
+
+/* Valorant: los mapas de la serie, con el lado con el que empieza este capitán. */
+.mapas-serie { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.mapa-serie {
+  position: relative; overflow: hidden; margin: 0; min-height: 96px; display: flex; align-items: flex-end;
+  border-radius: 10px; border: 1px solid color-mix(in srgb, var(--ev-tinta) 14%, transparent);
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.5); }
+  figcaption { position: relative; display: grid; gap: 1px; padding: 10px 12px; }
+  small { font-size: 12px; color: var(--ev-tinta-2); font-weight: 600; }
+  b { font-family: var(--ev-display); font-size: 20px; text-transform: uppercase; line-height: 1.05; }
+}
+.mapa-serie__lado { font-size: 13px; font-weight: 700; color: #3FD0B6; }
+.mapa-serie__lado[data-lado='ataque'] { color: #FF6B5A; }

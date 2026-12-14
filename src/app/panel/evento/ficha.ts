@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
 import { numeroONull, textoONull } from '../../core/campos';
 import {
-  CampoEvento, EventoApiService, EventoFicha, Juego,
+  CampoEvento, EventoApiService, EventoFicha, Juego, MapaCatalogo,
 } from '../../core/services/evento-api.service';
 import { PLANTILLAS, plantillaDe } from '../../publico/evento/plantillas';
 import {
@@ -54,10 +54,39 @@ export class PanelEventoFicha {
   readonly esLol = computed(() =>
     this.juegos().find((j) => String(j.id_juego) === this.form().id_juego)?.clave === 'LOL');
 
-  readonly rolesCampeon = [
+  /** Valorant: agentes y mapas (veto o al azar). */
+  readonly esValorant = computed(() =>
+    this.juegos().find((j) => String(j.id_juego) === this.form().id_juego)?.clave === 'VALORANT');
+
+  readonly rolesLol = [
     { clave: 'top', nombre: 'Top' }, { clave: 'jungla', nombre: 'Jungla' }, { clave: 'mid', nombre: 'Mid' },
     { clave: 'adc', nombre: 'ADC' }, { clave: 'soporte', nombre: 'Soporte' },
   ];
+  readonly rolesValorant = [
+    { clave: 'duelista', nombre: 'Duelista' }, { clave: 'iniciador', nombre: 'Iniciador' },
+    { clave: 'controlador', nombre: 'Controlador' }, { clave: 'centinela', nombre: 'Centinela' },
+  ];
+  get rolesCampeon() { return this.esValorant() ? this.rolesValorant : this.rolesLol; }
+
+  /** Los mapas de Valorant para el grupo del torneo: los del tipo que toca (equipos o 1v1). */
+  private readonly mapasCatalogo = signal<MapaCatalogo[]>([]);
+  readonly mapasDelTipo = computed(() => {
+    const tipo = this.form().tipo_participante === 'equipo' ? 'competitivo' : 'escaramuza';
+    const lista = this.mapasCatalogo();
+    // En 1v1 también se pueden usar los competitivos: van detrás.
+    return tipo === 'competitivo' ? lista.filter((m) => m.tipo === 'competitivo')
+      : [...lista.filter((m) => m.tipo === 'escaramuza'), ...lista.filter((m) => m.tipo === 'competitivo')];
+  });
+  private readonly cargaMapas = effect(() => {
+    if (this.esValorant() && !this.mapasCatalogo().length) {
+      void this.api.mapas('VALORANT').then((l) => this.mapasCatalogo.set(l)).catch(() => undefined);
+    }
+  });
+
+  alternarMapa(clave: string): void {
+    const actual = this.form().mapa_pool;
+    this.campo('mapa_pool', actual.includes(clave) ? actual.filter((m) => m !== clave) : [...actual, clave]);
+  }
 
   alternarRol(clave: string): void {
     const actual = this.form().campeon_roles;
@@ -493,6 +522,8 @@ interface FormEvento {
   campeon_roles: string[];
   campeon_espejo: boolean;
   campeon_rerolls: number;
+  mapa_modo: string;
+  mapa_pool: string[];
   plantilla: string;
   color_primario: string;
   color_acento: string;
@@ -514,6 +545,7 @@ function formVacio(): FormEvento {
     id_juego: '', juego_otro: '',
     reporta_resultado: 'participante', minutos_confirmacion: '30', checkin_minutos_antes: '',
     confirmacion_rival: false, avisos_correo: true, seleccion_campeon: '', campeon_roles: [], campeon_espejo: true, campeon_rerolls: 0,
+    mapa_modo: '', mapa_pool: [],
     plantilla: 'nocturna', color_primario: '', color_acento: '',
     logo_url: '', portada_url: '', og_descripcion: '',
   };
@@ -560,6 +592,8 @@ function aFormulario(f: EventoFicha): FormEvento {
     campeon_roles: [...(f.campeon_roles ?? [])],
     campeon_espejo: f.campeon_espejo !== false,
     campeon_rerolls: Number(f.campeon_rerolls) || 0,
+    mapa_modo: f.mapa_modo ?? '',
+    mapa_pool: [...(f.mapa_pool ?? [])],
     plantilla: f.plantilla ?? 'nocturna',
     color_primario: f.color_primario ?? '',
     color_acento: f.color_acento ?? '',
@@ -651,6 +685,8 @@ function aPayload(form: FormEvento, ficha: EventoFicha): Record<string, unknown>
     campeon_roles: form.campeon_roles.length ? form.campeon_roles : null,
     campeon_espejo: form.campeon_espejo,
     campeon_rerolls: Math.max(0, Math.min(5, Math.trunc(Number(form.campeon_rerolls) || 0))),
+    mapa_modo: form.mapa_modo === 'veto' || form.mapa_modo === 'aleatorio' ? form.mapa_modo : null,
+    mapa_pool: form.mapa_pool.length ? form.mapa_pool : null,
 
     plantilla: form.plantilla,
     color_primario: textoONull(form.color_primario),

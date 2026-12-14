@@ -162,3 +162,20 @@
   small { font-weight: 400; color: var(--color-text-muted); }
 }
 .roles__op { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+
+/* Valorant: el grupo de mapas del torneo, con su miniatura. */
+.mapas-pool { border: 0; padding: 0; margin: 12px 0 0; }
+.mapas-pool legend { font-weight: 600; margin-bottom: 8px; }
+.mapas-pool__rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.mapa-op {
+  position: relative; display: grid; gap: 4px; padding: 6px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--color-borde, #d9dce3); background: var(--color-superficie, #fff);
+  img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; }
+  input { position: absolute; top: 10px; left: 10px; }
+  span { font-size: 13px; font-weight: 600; }
+}
+.mapa-op--si { border-color: var(--color-primary, #312E81); box-shadow: 0 0 0 1px var(--color-primary, #312E81); }
+.aviso-mapas {
+  margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; font-size: 13px;
+  background: color-mix(in srgb, #F59E0B 12%, transparent); border: 1px solid color-mix(in srgb, #F59E0B 45%, transparent);
+}

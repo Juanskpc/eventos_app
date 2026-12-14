@@ -52,7 +52,7 @@ export class EspacioDelCapitan implements OnDestroy {
   private readonly doc = inject(DOCUMENT);
   private readonly esNavegador = isPlatformBrowser(inject(PLATFORM_ID));
 
-  private readonly slug = this.ruta.snapshot.paramMap.get('slug') ?? '';
+  readonly slug = this.ruta.snapshot.paramMap.get('slug') ?? '';
   private sesion = '';
 
   private readonly _espacio = signal<EspacioCapitan | null>(null);
@@ -216,6 +216,9 @@ export class EspacioDelCapitan implements OnDestroy {
 
   readonly esAleatorio = computed(() => this._espacio()?.evento.seleccion_campeon === 'aleatorio');
   readonly esDraft = computed(() => this._espacio()?.evento.seleccion_campeon === 'draft');
+  /** Valorant con veto de mapas: hay sala de veto por partido. */
+  readonly esVeto = computed(() => this._espacio()?.evento.mapa_modo === 'veto');
+  readonly esValorant = computed(() => this._espacio()?.evento.juego === 'VALORANT');
   readonly esEquipo = computed(() => this._espacio()?.evento.tipo_participante === 'equipo');
   readonly eleccionLibre = computed(() => ['eleccion', 'libre'].includes(this._espacio()?.evento.seleccion_campeon ?? ''));
   /** El juego recién sorteado, para que la tarjeta entre con su animación una sola vez. */
@@ -265,6 +268,21 @@ export class EspacioDelCapitan implements OnDestroy {
       await this.router.navigate(['/e', this.slug, 'draft', r.id_draft]);
     } catch (err: unknown) {
       this._error.set(err instanceof ErrorCapitan ? err.message : 'No pudimos abrir la sala de draft.');
+    } finally {
+      this._trabajando.set(null);
+    }
+  }
+
+  /** La sala de veto de la serie (Valorant): se abre en esta pestaña, como la del draft. */
+  async entrarAlVeto(p: PartidoDelCapitan): Promise<void> {
+    if (this._trabajando() !== null) return;
+    this._trabajando.set(p.id_partido);
+    this._error.set(null);
+    try {
+      const r = p.veto ? { id_veto: p.veto.id_veto } : await this.api.abrirVeto(this.slug, this.sesion, p.id_partido);
+      await this.router.navigate(['/e', this.slug, 'veto', r.id_veto]);
+    } catch (err: unknown) {
+      this._error.set(err instanceof ErrorCapitan ? err.message : 'No pudimos abrir la sala de veto.');
     } finally {
       this._trabajando.set(null);
     }

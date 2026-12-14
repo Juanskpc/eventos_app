@@ -40,6 +40,10 @@ export interface EventoPublico {
   modalidad: string;
   usa_competicion: boolean;
   juego: string | null;
+  /** La clave del juego (LOL, VALORANT…): decide catálogo, salas y textos. */
+  juego_clave?: string | null;
+  /** Valorant: cómo se eligen los mapas. */
+  mapa_modo?: 'veto' | 'aleatorio' | null;
   organizador: string;
   admite_inscripcion: boolean;
 }
@@ -103,6 +107,9 @@ export interface PartidoPublico {
   /** Salas de draft del partido, para «Ver draft en vivo». */
   drafts?: { numero: number; id_draft: number; estado: string }[];
   sorteos?: { numero: number; id_sorteo: number; estado: string }[];
+  /** Valorant: la sala de veto de la serie y los mapas que ya salieron (con el lado de A). */
+  veto?: { id_veto: number; estado: string } | null;
+  mapas?: { numero: number; clave: string; inicio_a: LadoInicio | null }[];
   /** Hay un reclamo abierto sobre el resultado. */
   en_revision?: boolean;
 }
@@ -356,6 +363,55 @@ export interface PartidoDelCapitan {
   drafts?: { numero: number; id_draft: number; estado: string }[];
   sorteos?: { numero: number; id_sorteo: number; estado: string }[];
   campeones?: { numero: number; mio: CampeonPublico; suyo: CampeonPublico }[];
+  /** Valorant: la sala de veto y los mapas, con el lado con el que EMPIEZA este capitán. */
+  veto?: { id_veto: number; estado: string } | null;
+  mapas?: (MapaPublico & { numero: number; mi_inicio: LadoInicio | null })[];
+}
+
+/** Con qué lado empieza un equipo en un mapa de Valorant. */
+export type LadoInicio = 'ataque' | 'defensa';
+
+/** Un mapa del catálogo (hoy, Valorant). */
+export interface MapaPublico {
+  clave: string;
+  nombre?: string;
+  tipo?: 'competitivo' | 'escaramuza';
+  sitios?: string | null;
+  imagen?: string;
+  miniatura?: string;
+}
+
+/** La sala de veto de mapas de una serie de Valorant (2026-12-14). */
+export type LadoVeto = 'a' | 'b';
+export type TipoPasoVeto = 'ban' | 'pick' | 'lado' | 'decisor';
+export interface VistaVeto {
+  id_veto: number;
+  version: number;
+  ahora: string;
+  evento: { slug: string; nombre: string };
+  partido: { fase: string; ronda: number };
+  equipos: Record<LadoVeto, { nombre: string; siembra: number | null }>;
+  prioridad: 'siembra' | 'moneda' | 'staff';
+  mi_lado: LadoVeto | null;
+  mi_previa: string | null;
+  catalogo: MapaPublico[];
+  patrocinadores: { nombre: string; logo_url: string | null; enlace_url: string | null; nivel: string | null }[];
+  estado: 'espera' | 'en_curso' | 'terminado' | 'cancelado';
+  listo_a: boolean;
+  listo_b: boolean;
+  segundos: number;
+  paso: number;
+  total: number;
+  mejor_de: number;
+  pool: string[];
+  libres: string[];
+  pasos: { paso: number; lado: LadoVeto | null; tipo: TipoPasoVeto; mapa: number | null }[];
+  acciones: { paso: number; lado: LadoVeto | null; tipo: TipoPasoVeto; mapa: number | null; clave: string | null; auto: boolean }[];
+  mapas: { numero: number; clave: string | null; elegido_por: LadoVeto | null; decisor: boolean;
+    elige_lado: LadoVeto | null; lado: LadoInicio | null; lado_auto: boolean }[];
+  bans: { lado: LadoVeto; clave: string | null; auto: boolean; paso: number }[];
+  turno: { paso: number; lado: LadoVeto; tipo: TipoPasoVeto; mapa: number | null; vence_en: string;
+    restante_ms: number; cierra_en: string } | null;
 }
 
 /** Un campeón del catálogo (Data Dragon). Solo `clave` es seguro: lo demás puede faltar. */
@@ -367,6 +423,8 @@ export interface CampeonPublico {
   imagen?: string;
   splash?: string;
   retrato?: string;
+  /** Valorant: los colores del fondo del agente. */
+  colores?: string[];
 }
 
 export type LadoDraft = 'azul' | 'rojo';
@@ -376,7 +434,7 @@ export interface VistaSorteo {
   id_sorteo: number;
   version: number;
   ahora: string;
-  evento: { slug: string; nombre: string };
+  evento: { slug: string; nombre: string; juego?: string };
   partido: { fase: string; ronda: number; mejor_de: number; numero: number };
   jugadores: { a: { nombre: string; rango: string | null }; b: { nombre: string; rango: string | null } };
   mi_lado: 'a' | 'b' | null;
@@ -443,6 +501,8 @@ export interface EspacioCapitan {
     /** false: un reporte cierra el partido y el rival puede reclamar con evidencia. */
     confirmacion_rival?: boolean;
     seleccion_campeon?: 'aleatorio' | 'eleccion' | 'draft' | 'libre' | null;
+    juego?: string | null;
+    mapa_modo?: 'veto' | 'aleatorio' | null;
     campeon_rerolls?: number;
     tipo_participante: 'individual' | 'equipo';
     jugadores_titulares: number | null;
@@ -619,14 +679,72 @@ export class EventoPublicoService {
 
   // ── Campeones, reclamos y draft (2026-12-13) ─────────────────────────────
 
-  private catalogo: Promise<CampeonPublico[]> | null = null;
+  private catalogos = new Map<string, Promise<{ campeones: CampeonPublico[]; mapas: MapaPublico[] }>>();
 
-  /** El catálogo entero. Una vez por visita: cambia con cada parche de LoL, no con cada clic. */
-  campeones(): Promise<CampeonPublico[]> {
-    this.catalogo ??= firstValueFrom(
-      this.http.get<Respuesta<{ campeones: CampeonPublico[] }>>(`${environment.publicoUrl}/_/campeones.json`),
-    ).then((r) => r.data.campeones).catch((e) => { this.catalogo = null; throw e; });
-    return this.catalogo;
+  /** El catálogo de un juego (personajes y mapas). Una vez por visita: cambia con cada parche. */
+  private catalogoDe(juego: string): Promise<{ campeones: CampeonPublico[]; mapas: MapaPublico[] }> {
+    const j = (juego || 'LOL').toUpperCase();
+    let p = this.catalogos.get(j);
+    if (!p) {
+      p = firstValueFrom(
+        this.http.get<Respuesta<{ campeones: CampeonPublico[]; mapas?: MapaPublico[] }>>(
+          `${environment.publicoUrl}/_/campeones.json`, { params: { juego: j } }),
+      ).then((r) => ({ campeones: r.data.campeones, mapas: r.data.mapas ?? [] }))
+        .catch((e) => { this.catalogos.delete(j); throw e; });
+      this.catalogos.set(j, p);
+    }
+    return p;
+  }
+
+  /** Los personajes de un juego: campeones de LoL (por defecto) o agentes de Valorant. */
+  campeones(juego = 'LOL'): Promise<CampeonPublico[]> {
+    return this.catalogoDe(juego).then((c) => c.campeones);
+  }
+
+  /** Los mapas de un juego (Valorant). */
+  mapas(juego = 'VALORANT'): Promise<MapaPublico[]> {
+    return this.catalogoDe(juego).then((c) => c.mapas);
+  }
+
+  // ── Veto de mapas (Valorant, 2026-12-14) ─────────────────────────────────
+
+  async abrirVeto(slug: string, sesion: string, idPartido: number): Promise<{ id_veto: number }> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/partidos/${idPartido}/veto`;
+    try {
+      const res = await firstValueFrom(
+        this.http.post<Respuesta<{ id_veto: number }>>(url, {}, { headers: cabecera(sesion) }),
+      );
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos abrir la sala de veto.');
+    }
+  }
+
+  async verVeto(slug: string, idVeto: number, sesion: string | null): Promise<VistaVeto> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/veto/${idVeto}.json`;
+    try {
+      const res = await firstValueFrom(
+        this.http.get<Respuesta<VistaVeto>>(url, sesion ? { headers: cabecera(sesion) } : {}),
+      );
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos cargar la sala de veto.');
+    }
+  }
+
+  async moverVeto(
+    slug: string, sesion: string, idVeto: number, accion: 'listo' | 'accion' | 'marcar',
+    cuerpo: { clave?: string | null; listo?: boolean } = {},
+  ): Promise<VistaVeto> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/veto/${idVeto}/${accion}`;
+    try {
+      const res = await firstValueFrom(
+        this.http.post<Respuesta<VistaVeto>>(url, cuerpo, { headers: cabecera(sesion) }),
+      );
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos registrar la decisión.');
+    }
   }
 
   /** Abre (o devuelve) la sala de sorteo de un juego: el campeón sale cuando los dos están listos. */

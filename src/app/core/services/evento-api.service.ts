@@ -156,6 +156,9 @@ export interface EventoFicha {
   campeon_espejo?: boolean;
   /** Re-roll por jugador y por juego en el sorteo de campeón (0..5). */
   campeon_rerolls?: number;
+  /** Valorant: cómo se eligen los mapas (veto en sala o al azar) y cuáles entran. */
+  mapa_modo?: 'veto' | 'aleatorio' | null;
+  mapa_pool?: string[] | null;
 
   plantilla: string;
   color_primario: string | null;
@@ -361,11 +364,25 @@ export interface PartidoEvento {
   /** Salas de draft abiertas, por juego de la serie. */
   drafts?: { numero: number; id_draft: number; estado: string }[] | null;
   sorteos?: { numero: number; id_sorteo: number; estado: string }[] | null;
+  /** Valorant: la sala de veto de la serie y los mapas sorteados (modo aleatorio). */
+  veto?: { id_veto: number; estado: string } | null;
+  mapas?: { numero: number; clave: string }[] | null;
   reclamos_abiertos?: number;
 }
 
 export type SeleccionCampeon = 'aleatorio' | 'eleccion' | 'draft' | 'libre';
-export type RolCampeon = 'top' | 'jungla' | 'mid' | 'adc' | 'soporte';
+export type RolCampeon = 'top' | 'jungla' | 'mid' | 'adc' | 'soporte'
+  | 'duelista' | 'iniciador' | 'controlador' | 'centinela';
+
+/** Un mapa del catálogo (Valorant). */
+export interface MapaCatalogo {
+  clave: string;
+  nombre: string;
+  tipo: 'competitivo' | 'escaramuza';
+  sitios: string | null;
+  imagen: string;
+  miniatura: string;
+}
 
 export interface Campeon {
   clave: string;
@@ -433,6 +450,8 @@ export interface ListaFases {
     puede_generar: boolean;
     slug?: string;
     seleccion_campeon?: SeleccionCampeon | null;
+    mapa_modo?: 'veto' | 'aleatorio' | null;
+    juego?: string | null;
   };
   formatos: string[];
   fases: Fase[];
@@ -1030,11 +1049,35 @@ export class EventoApiService {
 
   /** El catálogo de campeones (Data Dragon, sincronizado en la base). Se pide una vez. */
   private campeonesCache: Promise<Campeon[]> | null = null;
-  campeones(): Promise<Campeon[]> {
-    this.campeonesCache ??= firstValueFrom(
-      this.http.get<ApiResponse<{ campeones: Campeon[] }>>(`${environment.apiUrl}/catalogo/campeones`),
-    ).then((r) => r.data.campeones).catch((e) => { this.campeonesCache = null; throw e; });
-    return this.campeonesCache;
+  private campeonesPorJuego = new Map<string, Promise<Campeon[]>>();
+  campeones(juego = 'LOL'): Promise<Campeon[]> {
+    if (juego === 'LOL') {
+      this.campeonesCache ??= firstValueFrom(
+        this.http.get<ApiResponse<{ campeones: Campeon[] }>>(`${environment.apiUrl}/catalogo/campeones`),
+      ).then((r) => r.data.campeones).catch((e) => { this.campeonesCache = null; throw e; });
+      return this.campeonesCache;
+    }
+    let p = this.campeonesPorJuego.get(juego);
+    if (!p) {
+      p = firstValueFrom(
+        this.http.get<ApiResponse<{ campeones: Campeon[] }>>(`${environment.apiUrl}/catalogo/campeones`, { params: { juego } }),
+      ).then((r) => r.data.campeones).catch((e) => { this.campeonesPorJuego.delete(juego); throw e; });
+      this.campeonesPorJuego.set(juego, p);
+    }
+    return p;
+  }
+
+  /** Los mapas de un juego (Valorant). Se piden una vez por juego. */
+  private mapasCache = new Map<string, Promise<MapaCatalogo[]>>();
+  mapas(juego = 'VALORANT'): Promise<MapaCatalogo[]> {
+    let p = this.mapasCache.get(juego);
+    if (!p) {
+      p = firstValueFrom(
+        this.http.get<ApiResponse<{ mapas: MapaCatalogo[] }>>(`${environment.apiUrl}/catalogo/campeones`, { params: { juego } }),
+      ).then((r) => r.data.mapas ?? []).catch((e) => { this.mapasCache.delete(juego); throw e; });
+      this.mapasCache.set(juego, p);
+    }
+    return p;
   }
 
   async sortearCampeon(
@@ -1081,6 +1124,25 @@ export class EventoApiService {
       ),
     );
     return res.data;
+  }
+
+  async abrirVeto(idEvento: number, idNegocio: number, idPartido: number): Promise<{ id_veto: number }> {
+    const res = await firstValueFrom(
+      this.http.post<ApiResponse<{ id_veto: number }>>(
+        `${environment.apiUrl}/${idEvento}/partidos/${idPartido}/veto`, { id_negocio: idNegocio },
+      ),
+    );
+    return res.data;
+  }
+
+  async administrarVeto(
+    idEvento: number, idNegocio: number, idVeto: number, accion: 'reiniciar' | 'intercambiar',
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.post<ApiResponse<unknown>>(
+        `${environment.apiUrl}/${idEvento}/vetos/${idVeto}/${accion}`, { id_negocio: idNegocio },
+      ),
+    );
   }
 
   async administrarDraft(

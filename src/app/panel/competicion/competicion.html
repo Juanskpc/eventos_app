@@ -407,6 +407,26 @@
                       }
                     </ul>
                   }
+                  @if (p.veto; as vt) {
+                    <ul class="partido__salas">
+                      <li>
+                        <a class="enlace" [href]="urlVeto(vt.id_veto)" target="_blank" rel="noopener">
+                          Veto de mapas · {{ vt.estado === 'terminado' ? 'terminado' : vt.estado === 'en_curso' ? 'en vivo' : 'esperando a los capitanes' }}
+                        </a>
+                        @if (puedeCerrar() && !p.cerrado) {
+                          @if (vt.estado !== 'espera') {
+                            <button class="enlace" type="button" [disabled]="trabajando()" (click)="administrarVeto(vt.id_veto, 'reiniciar')">Reiniciar</button>
+                          }
+                          @if (vt.estado !== 'terminado') {
+                            <button class="enlace" type="button" [disabled]="trabajando()" (click)="administrarVeto(vt.id_veto, 'intercambiar')">Cambiar quién abre</button>
+                          }
+                        }
+                      </li>
+                    </ul>
+                  }
+                  @if (mapaModo() === 'aleatorio' && p.mapas?.length) {
+                    <p class="partido__mapas">Mapas: @for (m of p.mapas; track m.numero) { {{ m.numero }}. {{ nombreMapa(m.clave) }}{{ $last ? '' : ' · ' }} }</p>
+                  }
                   @if (seleccion() === 'draft' && p.drafts?.length) {
                     <ul class="partido__salas">
                       @for (d of p.drafts; track d.id_draft) {
@@ -540,6 +560,9 @@
                               </button>
                             }
                           }
+                        }
+                        @if (mapaModo() === 'veto' && !p.cerrado && !p.veto && p.nombre_a && p.nombre_b) {
+                          <button class="enlace" type="button" [disabled]="trabajando()" (click)="abrirVeto(p)">Sala de veto de mapas</button>
                         }
                         @if (seleccion() === 'draft' && !p.cerrado) {
                           <button class="enlace" type="button" [disabled]="trabajando()" (click)="abrirSala(p)">

@@ -598,7 +598,7 @@
               }
             }
           </div>
-          @if (s.partido.en_revision || s.partido.campeones?.length || s.partido.drafts?.length) {
+          @if (s.partido.en_revision || s.partido.campeones?.length || s.partido.drafts?.length || s.partido.veto || s.partido.mapas?.length) {
             <div class="cruce__extra">
               @if (s.partido.en_revision) { <span class="cruce__revision">Resultado en revisión</span> }
               @for (c of s.partido.campeones ?? []; track c.numero) {
@@ -616,6 +616,20 @@
                 <a class="cruce__draft" [class.cruce__draft--vivo]="d.estado === 'en_curso'"
                    [routerLink]="['/e', slugActual(), 'draft', d.id_draft]">
                   {{ d.estado === 'en_curso' ? 'Draft en vivo' : d.estado === 'terminado' ? 'Ver draft' : 'Sala de draft' }}{{ s.partido.mejor_de > 1 ? ' · J' + d.numero : '' }}
+                </a>
+              }
+              @for (m of s.partido.mapas ?? []; track m.numero) {
+                @if (mapaPub(m.clave); as mp) {
+                  <span class="cruce__mapa" [attr.title]="'Mapa ' + m.numero">
+                    @if (mp.miniatura) { <img [src]="mp.miniatura" alt="" width="40" height="22"> }
+                    {{ mp.nombre }}
+                  </span>
+                }
+              }
+              @if (s.partido.veto; as vt) {
+                <a class="cruce__draft" [class.cruce__draft--vivo]="vt.estado === 'en_curso'"
+                   [routerLink]="['/e', slugActual(), 'veto', vt.id_veto]">
+                  {{ vt.estado === 'en_curso' ? 'Veto en vivo' : vt.estado === 'terminado' ? 'Ver veto' : 'Sala de veto' }}
                 </a>
               }
             </div>
@@ -964,7 +978,7 @@
                   {{ c.etiqueta }}@if (c.obligatorio) {<span class="campo__req" aria-hidden="true">*</span>}
                 </label>
                 @if (c.tipo === 'rango') {
-                  <ev-selector-rango [valor]="valorCampo(c.clave)" [etiqueta]="c.etiqueta"
+                  <ev-selector-rango [valor]="valorCampo(c.clave)" [etiqueta]="c.etiqueta" [juego]="pagina()?.evento?.juego_clave"
                                      (cambio)="escribir(c.clave, $event)" />
                 } @else if (c.tipo === 'contenido') {
                   <ev-caja-contenido [valor]="valorCampo(c.clave)" [slug]="slugActual()" [etiqueta]="c.etiqueta"
@@ -1015,7 +1029,7 @@
                            [value]="j.nombre" (input)="escribirJugador(i, $any($event.target).value)">
                     @for (c of camposJugador(); track c.clave) {
                       @if (c.tipo === 'rango') {
-                        <ev-selector-rango class="jugador__rango" [valor]="valorJugador(i, c.clave)"
+                        <ev-selector-rango class="jugador__rango" [valor]="valorJugador(i, c.clave)" [juego]="pagina()?.evento?.juego_clave"
                                            [etiqueta]="puestoJugador(i) + ': ' + c.etiqueta"
                                            [placeholder]="c.etiqueta + (c.obligatorio ? ' *' : '')"
                                            (cambio)="escribirDatoJugador(i, c.clave, $event)" />

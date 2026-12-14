@@ -1,0 +1,200 @@
+@if (cargando() && !vista()) {
+  <div class="estado"><p>Entrando a la sala…</p></div>
+} @else if (!vista()) {
+  <div class="estado">
+    <p>{{ error() || 'No encontramos esta sala.' }}</p>
+    <a class="enlace" [routerLink]="['/e', slug]">Ir al torneo</a>
+  </div>
+} @else if (vista(); as v) {
+<div class="sala" [attr.data-estado]="v.estado">
+
+  <!-- ══ CABECERA ═════════════════════════════════════════════════════ -->
+  <header class="cab">
+    <div class="cab__evento">
+      <ev-marca-sala parte="logo" />
+      <span class="cab__barra" aria-hidden="true"></span>
+      <a class="cab__volver" [routerLink]="esCapitan() ? ['/e', slug, 'yo'] : ['/e', slug]">← {{ v.evento.nombre }}</a>
+      <span class="cab__partido">{{ v.partido.fase }} · Veto de mapas · Mejor de {{ v.mejor_de }}</span>
+    </div>
+    <div class="cab__derecha">
+      @if (v.estado !== 'terminado') { <span class="vivo"><i></i>En vivo</span> }
+      @if (v.mi_lado) { <span class="cab__lado" [attr.data-lado]="v.mi_lado">Eres el equipo {{ v.mi_lado === 'a' ? 'A' : 'B' }}</span> }
+      <button class="cab__boton" type="button" (click)="sonido.alternar()" [attr.aria-pressed]="sonido.encendido()">
+        {{ sonido.encendido() ? 'Sonido: sí' : 'Sonido: no' }}
+      </button>
+      <button class="cab__boton" type="button" (click)="copiarEnlace()">Compartir</button>
+    </div>
+  </header>
+
+  <!-- ══ MARCADOR: los dos equipos y el reloj ════════════════════════ -->
+  <section class="marcador">
+    <div class="equipo" data-lado="a" [class.equipo--turno]="turno()?.lado === 'a'">
+      <span class="equipo__marca">Equipo A</span>
+      <h1 class="equipo__nombre">{{ v.equipos.a.nombre }}</h1>
+    </div>
+    <div class="reloj" [attr.data-lado]="turno()?.lado">
+      @switch (v.estado) {
+        @case ('espera') { <p class="reloj__fase">Esperando a los dos capitanes</p> }
+        @case ('terminado') { <p class="reloj__fase">Veto terminado</p> }
+        @default {
+          <p class="reloj__fase">Paso {{ v.paso + 1 }} de {{ v.total }}</p>
+          <p class="reloj__num" [class.reloj__num--final]="segundos() <= 10">{{ segundos() }}</p>
+          <p class="reloj__quien">{{ titulo() }}</p>
+          <span class="reloj__barra"><i [style.transform]="'scaleX(' + fraccion() + ')'"></i></span>
+        }
+      }
+    </div>
+    <div class="equipo equipo--b" data-lado="b" [class.equipo--turno]="turno()?.lado === 'b'">
+      <span class="equipo__marca">Equipo B</span>
+      <h1 class="equipo__nombre">{{ v.equipos.b.nombre }}</h1>
+    </div>
+  </section>
+
+  <!-- ══ LOS PASOS, en el orden del reglamento ═══════════════════════ -->
+  <ol class="pasos" aria-label="Orden del veto">
+    @for (p of pasos(); track p.paso) {
+      <li class="paso" [attr.data-lado]="p.lado" [attr.data-tipo]="p.tipo" [class.paso--hecho]="p.hecho" [class.paso--actual]="p.actual">
+        <span class="paso__quien">{{ p.lado ? p.lado.toUpperCase() : '—' }}</span>
+        <span class="paso__que">
+          @switch (p.tipo) {
+            @case ('ban') { Bloquea }
+            @case ('pick') { Elige mapa {{ p.mapa }} }
+            @case ('lado') { Lado del {{ p.mapa }} }
+            @case ('decisor') { Decisivo }
+          }
+        </span>
+        @if (p.mapa_hecho) { <span class="paso__valor">{{ p.mapa_hecho.nombre }}</span> }
+        @else if (p.tipo === 'lado' && p.valor) { <span class="paso__valor">{{ p.valor === 'ataque' ? 'Ataque' : 'Defensa' }}</span> }
+      </li>
+    }
+  </ol>
+
+  <!-- ══ EL CENTRO ═══════════════════════════════════════════════════ -->
+  <section class="centro">
+    <ev-marca-sala parte="agua" />
+
+    @if (revelado(); as r) {
+      <div class="jugada" [attr.data-lado]="r.lado" [attr.data-tipo]="r.tipo" aria-live="assertive">
+        <div class="jugada__carta">
+          @if (r.mapa?.imagen) { <img class="jugada__arte" [src]="r.mapa!.imagen" alt=""> }
+          @if (r.tipo === 'ban') { <span class="jugada__tachon" aria-hidden="true"></span> }
+          <span class="jugada__brillo" aria-hidden="true"></span>
+        </div>
+        <p class="jugada__que">
+          @switch (r.tipo) {
+            @case ('ban') { {{ r.equipo }} bloquea }
+            @case ('pick') { {{ r.equipo }} elige el mapa {{ r.numero }} }
+            @case ('lado') { {{ r.equipo }} empieza en {{ r.lado_inicio === 'ataque' ? 'ataque' : 'defensa' }} }
+          }
+        </p>
+        <p class="jugada__nombre">{{ r.mapa?.nombre }}</p>
+        @if (r.auto) { <p class="jugada__auto">se acabó el tiempo</p> }
+      </div>
+    }
+
+    @if (v.estado === 'espera') {
+      <div class="listo">
+        <p class="listo__titulo">El veto empieza cuando los dos capitanes estén listos</p>
+        <p class="listo__nota">{{ prioridadTexto() }} En cada turno hay {{ v.segundos }} segundos.</p>
+        <div class="listo__estado">
+          <span data-lado="a" [class.ok]="v.listo_a">{{ v.equipos.a.nombre }}: {{ v.listo_a ? 'listo' : 'esperando' }}</span>
+          <span data-lado="b" [class.ok]="v.listo_b">{{ v.equipos.b.nombre }}: {{ v.listo_b ? 'listo' : 'esperando' }}</span>
+        </div>
+        @if (v.mi_lado && !(v.mi_lado === 'a' ? v.listo_a : v.listo_b)) {
+          <button class="boton" type="button" [disabled]="enviando()" (click)="listo()">Estoy listo</button>
+        }
+      </div>
+    }
+
+    @if (v.estado === 'en_curso' && turno()?.tipo === 'lado' && mapaDelLado(); as m) {
+      <!-- Elegir lado: el mapa en grande y los dos lados. -->
+      <div class="lados" [attr.data-lado]="turno()!.lado">
+        @if (m.imagen) { <img class="lados__fondo" [src]="m.imagen" alt=""> }
+        <div class="lados__caja">
+          <p class="lados__mapa">{{ m.nombre }}</p>
+          @if (miTurno()) {
+            <p class="lados__que">¿Con qué lado empieza tu equipo?</p>
+            <div class="lados__botones">
+              <button class="lado-btn" data-valor="ataque" type="button" [disabled]="enviando()" (click)="confirmar('ataque')">Ataque</button>
+              <button class="lado-btn" data-valor="defensa" type="button" [disabled]="enviando()" (click)="confirmar('defensa')">Defensa</button>
+            </div>
+            @if (prorroga()) { <p class="lados__nota">¡Últimos 2 segundos!</p> }
+            @else { <p class="lados__nota">Si se acaba el tiempo, el lado sale al azar.</p> }
+          } @else {
+            <p class="lados__que">{{ nombre(turno()!.lado) }} está eligiendo lado · {{ segundos() }} s</p>
+          }
+        </div>
+      </div>
+    } @else if (v.estado !== 'espera') {
+      <div class="mapas" [class.mapas--mi-turno]="miTurno()" [class.mapas--pocos]="cartas().length <= 7" [style.--n]="cartas().length">
+        @if (!revelado() && esperaRival(); as er) {
+          <div class="espera-rival" [attr.data-lado]="er.lado" role="status">
+            <span class="espera-rival__pulso" aria-hidden="true"></span>
+            <p class="espera-rival__equipo">{{ er.equipo }}</p>
+            <p class="espera-rival__que">{{ er.que }}</p>
+            <p class="espera-rival__reloj">{{ segundos() }} s</p>
+          </div>
+        }
+        @for (c of cartas(); track c.mapa.clave) {
+          <button class="mapa" type="button" [attr.data-estado]="c.estado" [attr.data-lado]="c.por"
+                  [class.mapa--elegido]="elegido() === c.mapa.clave"
+                  [class.mapa--apagado]="!!esperaRival() && c.estado === 'libre'"
+                  [disabled]="!miTurno() || c.estado !== 'libre'" (click)="tocar(c)">
+            @if (c.mapa.imagen) { <img class="mapa__arte" [src]="c.mapa.imagen" [alt]="c.mapa.nombre" loading="lazy"> }
+            @if (c.estado === 'bloqueado') { <span class="mapa__tachon" aria-hidden="true"></span> }
+            <span class="mapa__pie">
+              <span class="mapa__nombre">{{ c.mapa.nombre }}</span>
+              <span class="mapa__estado">
+                @switch (c.estado) {
+                  @case ('bloqueado') { Bloqueado · {{ nombre(c.por) }}{{ c.auto ? ' (al azar)' : '' }} }
+                  @case ('elegido') { Mapa {{ c.numero }} · {{ c.decisor ? 'decisivo' : nombre(c.por) }} }
+                  @default { {{ c.mapa.sitios || '' }} }
+                }
+              </span>
+            </span>
+          </button>
+        }
+      </div>
+      @if (miTurno() && turno(); as t) {
+        <div class="confirmar" [attr.data-lado]="t.lado">
+          <p>
+            @if (elegido(); as e) {
+              {{ t.tipo === 'ban' ? 'Bloquear' : 'Elegir como mapa ' + t.mapa }}: <b>{{ mapa(e)?.nombre }}</b>
+              <span class="confirmar__nota">{{ prorroga() ? '¡Últimos 2 segundos!' : 'Si se acaba el tiempo, queda este.' }}</span>
+            } @else {
+              Te toca: {{ t.tipo === 'ban' ? 'toca el mapa que quieres bloquear' : 'toca el mapa ' + t.mapa + ' que quieres jugar' }}.
+            }
+          </p>
+          <button class="boton" type="button" [disabled]="!elegido() || enviando()" (click)="confirmar()">
+            {{ t.tipo === 'ban' ? 'Bloquear' : 'Elegir' }}
+          </button>
+        </div>
+      }
+    }
+  </section>
+
+  <!-- ══ LA SERIE: los mapas que se juegan y con qué lado empieza cada uno ═ -->
+  <section class="serie" aria-label="Mapas de la serie">
+    @for (m of serie(); track m.numero) {
+      <article class="serie__mapa" [class.serie__mapa--vacio]="!m.clave">
+        @if (m.datos?.imagen) { <img class="serie__arte" [src]="m.datos!.imagen" alt="" loading="lazy"> }
+        <div class="serie__texto">
+          <span class="serie__n">Mapa {{ m.numero }}{{ m.decisor ? ' · decisivo' : (m.elegido_por ? ' · elige ' + nombre(m.elegido_por) : '') }}</span>
+          <span class="serie__nombre">{{ m.datos?.nombre || 'Por decidir' }}</span>
+          @if (m.lado) {
+            <span class="serie__lados">
+              <span data-lado="a">{{ v.equipos.a.nombre }}: {{ m.inicio_a === 'ataque' ? 'ataque' : 'defensa' }}</span>
+              <span data-lado="b">{{ v.equipos.b.nombre }}: {{ m.inicio_b === 'ataque' ? 'ataque' : 'defensa' }}</span>
+            </span>
+          } @else if (m.clave) {
+            <span class="serie__lados">Lado: lo elige {{ nombre(m.elige_lado) }}</span>
+          }
+        </div>
+      </article>
+    }
+  </section>
+
+  @if (aviso(); as a) { <p class="aviso" role="status">{{ a }}</p> }
+  @if (error(); as e) { <p class="aviso aviso--mal" role="alert">{{ e }}</p> }
+</div>
+}

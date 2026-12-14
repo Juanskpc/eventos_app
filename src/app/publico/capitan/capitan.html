@@ -88,6 +88,30 @@
            target="_blank" rel="noopener noreferrer">Entrar a la sala</a>
       }
 
+      <!-- VALORANT: los mapas de la serie (del veto o sorteados) y la sala de veto. -->
+      @if ((p.mapas?.length ?? 0) > 0) {
+        <div class="mapas-serie">
+          @for (m of p.mapas!; track m.numero) {
+            <figure class="mapa-serie">
+              @if (m.miniatura || m.imagen) { <img [src]="m.imagen || m.miniatura" [alt]="m.nombre" loading="lazy"> }
+              <figcaption>
+                <small>Mapa {{ m.numero }}</small>
+                <b>{{ m.nombre }}</b>
+                @if (m.mi_inicio) { <span class="mapa-serie__lado" [attr.data-lado]="m.mi_inicio">Empiezas en {{ m.mi_inicio }}</span> }
+              </figcaption>
+            </figure>
+          }
+        </div>
+      }
+      @if (esVeto() && p.rival_definido && !p.cerrado) {
+        <button class="boton" [class.boton--hueco]="p.veto?.estado === 'terminado'" type="button"
+                [disabled]="trabajando() !== null" (click)="entrarAlVeto(p)">
+          {{ trabajando() === p.id_partido ? 'Abriendo…' : (p.veto?.estado === 'terminado' ? 'Ver el veto de mapas' : 'Entrar al veto de mapas') }}
+        </button>
+      } @else if (esVeto() && p.veto) {
+        <a class="enlace" [routerLink]="['/e', slug, 'veto', p.veto.id_veto]">Ver el veto de mapas</a>
+      }
+
       <!-- CAMPEÓN ALEATORIO: lo sorteado, juego a juego; y el botón para el que falta. -->
       @if (esAleatorio() && p.rival_definido) {
         <div class="campeones">
@@ -105,16 +129,16 @@
                   @if (c.suyo.imagen) { <img [src]="c.suyo.imagen" [alt]="c.suyo.nombre" width="72" height="72"> }
                 </figure>
               </div>
-              @if (c.suyo.clave === c.mio.clave) { <p class="campeones__espejo">Espejo: los dos juegan con el mismo campeón</p> }
+              @if (c.suyo.clave === c.mio.clave) { <p class="campeones__espejo">Espejo: los dos juegan con el mismo {{ esValorant() ? 'agente' : 'campeón' }}</p> }
             </div>
           }
           @if (!p.cerrado && (p.campeones?.length ?? 0) < p.mejor_de) {
             <button class="boton boton--hueco" type="button" [disabled]="trabajando() !== null"
                     (click)="sortear(p)">
-              {{ trabajando() === p.id_partido ? 'Abriendo…' : 'Entrar al sorteo de campeón' + (p.mejor_de > 1 ? ' · juego ' + juegoDeSorteo(p) : '') }}
+              {{ trabajando() === p.id_partido ? 'Abriendo…' : 'Entrar al sorteo de ' + (esValorant() ? 'agente' : 'campeón') + (p.mejor_de > 1 ? ' · juego ' + juegoDeSorteo(p) : '') }}
             </button>
             <p class="campeones__ojo">
-              El campeón sale cuando tu rival y tú pulsen «Listo» en la sala.
+              El {{ esValorant() ? 'agente' : 'campeón' }} sale cuando tu rival y tú pulsen «Listo» en la sala.
               @if (esp.evento.campeon_rerolls; as n) { Tienes {{ n }} re-roll por juego. }
             </p>
           }
@@ -124,8 +148,8 @@
       <!-- A ELECCIÓN / LIBRE: la plataforma no interviene, pero lo dice. -->
       @if (eleccionLibre() && p.rival_definido && !p.cerrado) {
         <p class="campeones__ojo">
-          @if (esEquipo()) { Selección libre: cada equipo elige sus campeones en la partida, sin bloqueos de la plataforma. }
-          @else { Campeón a elección: cada uno elige el suyo en la partida, sin restricciones de la plataforma. }
+          @if (esEquipo()) { Selección libre: cada equipo elige sus {{ esValorant() ? 'agentes en la selección de agentes del juego, como en el circuito oficial' : 'campeones en la partida, sin bloqueos de la plataforma' }}. }
+          @else { {{ esValorant() ? 'Agente' : 'Campeón' }} a elección: cada uno elige el suyo en la partida, sin restricciones de la plataforma. }
         </p>
       }
 

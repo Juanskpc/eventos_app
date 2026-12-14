@@ -212,3 +212,8 @@
   .patro--carrusel .patro__lista { animation: none; }
   .patro--carrusel .patro__pista { overflow-x: auto; }
 }
+
+/* Valorant: el retrato del agente es un PNG de cuerpo entero con fondo transparente. Va sobre sus
+   colores, entero y anclado abajo, en vez de recortado a sangre como el arte de LoL. */
+.carta--agente { background: var(--fondo-agente, linear-gradient(160deg, #1b2330, #0d1117)); }
+.carta--agente .carta__arte { object-fit: contain; object-position: center bottom; }

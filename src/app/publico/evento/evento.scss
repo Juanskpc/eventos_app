@@ -1396,3 +1396,9 @@ select.campo__dato option { background: var(--ev-fondo); color: var(--ev-tinta);
   color: var(--ev-acento);
 }
 .llave--sola { max-width: 460px; margin-inline: auto; }
+
+/* Valorant: el mapa de cada juego de la serie. */
+.cruce__mapa {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
+  img { border-radius: 3px; object-fit: cover; }
+}

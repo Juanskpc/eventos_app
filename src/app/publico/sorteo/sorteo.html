@@ -33,8 +33,8 @@
     <ev-marca-sala parte="agua" />
     <p class="escena__titulo">
       @switch (v.estado) {
-        @case ('espera') { Sorteo de campeón · esperando a los dos jugadores }
-        @case ('sorteado') { Sorteo de campeón · {{ v.rerolls ? 're-roll y confirmación' : 'confirmación' }} }
+        @case ('espera') { Sorteo de {{ palabra() }} · esperando a los dos jugadores }
+        @case ('sorteado') { Sorteo de {{ palabra() }} · {{ v.rerolls ? 're-roll y confirmación' : 'confirmación' }} }
         @default { Campeones del juego{{ v.partido.mejor_de > 1 ? ' ' + v.partido.numero : '' }} }
       }
     </p>
@@ -46,7 +46,8 @@
         @let soyYo = v.mi_lado === lado;
         <section class="carta" [attr.data-lado]="lado" [class.carta--mia]="soyYo"
                  [class.carta--gira]="girando(l)" [class.carta--cae]="cayo()[l]"
-                 [class.carta--vacia]="!c">
+                 [class.carta--vacia]="!c" [class.carta--agente]="esValorant()"
+                 [style.--fondo-agente]="c?.colores?.length ? 'linear-gradient(160deg,' + c!.colores!.slice(0, 3).join(',') + ')' : null">
           @if (c?.retrato) {
             <img class="carta__arte" [src]="c!.retrato" [alt]="girando(l) ? '' : c!.nombre">
           } @else {
@@ -84,7 +85,7 @@
               <span class="centro__barra" aria-hidden="true"><i [style.transform]="'scaleX(' + fraccion() + ')'"></i></span>
               <span class="centro__nota">para re-roll o confirmar; al acabar, se juega el que salió</span>
             }
-            @if (v.espejo) { <span class="centro__nota">Espejo: el mismo campeón para los dos</span> }
+            @if (v.espejo) { <span class="centro__nota">Espejo: el mismo {{ palabra() }} para los dos</span> }
           </div>
         }
       }
@@ -97,10 +98,10 @@
         @switch (v.estado) {
           @case ('espera') {
             @if (m === 'a' ? v.listo_a : v.listo_b) {
-              <p class="acciones__que">Listo. El campeón sale cuando tu rival también lo esté.</p>
+              <p class="acciones__que">Listo. El {{ palabra() }} sale cuando tu rival también lo esté.</p>
               <button class="btn btn--hueco" type="button" [disabled]="enviando()" (click)="hacer('listo', false)">Todavía no</button>
             } @else {
-              <p class="acciones__que">Cuando los dos estén listos, el sistema sortea los campeones delante de los dos.</p>
+              <p class="acciones__que">Cuando los dos estén listos, el sistema sortea {{ palabra() === 'agente' ? 'los agentes' : 'los campeones' }} delante de los dos.</p>
               <button class="btn" type="button" [disabled]="enviando()" (click)="hacer('listo')">Estoy listo</button>
             }
           }

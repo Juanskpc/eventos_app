@@ -7,7 +7,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import {
   AcuseInscripcion, CampoFormulario, ErrorDeCampo, ErrorInscripcion, EventoPublicoService,
-  FasePublica, MiembroEnviado, PaginaEvento, PartidoPublico, PatrocinadorPublico, RondaPublica, FaseProxima,
+  FasePublica, MapaPublico, MiembroEnviado, PaginaEvento, PartidoPublico, PatrocinadorPublico, RondaPublica, FaseProxima,
 } from '../../core/services/evento-publico.service';
 import { PLANTILLAS, plantillaDe, tokensDe } from './plantillas';
 import { ICONOS_PREMIO } from './iconos-premio';
@@ -741,10 +741,22 @@ export class EventoPublico implements OnDestroy {
     if (this._campeones().size || !this.esNavegador) return;
     const hay = (p.competicion?.fases ?? []).some((f) =>
       (f.rondas ?? []).some((r) => (r.partidos ?? []).some((x) => (x.campeones ?? []).length)));
+    const juego = p.evento.juego_clave ?? 'LOL';
+    const hayMapas = (p.competicion?.fases ?? []).some((f) =>
+      (f.rondas ?? []).some((r) => (r.partidos ?? []).some((x) => (x.mapas ?? []).length)));
+    if (hayMapas && !this._mapas().size) {
+      this.api.mapas(juego).then((l) => this._mapas.set(new Map(l.map((m) => [m.clave, m])))).catch(() => undefined);
+    }
     if (!hay) return;
-    this.api.campeones()
+    this.api.campeones(juego)
       .then((l) => this._campeones.set(new Map(l.map((c) => [c.clave, c]))))
       .catch(() => undefined);
+  }
+
+  /** Los mapas de Valorant por clave, para la agenda. */
+  private readonly _mapas = signal<Map<string, MapaPublico>>(new Map());
+  mapaPub(clave: string | null | undefined): MapaPublico | null {
+    return clave ? this._mapas().get(clave) ?? null : null;
   }
   readonly hayAgenda = computed(
     () => this.agenda().proximos.length + this.agenda().resultados.length > 0,
