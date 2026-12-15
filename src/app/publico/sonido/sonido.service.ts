@@ -3,6 +3,19 @@ import { isPlatformBrowser } from '@angular/common';
 
 const CLAVE = 'eventos_sonido';
 
+/** La música de las salas de LoL (libre de derechos, 2026-12-14). Ver `arrancarMusica`. */
+const PISTA_LOL = '/audio/fondo_seleccion_lol.mp3';
+/**
+ * La pista va nivelada a -16 LUFS (referencia web) y suena a 0,4 (-8 dB): ~-24 LUFS, un fondo que
+ * se oye sin tapar los efectos ni la llamada del equipo. Se ajusta aquí, sin volver a codificar.
+ */
+const VOLUMEN_MUSICA = 0.4;
+/** Segundos del cruce entre una vuelta y la siguiente: la pista ya se apaga sola en sus últimos 8. */
+const FUNDIDO = 8;
+
+/** Qué suena de fondo: la pista (salas de LoL) o el suspenso sintetizado (el resto). */
+export type FondoSala = 'lol' | 'sintetico';
+
 /**
  * Los sonidos de las salas de draft y de sorteo (2026-12-14). Todo sintetizado con Web Audio:
  * sin archivos que descargar ni licencias de terceros, y cada sonido es una función.
@@ -18,6 +31,8 @@ export class SonidoService {
   private maestro: GainNode | null = null;
   private ambiente: { parar: () => void } | null = null;
   private quiereAmbiente = false;
+  private fondo: FondoSala = 'sintetico';
+  private eco: ConvolverNode | null = null;
 
   readonly encendido = signal(true);
 
@@ -130,15 +145,63 @@ export class SonidoService {
     this.tono(c, { f: 261.63, tipo: 'triangle', desde: 0.05, dura: 1.8, vol: 0.035, ataque: 0.05 });
   }
 
-  /** Te toca: una campana grave, una sola vez. */
+  /**
+   * Te toca: una llamada de corno grave (re y la), el de «Antes de la batalla». El filtro se abre al
+   * crecer, como un metal que entra, y la cola va por el eco de sala grande.
+   */
   turno(): void {
     const c = this.listo(); if (!c) return;
-    this.tono(c, { f: 392, tipo: 'sine', dura: 1.2, vol: 0.12 });
-    this.tono(c, { f: 784.5, tipo: 'sine', dura: 0.6, vol: 0.03 });
+    const t = c.currentTime + 0.02;
+    const largo = 0.7;
+    for (const f of [146.83, 220]) {
+      for (const desafino of [-6, 6]) {
+        const o = c.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = f;
+        o.detune.value = desafino;
+        const filtro = c.createBiquadFilter();
+        filtro.type = 'lowpass';
+        filtro.Q.value = 1.4;
+        filtro.frequency.setValueAtTime(220, t);
+        filtro.frequency.linearRampToValueAtTime(1300, t + largo * 0.55);
+        filtro.frequency.linearRampToValueAtTime(260, t + largo + 0.9);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.1, t + largo * 0.45);
+        g.gain.setValueAtTime(0.1, t + largo * 0.75);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + largo * 0.75 + 0.9);
+        o.connect(filtro).connect(g);
+        g.connect(this.maestro!);
+        const envio = c.createGain();
+        envio.gain.value = 0.6;
+        g.connect(envio).connect(this.salaGrande(c));
+        o.start(t);
+        o.stop(t + largo + 1.2);
+      }
+    }
+  }
+
+  /** Eco de sala grande (4 s), hecho una vez: ruido que decae. */
+  private salaGrande(c: AudioContext): ConvolverNode {
+    if (this.eco) return this.eco;
+    const largo = c.sampleRate * 4;
+    const ir = c.createBuffer(2, largo, c.sampleRate);
+    for (let canal = 0; canal < 2; canal += 1) {
+      const d = ir.getChannelData(canal);
+      for (let i = 0; i < largo; i += 1) d[i] = (Math.random() * 2 - 1) * (1 - i / largo) ** 2.6;
+    }
+    this.eco = c.createConvolver();
+    this.eco.buffer = ir;
+    const vuelta = c.createGain();
+    vuelta.gain.value = 0.55;
+    this.eco.connect(vuelta).connect(this.maestro!);
+    return this.eco;
   }
 
   /** Fondo de la sala: suspenso. Un bajo en tono menor que respira y un pulso lento, como un corazón. */
-  ambienteSi(activo: boolean): void {
+  ambienteSi(activo: boolean, fondo: FondoSala = 'sintetico'): void {
+    if (activo && this.ambiente && fondo !== this.fondo) this.detenerAmbiente(false);
+    this.fondo = fondo;
     this.quiereAmbiente = activo;
     if (activo) this.arrancarAmbiente();
     else this.detenerAmbiente(true);
@@ -147,6 +210,10 @@ export class SonidoService {
   private arrancarAmbiente(): void {
     if (this.ambiente) return;
     const c = this.listo(); if (!c) return;
+    if (this.fondo === 'lol') {
+      this.ambiente = this.arrancarMusica(c);
+      return;
+    }
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, c.currentTime);
     g.gain.exponentialRampToValueAtTime(0.06, c.currentTime + 3);
@@ -185,6 +252,90 @@ export class SonidoService {
         g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
         g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
         [...oscs, lfo].forEach((o) => o.stop(t + 1.3));
+      },
+    };
+  }
+
+  /**
+   * La pista de las salas de LoL, en bucle SIN costura: dos copias del mismo audio. FUNDIDO segundos
+   * antes de que una termine entra la otra desde el principio y se cruzan con un fundido de igual
+   * potencia (seno/coseno), así el volumen no baja a mitad del cruce y no se oye «termina y vuelve».
+   *
+   * Por `timeupdate` y no por un setInterval: con la pestaña en segundo plano el navegador frena los
+   * temporizadores, y el cruce llegaría tarde. Va por Web Audio (y no con `audio.volume`) porque
+   * iOS ignora el volumen de un <audio>.
+   */
+  private arrancarMusica(c: AudioContext): { parar: () => void } {
+    const salida = c.createGain();
+    salida.gain.value = VOLUMEN_MUSICA;
+    salida.connect(c.destination);
+    const curva = (sube: boolean) => {
+      const n = 64;
+      const v = new Float32Array(n);
+      for (let i = 0; i < n; i += 1) {
+        const x = (i / (n - 1)) * (Math.PI / 2);
+        v[i] = Math.max(0.0001, sube ? Math.sin(x) : Math.cos(x));
+      }
+      return v;
+    };
+    const pistas = [0, 1].map(() => {
+      const a = new Audio(PISTA_LOL);
+      a.preload = 'auto';
+      const g = c.createGain();
+      g.gain.value = 0.0001;
+      c.createMediaElementSource(a).connect(g).connect(salida);
+      return { a, g };
+    });
+    let actual = 0;
+    let cruzando = false;
+    let viva = true;
+    const sonar = (a: HTMLAudioElement) => {
+      a.play().catch(() => {
+        // Safari puede negar el play fuera del gesto: se reintenta en el siguiente toque.
+        window.addEventListener('pointerdown', () => { if (viva) void a.play().catch(() => undefined); }, { once: true });
+      });
+    };
+    const cruzar = () => {
+      if (!viva || cruzando) return;
+      cruzando = true;
+      const sale = pistas[actual];
+      const entra = pistas[1 - actual];
+      actual = 1 - actual;
+      const t = c.currentTime;
+      entra.a.currentTime = 0;
+      sonar(entra.a);
+      entra.g.gain.cancelScheduledValues(t);
+      entra.g.gain.setValueCurveAtTime(curva(true), t, FUNDIDO);
+      sale.g.gain.cancelScheduledValues(t);
+      sale.g.gain.setValueCurveAtTime(curva(false), t, FUNDIDO);
+      setTimeout(() => { sale.a.pause(); cruzando = false; }, FUNDIDO * 1000 + 300);
+    };
+    for (const p of pistas) {
+      p.a.addEventListener('timeupdate', () => {
+        if (p !== pistas[actual] || !p.a.duration) return;
+        if (p.a.currentTime >= p.a.duration - FUNDIDO) cruzar();
+      });
+      // Por si el cruce no llegó (pestaña dormida mucho rato): que no se quede en silencio.
+      p.a.addEventListener('ended', () => { if (p === pistas[actual]) { cruzando = false; cruzar(); } });
+    }
+    // Primera vuelta: entra suave en 3 s.
+    const t0 = c.currentTime;
+    pistas[0].g.gain.setValueAtTime(0.0001, t0);
+    pistas[0].g.gain.exponentialRampToValueAtTime(1, t0 + 3);
+    sonar(pistas[0].a);
+    return {
+      parar: () => {
+        viva = false;
+        const t = c.currentTime;
+        for (const p of pistas) {
+          p.g.gain.cancelScheduledValues(t);
+          p.g.gain.setValueAtTime(Math.max(0.0001, p.g.gain.value), t);
+          p.g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+        }
+        setTimeout(() => {
+          for (const p of pistas) { p.a.pause(); p.a.removeAttribute('src'); p.a.load(); }
+          salida.disconnect();
+        }, 1600);
       },
     };
   }

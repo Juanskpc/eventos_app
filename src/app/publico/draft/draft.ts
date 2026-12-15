@@ -278,7 +278,7 @@ export class SalaDeDraft implements OnDestroy {
       this.mostrarJugada(v, nuevos);
     }
     // Sonidos: el fondo mientras la sala está viva, y un aviso cuando empieza mi turno.
-    this.sonido.ambienteSi(v.estado === 'espera' || v.estado === 'en_curso');
+    this.sonido.ambienteSi(v.estado === 'espera' || v.estado === 'en_curso', 'lol');
     const miTurnoAhora = v.estado === 'en_curso' && !!v.turno && v.turno.lado === v.mi_lado;
     if (miTurnoAhora && anterior?.turno?.paso !== v.turno?.paso && !this.primeraCarga) this.sonido.turno();
     this.primeraCarga = false;

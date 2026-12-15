@@ -157,7 +157,8 @@ export class SalaDeSorteo implements OnDestroy {
     if (anterior && anterior.version === v.version && anterior.mi_lado === v.mi_lado
         && anterior.espejo === v.espejo && anterior.rerolls === v.rerolls) return;
     this.vista.set(v);
-    this.sonido.ambienteSi(v.estado !== 'cerrado');
+    // La pista es la de LoL; Valorant sigue con el fondo sintetizado.
+    this.sonido.ambienteSi(v.estado !== 'cerrado', v.evento.juego === 'VALORANT' ? 'sintetico' : 'lol');
     for (const lado of ['a', 'b'] as const) {
       const clave = v[`campeon_${lado}`]?.clave ?? null;
       if (clave && clave !== this.vistos[lado] && !this.primera) this.girar(lado);
