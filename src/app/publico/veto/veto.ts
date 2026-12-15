@@ -137,6 +137,9 @@ export class SalaDeVeto implements OnDestroy {
     return `${quien} elige lado en ${m?.nombre ?? `el mapa ${t.mapa}`}`;
   });
 
+  /** «equipo» o «jugador»: en un 1v1 no hay equipos. */
+  readonly quien = computed(() => (this.vista()?.evento.individual ? 'jugador' : 'equipo'));
+
   /** El aviso del centro mientras decide el otro equipo (o mirando como público). */
   readonly esperaRival = computed(() => {
     const v = this.vista();

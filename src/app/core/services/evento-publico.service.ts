@@ -388,7 +388,7 @@ export interface VistaVeto {
   id_veto: number;
   version: number;
   ahora: string;
-  evento: { slug: string; nombre: string };
+  evento: { slug: string; nombre: string; individual?: boolean };
   partido: { fase: string; ronda: number };
   equipos: Record<LadoVeto, { nombre: string; siembra: number | null }>;
   prioridad: 'siembra' | 'moneda' | 'staff';

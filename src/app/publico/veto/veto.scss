@@ -147,7 +147,7 @@ p { margin: 0; }
   display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px;
 }
 .mapa {
-  position: relative; overflow: hidden; aspect-ratio: 16 / 9; padding: 0;
+  position: relative; min-width: 0; overflow: hidden; aspect-ratio: 16 / 9; padding: 0;
   border-radius: var(--d-radio); border: 2px solid var(--d-linea); background: var(--d-superficie);
   font: inherit; color: inherit; text-align: left; cursor: default;
   transition: transform 160ms var(--ease-out), border-color 160ms ease, filter 250ms ease;
@@ -272,7 +272,7 @@ p { margin: 0; }
 .jugada__auto { font-size: 13px; color: var(--ev-tinta-2); }
 
 /* ── La serie ─────────────────────────────────────────────────────── */
-.serie { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.serie { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px; }
 .serie__mapa {
   position: relative; overflow: hidden; display: flex; align-items: flex-end; min-height: 120px;
   border-radius: var(--d-radio); border: 1px solid var(--d-linea); background: var(--d-superficie);
@@ -298,7 +298,7 @@ p { margin: 0; }
   .marcador { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .serie { grid-template-columns: 1fr; }
   .reloj { grid-column: 1 / -1; grid-row: 1; }
-  .mapas { grid-template-columns: repeat(2, 1fr); }
+  .mapas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mapa__nombre { font-size: 16px; }
 }
 

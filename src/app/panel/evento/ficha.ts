@@ -278,16 +278,16 @@ export class PanelEventoFicha {
   );
 
   /** Los tipos, con el nombre que el organizador entiende. */
-  readonly tiposDeCampo = [
+  readonly tiposDeCampo = computed(() => [
     { valor: 'texto', etiqueta: 'Texto' },
     { valor: 'seleccion', etiqueta: 'Lista para elegir' },
     { valor: 'numero', etiqueta: 'Número' },
     { valor: 'email', etiqueta: 'Correo' },
     { valor: 'telefono', etiqueta: 'Teléfono' },
     { valor: 'casilla', etiqueta: 'Casilla de aceptación' },
-    { valor: 'rango', etiqueta: 'Rango de LoL (con emblemas)' },
+    { valor: 'rango', etiqueta: `Rango de ${this.esValorant() ? 'Valorant' : 'LoL'} (con emblemas)` },
     { valor: 'contenido', etiqueta: 'Texto con imágenes (pegar capturas)' },
-  ];
+  ]);
 
   /** En un torneo individual no hay roster, así que «por jugador» no tiene dónde preguntarse. */
   readonly admitePorJugador = computed(() => this.form().tipo_participante === 'equipo');

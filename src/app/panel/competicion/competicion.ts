@@ -95,6 +95,8 @@ export class PanelCompeticion {
 
   readonly seleccion = computed(() => this.evento()?.seleccion_campeon ?? null);
   readonly mapaModo = computed(() => this.evento()?.mapa_modo ?? null);
+  /** El veto de mapas sigue el reglamento de VCT, que solo define Bo1, Bo3 y Bo5. */
+  readonly seriesPosibles = computed(() => (this.mapaModo() === 'veto' ? ['1', '3', '5'] : ['1', '3', '5', '7']));
   private readonly mapasPorClave = signal<Map<string, MapaCatalogo>>(new Map());
   nombreMapa(clave: string): string {
     return this.mapasPorClave().get(clave)?.nombre ?? clave;

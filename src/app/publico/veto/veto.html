@@ -18,7 +18,7 @@
     </div>
     <div class="cab__derecha">
       @if (v.estado !== 'terminado') { <span class="vivo"><i></i>En vivo</span> }
-      @if (v.mi_lado) { <span class="cab__lado" [attr.data-lado]="v.mi_lado">Eres el equipo {{ v.mi_lado === 'a' ? 'A' : 'B' }}</span> }
+      @if (v.mi_lado) { <span class="cab__lado" [attr.data-lado]="v.mi_lado">Eres el {{ quien() }} {{ v.mi_lado === 'a' ? 'A' : 'B' }}</span> }
       <button class="cab__boton" type="button" (click)="sonido.alternar()" [attr.aria-pressed]="sonido.encendido()">
         {{ sonido.encendido() ? 'Sonido: sí' : 'Sonido: no' }}
       </button>
@@ -29,7 +29,7 @@
   <!-- ══ MARCADOR: los dos equipos y el reloj ════════════════════════ -->
   <section class="marcador">
     <div class="equipo" data-lado="a" [class.equipo--turno]="turno()?.lado === 'a'">
-      <span class="equipo__marca">Equipo A</span>
+      <span class="equipo__marca">{{ quien() }} A</span>
       <h1 class="equipo__nombre">{{ v.equipos.a.nombre }}</h1>
     </div>
     <div class="reloj" [attr.data-lado]="turno()?.lado">
@@ -45,7 +45,7 @@
       }
     </div>
     <div class="equipo equipo--b" data-lado="b" [class.equipo--turno]="turno()?.lado === 'b'">
-      <span class="equipo__marca">Equipo B</span>
+      <span class="equipo__marca">{{ quien() }} B</span>
       <h1 class="equipo__nombre">{{ v.equipos.b.nombre }}</h1>
     </div>
   </section>
@@ -113,7 +113,7 @@
         <div class="lados__caja">
           <p class="lados__mapa">{{ m.nombre }}</p>
           @if (miTurno()) {
-            <p class="lados__que">¿Con qué lado empieza tu equipo?</p>
+            <p class="lados__que">¿Con qué lado {{ v.evento.individual ? 'empiezas' : 'empieza tu equipo' }}?</p>
             <div class="lados__botones">
               <button class="lado-btn" data-valor="ataque" type="button" [disabled]="enviando()" (click)="confirmar('ataque')">Ataque</button>
               <button class="lado-btn" data-valor="defensa" type="button" [disabled]="enviando()" (click)="confirmar('defensa')">Defensa</button>

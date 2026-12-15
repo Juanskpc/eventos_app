@@ -274,9 +274,11 @@ export class EspacioDelCapitan implements OnDestroy {
   }
 
   /** La sala de veto de la serie (Valorant): se abre en esta pestaña, como la del draft. */
+  readonly abriendoVeto = signal<number | null>(null);
   async entrarAlVeto(p: PartidoDelCapitan): Promise<void> {
     if (this._trabajando() !== null) return;
     this._trabajando.set(p.id_partido);
+    this.abriendoVeto.set(p.id_partido);
     this._error.set(null);
     try {
       const r = p.veto ? { id_veto: p.veto.id_veto } : await this.api.abrirVeto(this.slug, this.sesion, p.id_partido);
@@ -284,6 +286,7 @@ export class EspacioDelCapitan implements OnDestroy {
     } catch (err: unknown) {
       this._error.set(err instanceof ErrorCapitan ? err.message : 'No pudimos abrir la sala de veto.');
     } finally {
+      this.abriendoVeto.set(null);
       this._trabajando.set(null);
     }
   }

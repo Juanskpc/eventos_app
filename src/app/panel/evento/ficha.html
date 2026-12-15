@@ -438,7 +438,7 @@
                 <span>Tipo</span>
                 <select [disabled]="!puedeEditar()" [ngModel]="c.tipo" [name]="'tipo' + i"
                         (ngModelChange)="editarCampo(i, 'tipo', $event)">
-                  @for (tipo of tiposDeCampo; track tipo.valor) {
+                  @for (tipo of tiposDeCampo(); track tipo.valor) {
                     <option [value]="tipo.valor" [selected]="c.tipo === tipo.valor">{{ tipo.etiqueta }}</option>
                   }
                 </select>
@@ -698,7 +698,7 @@
         </div>
         <p class="nota">
           @switch (form().seleccion_campeon) {
-            @case ('aleatorio') { Cada juego de cada partido sortea su campeón. Lo puede pedir cualquiera de los dos jugadores una vez; volver a sortear solo puedes tú. }
+            @case ('aleatorio') { Cada juego de cada partido sortea su {{ esValorant() ? 'agente' : 'campeón' }}. Lo puede pedir cualquiera de los dos jugadores una vez; volver a sortear solo puedes tú. }
             @case ('draft') { Cada partido tiene su sala: los capitanes bloquean y eligen por turnos de 30 segundos, y el público lo ve en vivo. }
             @case ('libre') { {{ esValorant() ? 'Como en el circuito oficial: los agentes se eligen en la selección del juego, los dos equipos a la vez. La plataforma hace el veto de mapas.' : 'Cada equipo elige en el juego, sin pasar por la plataforma.' }} }
             @case ('eleccion') { Cada jugador elige su campeón en el juego. }

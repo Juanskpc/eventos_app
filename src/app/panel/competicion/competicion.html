@@ -625,7 +625,7 @@
       <span>Mejor de</span>
       <select [ngModel]="f.mejor_de" name="mejorDe"
               (ngModelChange)="destino === 'nueva' ? campoNueva('mejor_de', $event) : campoConfig('mejor_de', $event)">
-        @for (n of ['1', '3', '5', '7']; track n) {
+        @for (n of seriesPosibles(); track n) {
           <option [value]="n" [selected]="n === f.mejor_de">Bo{{ n }}</option>
         }
       </select>
@@ -657,7 +657,7 @@
         <select [ngModel]="f.mejor_de_semifinal" name="mejorDeSemi"
                 (ngModelChange)="destino === 'nueva' ? campoNueva('mejor_de_semifinal', $event) : campoConfig('mejor_de_semifinal', $event)">
           <option value="" [selected]="!f.mejor_de_semifinal">Igual que la fase</option>
-          @for (n of ['1', '3', '5', '7']; track n) {
+          @for (n of seriesPosibles(); track n) {
             <option [value]="n" [selected]="n === f.mejor_de_semifinal">Bo{{ n }}</option>
           }
         </select>
@@ -668,7 +668,7 @@
         <select [ngModel]="f.mejor_de_final" name="mejorDeFinal"
                 (ngModelChange)="destino === 'nueva' ? campoNueva('mejor_de_final', $event) : campoConfig('mejor_de_final', $event)">
           <option value="" [selected]="!f.mejor_de_final">Igual que la fase</option>
-          @for (n of ['1', '3', '5', '7']; track n) {
+          @for (n of seriesPosibles(); track n) {
             <option [value]="n" [selected]="n === f.mejor_de_final">Bo{{ n }}</option>
           }
         </select>

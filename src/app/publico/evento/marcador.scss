@@ -53,9 +53,16 @@
 /* El cierre de las inscripciones, grande: lo que se mira de reojo mientras se decide. */
 .panel-cierre {
   display: grid; gap: 14px;
+  container-type: inline-size;
   padding: clamp(18px, 2vw, 30px);
   @include m.marco-vivo(var(--ev-superficie));
   box-shadow: var(--ev-sombra), 0 0 80px -40px var(--ev-brillo);
+}
+/* En la inscripción el marcador vive en una columna, no a lo ancho: las cifras se miden por su caja
+   (cqi) y no por la ventana (vw). Con vw, a 1280 px la cuarta casilla quedaba debajo del formulario. */
+.panel-cierre .marcador--grande {
+  .marcador__casilla b { font-size: clamp(30px, 11cqi, 120px); }
+  .marcador__dos { font-size: clamp(22px, 7cqi, 80px); }
 }
 .panel-cierre__rotulo {
   display: flex; align-items: center; gap: 10px;

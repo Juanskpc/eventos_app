@@ -106,7 +106,7 @@
       @if (esVeto() && p.rival_definido && !p.cerrado) {
         <button class="boton" [class.boton--hueco]="p.veto?.estado === 'terminado'" type="button"
                 [disabled]="trabajando() !== null" (click)="entrarAlVeto(p)">
-          {{ trabajando() === p.id_partido ? 'Abriendo…' : (p.veto?.estado === 'terminado' ? 'Ver el veto de mapas' : 'Entrar al veto de mapas') }}
+          {{ abriendoVeto() === p.id_partido ? 'Abriendo…' : (p.veto?.estado === 'terminado' ? 'Ver el veto de mapas' : 'Entrar al veto de mapas') }}
         </button>
       } @else if (esVeto() && p.veto) {
         <a class="enlace" [routerLink]="['/e', slug, 'veto', p.veto.id_veto]">Ver el veto de mapas</a>
@@ -194,8 +194,11 @@
         </div>
       }
 
-      <!-- REPORTAR: dos cifras y un botón. -->
-      @if (p.puede_reportar) {
+      <!-- REPORTAR: dos cifras y un botón. Con veto de mapas, primero el veto (el backend
+           tampoco deja: FALTA_VETO); el botón no se ofrece para no invitar a un error. -->
+      @if (p.puede_reportar && esVeto() && p.veto?.estado !== 'terminado') {
+        <p class="campeones__ojo">El resultado se escribe cuando termine el veto de mapas.</p>
+      } @else if (p.puede_reportar) {
         @if (reportando() === p.id_partido) {
           <form class="marcador" (submit)="$event.preventDefault(); enviarReporte(p)">
             <div class="marcador__lado">

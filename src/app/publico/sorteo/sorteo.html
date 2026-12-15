@@ -35,7 +35,7 @@
       @switch (v.estado) {
         @case ('espera') { Sorteo de {{ palabra() }} · esperando a los dos jugadores }
         @case ('sorteado') { Sorteo de {{ palabra() }} · {{ v.rerolls ? 're-roll y confirmación' : 'confirmación' }} }
-        @default { Campeones del juego{{ v.partido.mejor_de > 1 ? ' ' + v.partido.numero : '' }} }
+        @default { {{ esValorant() ? 'Agentes' : 'Campeones' }} del juego{{ v.partido.mejor_de > 1 ? ' ' + v.partido.numero : '' }} }
       }
     </p>
 
@@ -125,7 +125,7 @@
     }
 
     @if (v.estado === 'cerrado') {
-      <p class="acta" aria-label="Campeones que se deben jugar">
+      <p class="acta" [attr.aria-label]="(esValorant() ? 'Agentes' : 'Campeones') + ' que se deben jugar'">
         <b>{{ v.jugadores.a.nombre }}</b> — {{ v.campeon_a?.nombre }}
         <span class="acta__vs">vs</span>
         <b>{{ v.jugadores.b.nombre }}</b> — {{ v.campeon_b?.nombre }}
