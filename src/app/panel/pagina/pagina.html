@@ -148,17 +148,18 @@
   <section class="bloque">
     <h2>Patrocinadores</h2>
     <p class="nota">
-      Salen al final de la página, en el orden de esta lista. El nivel es texto libre: cada
-      organizador llama a los suyos como quiera («Principal», «Oro», «Aliado»).
+      Salen en la página y en las salas en el orden de esta lista, de mayor a menor nivel. El
+      <b>Principal</b> es uno solo y aparece como «Presentado por». Las flechas ordenan dentro
+      del mismo nivel.
     </p>
 
     <div class="patros">
       @for (p of patrocinadores(); track $index; let i = $index; let primero = $first; let ultimo = $last) {
         <div class="patro">
           <div class="patro__orden">
-            <button type="button" class="mini" [disabled]="primero || !puedeEditar()"
+            <button type="button" class="mini" [disabled]="primero || !puedeEditar() || !puedeMover(i, -1)"
                     (click)="moverPatrocinador(i, -1)" aria-label="Subir">↑</button>
-            <button type="button" class="mini" [disabled]="ultimo || !puedeEditar()"
+            <button type="button" class="mini" [disabled]="ultimo || !puedeEditar() || !puedeMover(i, 1)"
                     (click)="moverPatrocinador(i, 1)" aria-label="Bajar">↓</button>
           </div>
           <div class="patro__campos rejilla">
@@ -170,9 +171,16 @@
             </label>
             <label>
               <span>Nivel</span>
-              <input type="text" maxlength="30" placeholder="Principal, Oro…"
-                     [disabled]="!puedeEditar()" [name]="'pv' + i" [ngModel]="p.nivel"
-                     (ngModelChange)="editarPatrocinador(i, 'nivel', $event || null)">
+              <select [disabled]="!puedeEditar()" [name]="'pv' + i"
+                      (change)="cambiarNivel(i, $any($event.target).value || null, $any($event.target))">
+                <option value="" [selected]="!p.nivel">Sin nivel</option>
+                @for (n of niveles; track n.valor) {
+                  <option [value]="n.valor" [selected]="rango(p.nivel) === $index">{{ n.texto }}</option>
+                }
+                @if (nivelLibre(p.nivel)) {
+                  <option [value]="p.nivel" selected>{{ p.nivel }} (anterior)</option>
+                }
+              </select>
             </label>
             <label>
               <span>Enlace</span>

@@ -318,6 +318,55 @@ export class PanelPagina implements AfterViewInit {
     () => JSON.stringify(this.patrocinadores()) !== this.patrocinadoresOriginales(),
   );
 
+  /**
+   * Los niveles, de mayor a menor importancia (2026-12-15). Antes era texto libre y el orden lo
+   * decidía solo la lista; ahora el nivel ordena y las flechas desempatan dentro del mismo nivel.
+   * «Principal» es único: es el que sale como «Presentado por» en las salas y la página.
+   */
+  readonly niveles = [
+    { valor: 'Principal', texto: 'Principal · presenta el torneo' },
+    { valor: 'Oro', texto: 'Oro' },
+    { valor: 'Plata', texto: 'Plata' },
+    { valor: 'Aliado', texto: 'Aliado' },
+    { valor: 'En especie', texto: 'En especie · producto o bono' },
+  ];
+
+  /** Posición del nivel en la escala; lo desconocido (texto libre de antes) va al final. */
+  rango(nivel: string | null): number {
+    const i = this.niveles.findIndex((n) => n.valor.toLowerCase() === (nivel ?? '').trim().toLowerCase());
+    return i < 0 ? this.niveles.length : i;
+  }
+
+  /** Un nivel guardado como texto libre antes del select: se ofrece tal cual para no perderlo. */
+  nivelLibre(nivel: string | null): boolean {
+    return !!nivel && this.rango(nivel) === this.niveles.length;
+  }
+
+  /** El valor de la opción que representa un nivel guardado (insensible a mayúsculas). */
+  valorNivel(nivel: string | null): string {
+    const r = this.rango(nivel);
+    return r < this.niveles.length ? this.niveles[r].valor : (nivel ?? '');
+  }
+
+  cambiarNivel(i: number, nivel: string | null, control?: HTMLSelectElement): void {
+    this.patrocinadores.update((l) => {
+      // Solo hay un principal: si otro lo era, baja a Oro.
+      const lista = l.map((p, j) => {
+        if (j === i) return { ...p, nivel };
+        if (nivel === 'Principal' && this.rango(p.nivel) === 0) return { ...p, nivel: 'Oro' };
+        return p;
+      });
+      // Orden estable por importancia: dentro del mismo nivel se respeta el orden manual.
+      return lista
+        .map((p, j) => ({ p, j }))
+        .sort((a, b) => this.rango(a.p.nivel) - this.rango(b.p.nivel) || a.j - b.j)
+        .map((x) => x.p);
+    });
+    // Las filas van por posición: tras reordenar, el <select> que se tocó a mano seguiría
+    // mostrando lo elegido aunque en esa fila ahora haya otro patrocinador. Se resincroniza.
+    if (control) control.value = this.valorNivel(this.patrocinadores()[i]?.nivel ?? null);
+  }
+
   anadirPatrocinador(): void {
     this.patrocinadores.update((l) => [
       ...l, { nombre: '', logo_url: null, enlace_url: null, nivel: null },
@@ -328,7 +377,15 @@ export class PanelPagina implements AfterViewInit {
     this.patrocinadores.update((l) => l.filter((_, j) => j !== i));
   }
 
+  /** Las flechas mueven dentro del MISMO nivel: entre niveles manda la importancia. */
+  puedeMover(i: number, salto: number): boolean {
+    const l = this.patrocinadores();
+    const destino = i + salto;
+    return destino >= 0 && destino < l.length && this.rango(l[i].nivel) === this.rango(l[destino].nivel);
+  }
+
   moverPatrocinador(i: number, salto: number): void {
+    if (!this.puedeMover(i, salto)) return;
     this.patrocinadores.update((l) => {
       const destino = i + salto;
       if (destino < 0 || destino >= l.length) return l;
