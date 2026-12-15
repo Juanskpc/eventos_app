@@ -23,7 +23,7 @@
   display: grid; gap: 2px;
 
   strong {
-    font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em;
+    font-family: var(--font-display); font-size: 1.875rem; font-weight: 800; letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums; line-height: 1.15;
   }
   strong span { color: var(--p-tinta-2); font-size: 15px; font-weight: 600; }
@@ -86,12 +86,26 @@
 }
 
 .fila {
-  display: grid; grid-template-columns: 1fr auto; gap: 12px 16px; align-items: start;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 12px 16px; align-items: start;
   align-content: start;
   padding: 14px var(--spacing-lg);
   background: var(--p-panel); border: 1px solid var(--p-borde); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast);
+
+  &:hover { border-color: var(--color-border-strong); }
+  /* Lo que se despliega debajo (enlace, motivo, edición) ocupa la fila entera. */
+  > :not(.fila__avatar):not(.fila__quien):not(.fila__acciones) { grid-column: 1 / -1; }
 }
+/* La inicial del jugador, en la placa de su «tarjeta de jugador». */
+.fila__avatar {
+  display: grid; place-items: center;
+  width: 40px; height: 40px; border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--p-primario-tenue), var(--p-tenue-2));
+  border: 1px solid var(--p-primario-borde);
+  color: var(--p-acento-texto);
+  font-family: var(--font-display); font-size: 18px; font-weight: 800;
+}
+.fila__sep { width: 1px; height: 20px; background: var(--p-borde); margin: 0 4px; }
 /* Una baja sigue en la lista —rechazada y cancelada son datos, no basura— pero no compite por la
    atención con quien sí va a jugar. */
 .fila--baja { opacity: 0.66; }
@@ -188,7 +202,8 @@
 /* A 700 px las acciones dejan de caber al lado del nombre: pasan debajo, alineadas a la
    izquierda, porque en un móvil el pulgar llega antes al borde izquierdo que al derecho. */
 @media (max-width: 700px) {
-  .fila { grid-template-columns: 1fr; }
+  .fila { grid-template-columns: auto 1fr; }
+  .fila__acciones { grid-column: 1 / -1; }
   .fila__acciones { justify-content: flex-start; }
   .cifras { gap: var(--spacing-lg); padding: var(--spacing-md); }
   .cifras__nota { margin-left: 0; }
@@ -218,5 +233,5 @@
 
 /* La evidencia de un campo «Texto con imágenes»: plegada, que la lista no crezca sola. */
 .fila__evidencia { margin-top: 6px; }
-.fila__evidencia summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--color-primary, #312e81); }
-.fila__evidencia ev-vista-contenido { margin-top: 8px; padding: 10px 12px; border-left: 3px solid var(--color-primary, #312e81); background: rgba(49, 46, 129, .04); }
+.fila__evidencia summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--color-primary); }
+.fila__evidencia ev-vista-contenido { margin-top: 8px; padding: 10px 12px; border-left: 3px solid var(--color-primary); background: var(--p-tenue); }

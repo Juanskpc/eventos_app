@@ -65,28 +65,66 @@
     }
   </div>
 } @else {
+  <!-- Filtros por estado con su cuenta y un buscador: con muchos eventos, lo que se busca es
+       «el que está en juego» o «el que tengo que publicar», no desplazarse hasta encontrarlo. -->
+  <div class="filtros">
+    <div class="filtros__pestanas" role="tablist" aria-label="Filtrar por estado">
+      @for (g of grupos; track g.clave) {
+        @if (g.clave === 'todos' || conteo()[g.clave]) {
+          <button type="button" role="tab" class="pestana" [class.pestana--activa]="filtro() === g.clave"
+                  [class.pestana--vivo]="g.clave === 'vivo'"
+                  [attr.aria-selected]="filtro() === g.clave" (click)="filtro.set(g.clave)">
+            {{ g.texto }} <span class="pestana__n">{{ conteo()[g.clave] }}</span>
+          </button>
+        }
+      }
+    </div>
+    <label class="buscar">
+      <lucide-icon name="search" [size]="16" aria-hidden="true" />
+      <input type="search" placeholder="Buscar por nombre o juego" aria-label="Buscar evento"
+             [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="buscar">
+    </label>
+  </div>
+
+  @if (!visibles().length) {
+    <div class="vacio">
+      <h2>Nada por aquí</h2>
+      <p>Ningún evento coincide con el filtro. Prueba con «Todos» o borra la búsqueda.</p>
+      <button class="boton boton--fantasma" type="button" (click)="filtro.set('todos'); busqueda.set('')">Ver todos</button>
+    </div>
+  }
+
   <ul class="lista">
-    @for (ev of eventos(); track ev.id_evento) {
-      <li class="tarjeta">
-        <!-- El estado va ARRIBA y no al lado del nombre: con el nombre al lado, un título largo
-             lo empujaba a la línea siguiente y en una rejilla de cinco tarjetas quedaba cada uno
-             a una altura distinta. Aquí se lee de un vistazo y siempre en el mismo sitio. -->
-        <div class="tarjeta__cabeza">
-          <span class="chip chip--{{ ev.estado }}">{{ etiqueta(ev.estado) }}</span>
-          <h2><a [routerLink]="['/dashboard', ev.id_evento]">{{ ev.nombre }}</a></h2>
+    @for (ev of visibles(); track ev.id_evento) {
+      <li class="tarjeta" [class.tarjeta--vivo]="ev.estado === 'en_curso'" [attr.data-tono]="tono(ev)">
+        <div class="tarjeta__placa" aria-hidden="true">
+          <span class="tarjeta__sigla">{{ sigla(ev) }}</span>
         </div>
 
-        <p class="tarjeta__meta">
-          {{ ev.modalidad_nombre }}@if (ev.juego || ev.juego_otro) { · {{ ev.juego || ev.juego_otro }} }
-          @if (ev.fecha_inicio) { · {{ ev.fecha_inicio | date: "d 'de' MMMM, h:mm a" }} }
-        </p>
+        <div class="tarjeta__cabeza">
+          <div class="tarjeta__chips">
+            <span class="chip chip--{{ ev.estado }}">{{ etiqueta(ev.estado) }}</span>
+            @if (ev.es_prueba) { <span class="chip">Prueba</span> }
+            @if (ev.visibilidad === 'enlace') { <span class="chip" title="Solo quien tenga el enlace">Con enlace</span> }
+          </div>
+          <h2><a [routerLink]="['/dashboard', ev.id_evento]" class="tarjeta__titulo">{{ ev.nombre }}</a></h2>
+          <p class="tarjeta__meta">
+            <span>{{ ev.juego || ev.juego_otro || ev.modalidad_nombre }}</span>
+            <span class="tarjeta__punto" aria-hidden="true"></span>
+            <span>{{ ev.tipo_participante === 'equipo' ? 'Equipos' : '1 contra 1' }}</span>
+          </p>
+          @if (ev.fecha_inicio) {
+            <p class="tarjeta__fecha">{{ ev.fecha_inicio | date: "EEE d 'de' MMMM · h:mm a" }}</p>
+          }
+        </div>
 
         <!-- El cupo es LO que se mira al entrar. Con tope, la barra lo dice antes que el número. -->
         <div class="cupo">
           <p class="cupo__cifra">
             <strong>{{ ev.confirmados }}</strong>
-            @if (ev.cupo_maximo) { <span>de {{ ev.cupo_maximo }}</span> }
-            <span>confirmados</span>
+            @if (ev.cupo_maximo) { <span class="cupo__de">/ {{ ev.cupo_maximo }}</span> }
+            <span>{{ ev.tipo_participante === 'equipo' ? 'equipos' : 'jugadores' }}</span>
+            @if (lleno(ev)) { <span class="cupo__lleno-txt">Cupo lleno</span> }
           </p>
           @if (ev.cupo_maximo) {
             <div class="cupo__barra" role="img"
@@ -104,27 +142,34 @@
         </div>
 
         <div class="tarjeta__acciones">
-          <a class="enlace" [routerLink]="['/dashboard', ev.id_evento]">Ficha</a>
-          @if (puedeVerParticipantes()) {
-            <a class="enlace" routerLink="/participantes" [queryParams]="{ evento: ev.id_evento }">
-              Participantes
-            </a>
-          }
-          @if (ev.estado === 'inscripcion_cerrada' || ev.estado === 'en_curso' || ev.estado === 'finalizado') {
-            <a class="enlace" routerLink="/competicion" [queryParams]="{ evento: ev.id_evento }">Competición</a>
-          }
-          @if (ev.es_publico) {
-            <a class="enlace enlace--fuera" [href]="urlPublica(ev.slug)" target="_blank" rel="noopener">
-              Ver la página
-              <lucide-icon name="external-link" [size]="13" aria-hidden="true" />
-            </a>
-          }
+          <a class="boton boton--chico" [routerLink]="['/dashboard', ev.id_evento]">
+            Abrir <lucide-icon name="arrow-right" [size]="15" aria-hidden="true" />
+          </a>
           @if (puedeCrear() && siguiente(ev.estado); as paso) {
-            <button class="boton boton--chico tarjeta__paso" type="button"
-                    (click)="mover(ev, paso.estado)">
+            <button class="boton boton--chico boton--fantasma" type="button" (click)="mover(ev, paso.estado)">
               {{ paso.texto }}
             </button>
           }
+          <span class="tarjeta__iconos">
+            @if (puedeVerParticipantes()) {
+              <a class="icono" routerLink="/participantes" [queryParams]="{ evento: ev.id_evento }"
+                 title="Participantes" aria-label="Participantes">
+                <lucide-icon name="users" [size]="17" aria-hidden="true" />
+              </a>
+            }
+            @if (ev.estado === 'inscripcion_cerrada' || ev.estado === 'en_curso' || ev.estado === 'finalizado') {
+              <a class="icono" routerLink="/competicion" [queryParams]="{ evento: ev.id_evento }"
+                 title="Competición" aria-label="Competición">
+                <lucide-icon name="layers" [size]="17" aria-hidden="true" />
+              </a>
+            }
+            @if (ev.es_publico) {
+              <a class="icono" [href]="urlPublica(ev.slug)" target="_blank" rel="noopener"
+                 title="Ver la página pública" aria-label="Ver la página pública">
+                <lucide-icon name="external-link" [size]="17" aria-hidden="true" />
+              </a>
+            }
+          </span>
         </div>
       </li>
     }

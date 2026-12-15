@@ -489,6 +489,7 @@ interface FormEvento {
   reglamento: string;
   premios: string;
   visibilidad: string;
+  es_prueba: boolean;
   presencia: string;
   lugar: string;
   ciudad: string;
@@ -535,7 +536,7 @@ interface FormEvento {
 function formVacio(): FormEvento {
   return {
     nombre: '', descripcion: '', reglamento: '', premios: '',
-    visibilidad: 'publico', presencia: 'virtual', lugar: '', ciudad: '', enlace_virtual: '',
+    visibilidad: 'publico', es_prueba: false, presencia: 'virtual', lugar: '', ciudad: '', enlace_virtual: '',
     fecha_inicio: '', fecha_fin: '', inscripcion_desde: '', inscripcion_hasta: '',
     cupo_maximo: '', permite_lista_espera: true, inscripcion_aprobacion: false,
     admite_menores: false, politica_url: '',
@@ -558,6 +559,7 @@ function aFormulario(f: EventoFicha): FormEvento {
     reglamento: f.reglamento ?? '',
     premios: f.premios ?? '',
     visibilidad: f.visibilidad,
+    es_prueba: f.es_prueba === true,
     presencia: f.presencia,
     lugar: f.lugar ?? '',
     ciudad: f.ciudad ?? '',
@@ -647,6 +649,7 @@ function aPayload(form: FormEvento, ficha: EventoFicha): Record<string, unknown>
       .map((p) => ({ puesto: p.puesto, titulo: p.titulo?.trim() || null, premio: p.premio.trim() })),
 
     visibilidad: form.visibilidad,
+    es_prueba: form.es_prueba,
     presencia: form.presencia,
     lugar: textoONull(form.lugar),
     ciudad: textoONull(form.ciudad),

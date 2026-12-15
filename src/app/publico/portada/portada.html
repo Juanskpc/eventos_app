@@ -1,0 +1,177 @@
+<div class="pt">
+  <!-- ══ BARRA ═══════════════════════════════════════════════════════════ -->
+  <header class="barra">
+    <a class="marca" href="/" aria-label="EscalApp Eventos, inicio">
+      <img src="images/marca/logo-horizontal-blanco.svg" alt="EscalApp" width="116" height="32">
+      <span class="marca__app">Eventos</span>
+    </a>
+    <nav class="barra__nav" aria-label="Secciones">
+      <a href="#torneos" (click)="$event.preventDefault(); ir('torneos')">Torneos</a>
+      <a href="#que-incluye" (click)="$event.preventDefault(); ir('que-incluye')">Qué incluye</a>
+      <a href="#gratis" (click)="$event.preventDefault(); ir('gratis')">Es gratis</a>
+    </nav>
+    <a class="boton boton--borde" href="/dashboard">Entrar al panel</a>
+  </header>
+
+  <!-- ══ HÉROE ═══════════════════════════════════════════════════════════ -->
+  <section class="heroe">
+    <div class="heroe__texto">
+      <p class="sobre"><span class="punto"></span> Hecho en Pasto · Gratis · Sin ánimo de lucro</p>
+      <h1>Torneos de eSports<br><span class="lima">para todos.</span></h1>
+      <p class="heroe__lead">
+        EscalApp Eventos es la plataforma para organizar torneos de videojuegos de principio a fin:
+        inscripciones, llaves, sorteo de campeones, draft, veto de mapas y resultados en vivo.
+        <b>No cobramos nada.</b> Solo pedimos que des crédito a EscalApp.
+      </p>
+      <div class="heroe__acciones">
+        <a class="boton" href="#torneos" (click)="$event.preventDefault(); ir('torneos')">Ver torneos</a>
+        <a class="boton boton--borde" [href]="whatsapp" target="_blank" rel="noopener">Organizar el mío</a>
+      </div>
+    </div>
+    <div class="heroe__arte" aria-hidden="true">
+      <img src="img/escenario.webp" alt="" width="900" height="600">
+      <div class="heroe__placa">
+        <b>{{ datos()?.cifras?.torneos ?? '—' }}</b><span>torneos</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ CIFRAS ══════════════════════════════════════════════════════════ -->
+  <ul class="cifras" aria-label="La plataforma en cifras">
+    <li><b>{{ datos()?.cifras?.torneos ?? '—' }}</b><span>torneos publicados</span></li>
+    <li><b>{{ datos() ? participantes() : '—' }}</b><span>jugadores y equipos inscritos</span></li>
+    <li><b>{{ datos()?.cifras?.finalizados ?? '—' }}</b><span>con campeón coronado</span></li>
+    <li><b>$0</b><span>cuesta organizar o inscribirse</span></li>
+  </ul>
+
+  <!-- ══ TORNEOS ═════════════════════════════════════════════════════════ -->
+  <section class="seccion" id="torneos" aria-labelledby="torneos-h">
+    <div class="seccion__cabeza">
+      <div>
+        <p class="sobre">La cartelera</p>
+        <h2 id="torneos-h">Torneos en EscalApp</h2>
+      </div>
+      @if (eventos().length) {
+        <div class="filtros" role="tablist" aria-label="Filtrar torneos">
+          @for (g of grupos; track g.clave) {
+            <button type="button" role="tab" class="filtro" [class.filtro--activo]="filtro() === g.clave"
+                    [attr.aria-selected]="filtro() === g.clave" (click)="filtro.set(g.clave)">
+              {{ g.texto }} <span>{{ conteo()[g.clave] }}</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (cargando()) {
+      <ul class="torneos" aria-hidden="true">
+        @for (h of [1, 2, 3]; track h) { <li class="torneo torneo--fantasma"></li> }
+      </ul>
+    } @else if (fallo()) {
+      <div class="vacio">
+        <p>No pudimos cargar los torneos.</p>
+        <button class="boton boton--borde" type="button" (click)="cargar()">Reintentar</button>
+      </div>
+    } @else if (!visibles().length) {
+      <div class="vacio">
+        <p>
+          @if (eventos().length) { No hay torneos en este grupo ahora mismo. }
+          @else { Pronto anunciaremos el primer torneo. ¿Quieres organizarlo tú? }
+        </p>
+        @if (!eventos().length) {
+          <a class="boton boton--borde" [href]="whatsapp" target="_blank" rel="noopener">Escríbenos</a>
+        }
+      </div>
+    } @else {
+      <ul class="torneos">
+        @for (t of visibles(); track t.slug) {
+          <li class="torneo" [attr.data-tono]="tono(t)" [attr.data-grupo]="grupo(t)">
+            <span class="torneo__sigla" aria-hidden="true">{{ sigla(t) }}</span>
+            <div class="torneo__alto">
+              <span class="estado estado--{{ grupo(t) }}">
+                @if (grupo(t) === 'vivo') { <i class="vivo"></i> En juego }
+                @else { {{ t.estado_texto }} }
+              </span>
+              @if (t.juego) { <span class="torneo__juego">{{ t.juego }}</span> }
+            </div>
+            <h3><a [href]="urlTorneo(t.slug)" class="torneo__enlace">{{ t.nombre }}</a></h3>
+            <p class="torneo__meta">
+              {{ t.tipo_participante === 'equipo' ? 'Por equipos' : '1 contra 1' }}
+              · {{ t.presencia === 'presencial' ? (t.ciudad || 'Presencial') : t.presencia === 'mixto' ? 'Mixto' : 'En línea' }}
+              @if (t.fecha_inicio) { · {{ t.fecha_inicio | date: "d 'de' MMMM" }} }
+            </p>
+
+            @if (t.campeon) {
+              <p class="torneo__campeon"><span>Campeón</span> <b>{{ t.campeon }}</b></p>
+            } @else {
+              <div class="torneo__cupo">
+                <p><b>{{ t.confirmados }}</b>@if (t.cupo_maximo) { / {{ t.cupo_maximo }} }
+                  {{ t.tipo_participante === 'equipo' ? 'equipos' : 'jugadores' }}</p>
+                @if (t.cupo_maximo) {
+                  <div class="barra-cupo"><span [style.width.%]="llenado(t)"></span></div>
+                }
+              </div>
+            }
+            <p class="torneo__org">Organiza <b>{{ t.organizador }}</b></p>
+            <span class="torneo__ir" aria-hidden="true">
+              {{ grupo(t) === 'vivo' ? 'Ver en vivo' : grupo(t) === 'proximos' ? 'Ver e inscribirse' : 'Ver resultados' }} →
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <!-- ══ QUÉ INCLUYE ═════════════════════════════════════════════════════ -->
+  <section class="seccion" id="que-incluye" aria-labelledby="incluye-h">
+    <div class="seccion__cabeza">
+      <div>
+        <p class="sobre">Para organizadores</p>
+        <h2 id="incluye-h">Todo lo que un torneo necesita</h2>
+      </div>
+    </div>
+    <ul class="funciones">
+      @for (f of funciones; track f.titulo; let i = $index) {
+        <li class="funcion">
+          <span class="funcion__n">{{ (i + 1).toString().padStart(2, '0') }}</span>
+          <h3>{{ f.titulo }}</h3>
+          <p>{{ f.texto }}</p>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <!-- ══ GRATIS ══════════════════════════════════════════════════════════ -->
+  <section class="gratis" id="gratis" aria-labelledby="gratis-h">
+    <div class="gratis__texto">
+      <p class="sobre sobre--oscuro">Sin letra pequeña</p>
+      <h2 id="gratis-h">Gratis.<br>De verdad.</h2>
+      <p>
+        EscalApp Eventos es un proyecto <b>sin ánimo de lucro</b> de EscalApp, una empresa de software
+        de Pasto. Queremos que haya más torneos y más escena, no cobrar por ellos.
+      </p>
+    </div>
+    <ol class="gratis__puntos">
+      <li><b>No cobramos a organizadores ni a jugadores.</b> Ni por crear el torneo, ni por inscribirse, ni por los premios.</li>
+      <li><b>No vendemos los datos.</b> Lo que se pide en la inscripción es para el torneo y nada más.</li>
+      <li><b>Lo único que pedimos: crédito.</b> Las páginas y salas llevan «Hecho con EscalApp Eventos». Al anunciar tu torneo, menciona a EscalApp.</li>
+    </ol>
+    <a class="boton boton--negro" [href]="whatsapp" target="_blank" rel="noopener">Quiero organizar un torneo</a>
+  </section>
+
+  <!-- ══ PIE ═════════════════════════════════════════════════════════════ -->
+  <footer class="pie">
+    <div class="pie__marca">
+      <img src="images/marca/logo-horizontal-blanco.svg" alt="EscalApp" width="116" height="32">
+      <p>Plataforma de torneos gratuita de EscalApp · Pasto, Colombia</p>
+    </div>
+    <p class="pie__legal">
+      © {{ anio }} EscalApp. Los torneos no están patrocinados ni respaldados por Riot Games ni por
+      otros editores de juegos. League of Legends y Valorant son marcas de Riot Games, Inc.
+    </p>
+    <p class="pie__enlaces">
+      <a href="https://escalapp.cloud" target="_blank" rel="noopener">escalapp.cloud</a>
+      <a href="/dashboard">Panel del organizador</a>
+    </p>
+  </footer>
+</div>

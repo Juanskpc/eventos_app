@@ -13,7 +13,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import {
   CalendarDays, ChevronRight, ExternalLink, Globe, Layers, LayoutDashboard, LogOut, Menu,
-  PanelLeft, PanelLeftClose, Plus, Settings, UserCog, Users,
+  PanelLeft, PanelLeftClose, Plus, Settings, UserCog, Users, ArrowRight, Search,
 } from './core/icons/phosphor';
 
 registerLocaleData(localeEsCO);
@@ -33,7 +33,7 @@ export const icons = {
   // Los del menú, que los siembra la base (`gener_nivel.icono`).
   CalendarDays, Globe, Layers, LayoutDashboard, Settings, UserCog, Users,
   // Los del marco: plegar la barra, la miga de pan, salir, y las acciones de las vistas.
-  ChevronRight, ExternalLink, LogOut, Menu, PanelLeft, PanelLeftClose, Plus,
+  ChevronRight, ExternalLink, LogOut, Menu, PanelLeft, PanelLeftClose, Plus, ArrowRight, Search,
 };
 
 export const appConfig: ApplicationConfig = {

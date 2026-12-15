@@ -1,40 +1,48 @@
 /**
- * Los widgets del panel del organizador, escritos UNA vez.
+ * Los widgets del panel del organizador, escritos UNA vez — identidad gamer (2026-12-15).
  *
- * Hasta 2026-11-04 cada vista traía su propia copia de `.boton`, `.chip`, `.aviso`, `.vacio` y
- * de los campos de formulario, con los hexadecimales a mano. Cinco copias que ya habían
- * divergido: el botón chico medía 32 px en Competición y 34 en el resto, y el fondo de error era
- * `#FEE2E2` en tres sitios y `#FEF2F2` en un cuarto.
+ * Mismo idioma que los portales de los torneos: grafito, lima, títulos en Bricolage, esquinas
+ * cortadas en lo que importa y un resplandor del acento en lo que se puede pulsar.
  *
  * ## Por qué un `@use` y no una hoja global
  *
  * Porque el PORTAL público usa los mismos nombres de clase (`.boton`, `.chip`, `.campo`,
- * `.vacio`) para cosas que no se parecen en nada — es un cartel, no un panel —. Una regla en
- * `styles.scss` se los repintaría. Con `@use` desde el SCSS del componente, Angular encapsula el
- * resultado y cada hoja se lleva solo lo suyo.
+ * `.vacio`) para cosas que no se parecen en nada. Una regla en `styles.scss` se los repintaría.
+ * Con `@use` desde el SCSS del componente, Angular encapsula el resultado.
  *
  * Los colores salen todos de `--p-*` / `--color-*`. Aquí no hay ni un literal de marca.
  */
 
+// ── Esquina cortada ─────────────────────────────────────────────────────
+// La firma visual de los portales. Solo en piezas que destacan (botón principal, tarjeta
+// destacada): repartida por todo, deja de decir nada.
+@mixin corte($t: 10px) {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - #{$t}), calc(100% - #{$t}) 100%, 0 100%);
+}
+
+// Rótulo pequeño en mayúsculas espaciadas: «sobretítulos», cabeceras de tabla, chips.
+@mixin rotulo {
+  font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+}
+
 // ── Campos ──────────────────────────────────────────────────────────────
-//
-// Mixin y no clase: las plantillas estilan `input`/`select`/`textarea` por descendencia dentro
-// de su contenedor (`.rejilla label > input`), que es lo que ya estaba escrito. El mixin deja
-// que cada contenedor lo aplique sin repetir las nueve declaraciones.
 @mixin controles {
   input, select, textarea {
     width: 100%;
-    padding: 0 10px;
+    padding: 0 12px;
     border: 1px solid var(--p-borde);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--color-bg);
     color: var(--p-tinta);
     font: inherit;
-    font-size: 14px;
-    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    font-size: 14px; font-weight: 500; letter-spacing: 0;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast),
+      background-color var(--transition-fast);
   }
   input, select { height: var(--alto-campo); }
-  textarea { padding: 10px; line-height: 1.5; resize: vertical; }
+  select { cursor: pointer; }
+  textarea { padding: 10px 12px; line-height: 1.5; resize: vertical; }
+  input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--p-tinta-2) 70%, transparent); }
 
   input:hover:not(:disabled), select:hover:not(:disabled), textarea:hover:not(:disabled) {
     border-color: var(--color-border-strong);
@@ -54,6 +62,7 @@
     accent-color: var(--p-primario);
     cursor: pointer;
   }
+  select option { background: var(--color-surface); color: var(--p-tinta); }
 }
 
 // ── Cabecera de la vista ────────────────────────────────────────────────
@@ -64,11 +73,12 @@
 
   h1 {
     margin: 0;
-    font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em;
-    color: var(--p-tinta);
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 2.4vw, 2.375rem); font-weight: 800; letter-spacing: -0.035em;
+    line-height: 1; color: var(--p-tinta);
   }
 }
-.cabecera__titulo { display: grid; gap: 4px; min-width: 0; }
+.cabecera__titulo { display: grid; gap: 8px; min-width: 0; }
 .cabecera__evento,
 .cabecera__meta { margin: 0; color: var(--p-tinta-2); font-size: var(--font-size-sm); }
 .cabecera__meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -76,63 +86,76 @@
 
 .migaja {
   display: inline-flex; align-items: center; gap: 4px;
-  color: var(--p-tinta-2); font-size: 13px; font-weight: 600; text-decoration: none;
+  color: var(--p-tinta-2); @include rotulo; text-decoration: none;
 
   &:hover { color: var(--p-primario); }
 }
 
 // ── Botones ─────────────────────────────────────────────────────────────
 .boton {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  min-height: var(--alto-campo); padding: 0 16px;
-  border: 1px solid var(--p-primario); border-radius: var(--radius-md);
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--alto-campo); padding: 0 18px;
+  border: 1px solid var(--p-primario); border-radius: var(--radius-sm);
   background: var(--p-primario); color: var(--color-on-primary);
-  font: inherit; font-size: var(--font-size-sm); font-weight: 600; line-height: 1;
+  font: inherit; font-size: var(--font-size-sm); font-weight: 800; letter-spacing: 0.01em; line-height: 1;
   text-decoration: none; white-space: nowrap; cursor: pointer;
+  @include corte(9px);
   transition: background-color var(--transition-fast), border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-
-  &:hover:not(:disabled) { background: var(--p-primario-hover); border-color: var(--p-primario-hover); }
-  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
-}
-.boton--fantasma {
-  background: var(--color-surface); color: var(--p-tinta); border-color: var(--p-borde);
+    color var(--transition-fast), transform 120ms var(--ease-out), filter var(--transition-fast);
 
   &:hover:not(:disabled) {
-    background: var(--color-surface-hover);
+    background: var(--p-primario-hover); border-color: var(--p-primario-hover);
+    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--p-primario) 45%, transparent));
+  }
+  &:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+  &:focus-visible { outline: 2px solid var(--p-primario); outline-offset: 3px; }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+.boton--fantasma {
+  background: transparent; color: var(--p-tinta); border-color: var(--color-border-strong);
+  clip-path: none;
+
+  &:hover:not(:disabled) {
+    background: var(--p-primario-tenue);
     color: var(--p-primario);
     border-color: var(--p-primario);
+    filter: none;
   }
 }
 .boton--peligro {
-  background: var(--p-peligro); border-color: var(--p-peligro);
+  background: transparent; color: var(--p-peligro);
+  border-color: color-mix(in srgb, var(--p-peligro) 55%, transparent);
+  clip-path: none;
 
   &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--p-peligro) 84%, #000);
-    border-color: color-mix(in srgb, var(--p-peligro) 84%, #000);
+    background: var(--p-peligro); color: var(--color-on-primary);
+    border-color: var(--p-peligro); filter: none;
   }
 }
 /* Una sola medida de botón chico en toda la app. */
-.boton--chico { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.boton--chico { min-height: 34px; padding: 0 13px; font-size: 13px; }
 
 .enlace {
   padding: 0; border: 0; background: none;
-  color: var(--p-primario); font: inherit; font-size: 13px; font-weight: 600;
-  text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+  color: var(--p-acento-texto); font: inherit; font-size: 13px; font-weight: 700;
+  text-decoration: none; cursor: pointer;
   border-radius: var(--radius-sm);
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px; background-position: 0 100%; background-repeat: no-repeat;
+  transition: background-size 200ms var(--ease-out), color var(--transition-fast);
 
-  &:hover { color: var(--p-primario-hover); }
+  &:hover { color: var(--p-primario-hover); background-size: 100% 1px; }
   &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 }
-.enlace--peligro { color: var(--p-peligro); }
+.enlace--peligro { color: var(--p-peligro); &:hover { color: var(--p-peligro); } }
 
 /* Botón cuadrado de símbolo: subir, bajar, quitar. */
 .mini {
   display: grid; place-items: center;
   width: 32px; height: 32px;
   border: 1px solid var(--p-borde); border-radius: var(--radius-sm);
-  background: var(--color-surface); color: var(--p-tinta-2);
+  background: var(--p-tenue); color: var(--p-tinta-2);
   font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
   transition: border-color var(--transition-fast), color var(--transition-fast);
 
@@ -147,91 +170,138 @@
 }
 
 .selector {
-  height: 38px; max-width: 320px; padding: 0 10px;
-  border: 1px solid var(--p-borde); border-radius: var(--radius-md);
-  background: var(--color-surface); color: var(--p-tinta); font: inherit; font-size: 14px;
+  height: var(--alto-campo); max-width: 360px; padding: 0 12px;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--p-tinta); font: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 
-  &:hover { border-color: var(--color-border-strong); }
+  &:hover { border-color: var(--p-primario); }
   &:focus-visible { outline: none; border-color: var(--p-primario); box-shadow: var(--focus-ring); }
+  option { background: var(--color-surface); color: var(--p-tinta); }
 }
 
 // ── Pastillas de estado ─────────────────────────────────────────────────
-//
-// El juego entero vive aquí porque el mismo estado aparece en tres vistas (un evento «en curso»
-// se ve en el tablero, en la ficha y en Participantes) y tenerlos repartidos garantizaba que uno
-// se quedara atrás. Regla fija de la casa: una pastilla SIEMPRE lleva su palabra, nunca solo el
-// color — rojo y ámbar se confunden con deuteranopia.
+// Una pastilla SIEMPRE lleva su palabra, nunca solo el color. Las de estado del evento llevan
+// además un punto: el de «en curso» late, como el «EN VIVO» del portal.
 .chip {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 3px 10px; border-radius: var(--radius-full);
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 9px; border-radius: var(--radius-sm);
   background: var(--p-tenue-2); color: var(--p-tinta-2);
-  font-size: var(--font-size-xs); font-weight: 600; line-height: 1.45; white-space: nowrap;
+  border: 1px solid transparent;
+  font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  line-height: 1.3; white-space: nowrap;
 }
 .chip--borrador,
 .chip--solicitada,
 .chip--menor,
 .chip--revision,
-.chip--ojo { background: var(--color-warning-bg); color: var(--color-warning); }
+.chip--ojo {
+  background: var(--color-warning-bg); color: var(--color-warning);
+  border-color: color-mix(in srgb, var(--color-warning) 25%, transparent);
+}
 
 .chip--inscripcion_abierta,
-.chip--confirmada { background: var(--color-success-bg); color: var(--color-success); }
+.chip--confirmada {
+  background: var(--color-success-bg); color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 25%, transparent);
+}
 
 .chip--publicado,
-.chip--en_curso,
+.chip--inscripcion_cerrada,
 .chip--lista_espera,
 .chip--propia,
-.chip--estado { background: var(--p-primario-tenue); color: var(--p-primario); }
+.chip--estado {
+  background: var(--color-info-bg); color: var(--color-info);
+  border-color: color-mix(in srgb, var(--color-info) 22%, transparent);
+}
+
+.chip--en_curso {
+  background: var(--p-primario-tenue); color: var(--p-acento-texto);
+  border-color: var(--p-primario-borde);
+
+  &::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+    box-shadow: 0 0 0 0 currentColor; animation: chip-latido 1.6s ease-out infinite;
+  }
+}
+.chip--finalizado,
+.chip--archivado { background: var(--p-tenue-2); color: var(--p-tinta-2); }
 
 .chip--cancelado,
 .chip--cancelada,
-.chip--rechazada { background: var(--color-error-bg); color: var(--color-error); }
+.chip--rechazada {
+  background: var(--color-error-bg); color: var(--color-error);
+  border-color: color-mix(in srgb, var(--color-error) 25%, transparent);
+}
 
 .chip--presente { background: var(--p-primario); color: var(--color-on-primary); }
 .chip--semilla { font-variant-numeric: tabular-nums; }
 
+@keyframes chip-latido {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 60%, transparent); }
+  80%, 100% { box-shadow: 0 0 0 6px transparent; }
+}
+
 // ── Avisos ──────────────────────────────────────────────────────────────
 .aviso {
   margin: 0 0 var(--spacing-md);
-  padding: 11px 14px;
-  border: 1px solid transparent; border-radius: var(--radius-md);
-  font-size: var(--font-size-sm); line-height: 1.5;
+  padding: 12px 16px;
+  border: 1px solid var(--p-borde); border-left-width: 3px; border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--color-text-secondary);
+  font-size: var(--font-size-sm); line-height: 1.55;
 
+  a { color: var(--p-acento-texto); font-weight: 700; }
   ul { margin: 6px 0 0; padding-left: 20px; }
   li { margin: 2px 0; }
 }
 .aviso--mal {
   background: var(--color-error-bg);
-  border-color: color-mix(in srgb, var(--color-error) 22%, transparent);
+  border-color: color-mix(in srgb, var(--color-error) 30%, transparent);
+  border-left-color: var(--color-error);
   color: var(--color-error);
 }
 .aviso--ojo {
   background: var(--color-warning-bg);
-  border-color: color-mix(in srgb, var(--color-warning) 22%, transparent);
+  border-color: color-mix(in srgb, var(--color-warning) 25%, transparent);
+  border-left-color: var(--color-warning);
   color: var(--color-warning);
 }
 .aviso--info {
   background: var(--p-primario-tenue);
-  border-color: color-mix(in srgb, var(--color-primary) 20%, transparent);
-  color: var(--p-primario);
+  border-color: var(--p-primario-borde);
+  border-left-color: var(--p-primario);
+  color: var(--p-tinta);
 }
 
 .nota { margin: var(--spacing-sm) 0 0; color: var(--p-tinta-2); font-size: 13px; line-height: 1.6; max-width: 74ch; }
 .nota--vacia {
   padding: 14px; background: var(--p-tenue); border-radius: var(--radius-md); max-width: none;
+  border: 1px dashed var(--p-borde);
 }
 
 // ── Bloques (las tarjetas de contenido) ─────────────────────────────────
+// Un filo de luz arriba (el degradado del acento que se apaga) en vez de sombra: sobre negro, una
+// sombra no se ve, y el filo da la profundidad de los marcos del portal.
 .bloque {
+  position: relative;
   padding: var(--spacing-lg);
-  background: var(--p-panel);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--p-tinta) 2.5%, transparent), transparent 120px),
+    var(--p-panel);
   border: 1px solid var(--p-borde);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+
+  &::before {
+    content: ''; position: absolute; left: 18px; right: 18px; top: -1px; height: 1px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--p-primario) 45%, transparent), transparent);
+    pointer-events: none;
+  }
 
   h2 {
     margin: 0 0 var(--spacing-md);
-    font-size: var(--font-size-lg); font-weight: 700; letter-spacing: -0.01em; color: var(--p-tinta);
+    font-family: var(--font-display);
+    font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; color: var(--p-tinta);
   }
 }
 .bloque__alto {
@@ -243,30 +313,30 @@
 /* Un `<details>`: el h2 vive dentro del `<summary>` y el margen solo existe al abrirlo. */
 .bloque--plegado {
   summary {
-    cursor: pointer; list-style: revert;
+    cursor: pointer; list-style: none;
+    display: flex; align-items: center; gap: 10px;
+    &::-webkit-details-marker { display: none; }
+    &::before {
+      content: ''; width: 8px; height: 8px; flex-shrink: 0;
+      border-right: 2px solid var(--p-primario); border-bottom: 2px solid var(--p-primario);
+      transform: rotate(-45deg); transition: transform 200ms var(--ease-out);
+    }
     h2 { display: inline; margin: 0; }
+    &:hover h2 { color: var(--p-primario); }
     &:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
   }
-  &[open] summary { margin-bottom: var(--spacing-md); }
+  &[open] summary { margin-bottom: var(--spacing-md); &::before { transform: rotate(45deg); } }
 }
 
 // ── Rejilla de formulario ───────────────────────────────────────────────
-/*
- * `auto-fit` y no tres columnas fijas: la misma rejilla se usa dentro de un bloque que ocupa
- * media pantalla y dentro de uno que ocupa el ancho entero, y con tres fijas los campos salían
- * de 170 px en el primero y de medio metro en el segundo. Así cada bloque reparte según lo que
- * mide. `.ancho-2` y `.ancho-3` siguen valiendo: span y `1 / -1` no dependen del número.
- */
+// 230 px de pista: el campo de fecha y hora no encoge por debajo de ~215 px.
 .rejilla {
-  /*
-   * 230 px y no 200: el campo de fecha y hora del navegador NO encoge por debajo de lo que miden
-   * sus casillas (dd/mm/aaaa --:-- y el icono, ~215 px) y con pistas de 200 se montaba encima del
-   * campo de al lado. El `min-width: 0` de la etiqueta es la otra mitad: sin él la etiqueta crece
-   * con el campo y empuja la rejilla fuera de la tarjeta.
-   */
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;
 
-  label { display: grid; gap: 6px; align-content: start; min-width: 0; font-size: 13px; font-weight: 500; color: var(--p-tinta-2); }
+  label {
+    display: grid; gap: 7px; align-content: start; min-width: 0;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.02em; color: var(--p-tinta-2);
+  }
   @include controles;
   input[type='datetime-local'] { min-width: 0; padding: 0 8px; }
 }
@@ -275,11 +345,18 @@
 
 /* La casilla es la única etiqueta en línea: su texto ES la pregunta, no un rótulo. */
 .casilla {
-  display: flex !important; align-items: center; gap: 8px;
-  min-height: var(--alto-campo);
-  color: var(--p-tinta); font-size: var(--font-size-sm); font-weight: 500;
+  display: flex !important; align-items: center; gap: 10px;
+  min-height: var(--alto-campo); padding: 0 12px;
+  border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+  background: var(--p-tenue);
+  color: var(--p-tinta) !important; font-size: var(--font-size-sm) !important; font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 
-  input { width: 18px; height: 18px; }
+  &:hover { border-color: var(--color-border-strong); }
+  &:has(input:checked) { border-color: var(--p-primario-borde); background: var(--p-primario-tenue); }
+  input { width: 18px; height: 18px; flex-shrink: 0; }
 }
 
 @media (max-width: 760px) {
@@ -290,22 +367,21 @@
 // ── Vacío ───────────────────────────────────────────────────────────────
 .vacio {
   display: grid; gap: var(--spacing-sm); justify-items: start;
-  padding: var(--spacing-2xl) var(--spacing-lg);
-  background: var(--p-panel);
+  padding: var(--spacing-2xl) var(--spacing-xl);
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--p-tinta) 7%, transparent) 1px, transparent 1.5px) 0 0 / 22px 22px,
+    var(--p-panel);
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-lg);
 
-  h2 { margin: 0; font-size: var(--font-size-lg); font-weight: 700; color: var(--p-tinta); }
-  p { margin: 0; color: var(--p-tinta-2); font-size: var(--font-size-sm); max-width: 56ch; line-height: 1.6; }
+  h2 { margin: 0; font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; color: var(--p-tinta); }
+  p { margin: 0 0 var(--spacing-sm); color: var(--p-tinta-2); font-size: var(--font-size-sm); max-width: 56ch; line-height: 1.6; }
 }
 
 // ── El enlace que se copia (invitación, capitán) ────────────────────────
-//
-// Campo de solo lectura que se selecciona entero al enfocarlo: seleccionar a mano una URL de 90
-// caracteres con el trackpad es media pelea.
 .acceso {
   display: grid; gap: var(--spacing-sm);
-  padding: 12px;
+  padding: 14px;
   background: var(--p-primario-tenue);
   border: 1px solid var(--p-primario-borde);
   border-radius: var(--radius-md);
@@ -314,9 +390,9 @@
 .acceso__fila { display: flex; gap: var(--spacing-sm); flex-wrap: wrap; align-items: center; }
 .acceso__url {
   flex: 1 1 320px; min-width: 0;
-  height: var(--alto-campo); padding: 0 10px;
+  height: var(--alto-campo); padding: 0 12px;
   border: 1px solid var(--p-borde); border-radius: var(--radius-md);
-  background: var(--color-surface); color: var(--p-tinta);
+  background: var(--color-bg); color: var(--p-acento-texto);
   font-family: var(--font-mono); font-size: 13px;
 
   &:focus-visible { outline: none; border-color: var(--p-primario); box-shadow: var(--focus-ring); }
@@ -328,10 +404,12 @@
 .tabla {
   width: 100%; border-collapse: collapse; font-size: var(--font-size-sm);
 
-  th, td { padding: 10px 12px; border-bottom: 1px solid var(--p-borde); text-align: left; }
+  th, td { padding: 11px 12px; border-bottom: 1px solid var(--p-borde); text-align: left; }
   th {
-    color: var(--p-tinta-2); font-size: var(--font-size-xs); font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
+    color: var(--p-tinta-2); @include rotulo; white-space: nowrap;
+    background: var(--p-tenue);
   }
+  tbody tr { transition: background-color var(--transition-fast); }
+  tbody tr:hover { background: color-mix(in srgb, var(--p-tinta) 3%, transparent); }
   tbody tr:last-child td { border-bottom: 0; }
 }

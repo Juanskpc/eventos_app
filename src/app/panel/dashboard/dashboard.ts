@@ -33,6 +33,55 @@ export class PanelDashboard {
   readonly error = signal<string | null>(null);
 
   readonly creando = signal(false);
+
+  /** El filtro del tablero (2026-12-15): con 30 eventos, encontrar el que está en juego era scroll. */
+  readonly filtro = signal<string>('todos');
+  readonly busqueda = signal('');
+
+  /** Grupos del filtro, en el orden del ciclo. Cada uno junta los estados que se ven igual. */
+  readonly grupos: { clave: string; texto: string; estados: string[] }[] = [
+    { clave: 'todos', texto: 'Todos', estados: [] },
+    { clave: 'vivo', texto: 'En curso', estados: ['en_curso'] },
+    { clave: 'inscripciones', texto: 'Inscripciones', estados: ['publicado', 'inscripcion_abierta', 'inscripcion_cerrada'] },
+    { clave: 'borrador', texto: 'Borradores', estados: ['borrador'] },
+    { clave: 'terminados', texto: 'Terminados', estados: ['finalizado', 'cancelado', 'archivado'] },
+  ];
+
+  readonly conteo = computed(() => {
+    const out: Record<string, number> = {};
+    for (const g of this.grupos) {
+      out[g.clave] = g.estados.length
+        ? this.eventos().filter((e) => g.estados.includes(e.estado)).length
+        : this.eventos().length;
+    }
+    return out;
+  });
+
+  readonly visibles = computed(() => {
+    const g = this.grupos.find((x) => x.clave === this.filtro());
+    const q = this.busqueda().trim().toLowerCase();
+    return this.eventos().filter((e) =>
+      (!g || !g.estados.length || g.estados.includes(e.estado))
+      && (!q || e.nombre.toLowerCase().includes(q) || (e.juego || e.juego_otro || '').toLowerCase().includes(q)));
+  });
+
+  /** Sigla del juego para la placa de la tarjeta. */
+  sigla(ev: EventoResumen): string {
+    const j = (ev.juego || ev.juego_otro || '').trim();
+    if (!j) return 'EV';
+    if (/league of legends/i.test(j)) return 'LoL';
+    if (/valorant/i.test(j)) return 'VAL';
+    const palabras = j.split(/\s+/).filter(Boolean);
+    return palabras.length > 1 ? palabras.slice(0, 3).map((w) => w[0]).join('').toUpperCase() : j.slice(0, 3).toUpperCase();
+  }
+
+  /** Tono de la placa por juego: rojo para Valorant, dorado para LoL, lima para el resto. */
+  tono(ev: EventoResumen): string {
+    const j = ev.juego || ev.juego_otro || '';
+    if (/valorant/i.test(j)) return 'val';
+    if (/league of legends/i.test(j)) return 'lol';
+    return 'otro';
+  }
   readonly nombreNuevo = signal('');
   readonly modalidadNueva = signal('TORNEO');
 

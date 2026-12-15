@@ -28,6 +28,8 @@ export interface EventoResumen {
   en_espera: number;
   es_publico: boolean;
   admite_inscripcion: boolean;
+  /** Prueba = no sale en la portada de EscalApp Eventos (sigue teniendo su página). */
+  es_prueba?: boolean;
 }
 
 /**
@@ -109,6 +111,7 @@ export interface EventoFicha {
   premios: string | null;
 
   visibilidad: string;
+  es_prueba?: boolean;
   presencia: string;
   lugar: string | null;
   ciudad: string | null;

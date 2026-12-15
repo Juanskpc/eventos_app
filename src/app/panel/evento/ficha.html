@@ -34,7 +34,8 @@
       }
       @for (accion of accionesPosibles(); track accion.estado) {
         <button class="boton"
-                [class.boton--fantasma]="accion.estado === 'cancelado' || accion.estado === 'borrador' || accion.estado === 'archivado' || ev.estado === 'en_curso'"
+                [class.boton--fantasma]="accion.estado === 'borrador' || accion.estado === 'archivado' || (ev.estado === 'en_curso' && accion.estado !== 'cancelado')"
+                [class.boton--peligro]="accion.estado === 'cancelado'"
                 type="button" [disabled]="guardando()" (click)="mover(accion.estado)">
           {{ textoAccion(accion.estado, ev.estado) }}
         </button>
@@ -597,6 +598,12 @@
             <option value="enlace" [selected]="form().visibilidad === 'enlace'">Solo con el enlace</option>
             <option value="privado" [selected]="form().visibilidad === 'privado'">Nadie: es interno</option>
           </select>
+        </label>
+
+        <label class="casilla ancho-3">
+          <input type="checkbox" name="es_prueba" [disabled]="!puedeEditar()"
+                 [ngModel]="form().es_prueba" (ngModelChange)="campo('es_prueba', $event)">
+          Es un evento de prueba: no aparece en la portada de EscalApp Eventos
         </label>
 
         <label>

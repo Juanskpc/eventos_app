@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+
+/** Lo mínimo de un patrocinador que necesita la marca de la sala. */
+export interface PatrocinadorSala {
+  nombre: string;
+  logo_url: string | null;
+  enlace_url: string | null;
+  nivel: string | null;
+}
 
 /**
  * La huella de EscalApp en las salas de draft y de sorteo (2026-12-13).
@@ -11,6 +19,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
  *             pequeña `escalapp.cloud` que se pega en la esquina de las tarjetas de campeón.
  * · `pie`   — una línea: copyright, quién lo hizo y la dirección.
  *
+ * · `presenta` — «Presentado por» y el patrocinador principal, junto al logo (2026-12-15). Es
+ *             el sitio que más se ve en el directo: lo que se vende al patrocinador principal.
+ *             Principal = el de nivel «principal»/«oficial», o el primero por orden, la MISMA
+ *             regla que la página del evento.
+ *
  * Usa los logotipos de la identidad Magma ya publicados en `public/img`.
  */
 @Component({
@@ -22,6 +35,16 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
           <img src="/img/logo-horizontal-magma-oscuro.svg" width="924" height="256" alt="EscalApp">
           <span class="logo__app">Eventos</span>
         </a>
+      }
+      @case ('presenta') {
+        @if (principal(); as pp) {
+          <a class="presenta" [attr.href]="pp.enlace_url || null" target="_blank" rel="noopener noreferrer"
+             [attr.aria-label]="'Presentado por ' + pp.nombre">
+            <span class="presenta__rotulo">Presentado por</span>
+            @if (pp.logo_url && !logoCaido()) { <img [src]="pp.logo_url" [alt]="pp.nombre" height="26" (error)="logoCaido.set(true)"> }
+            @else { <b>{{ pp.nombre }}</b> }
+          </a>
+        }
       }
       @case ('agua') {
         <img class="agua" src="/img/isotipo-magma.svg" alt="" aria-hidden="true">
@@ -75,10 +98,28 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .pie b { color: var(--ev-tinta, currentColor); font-weight: 700; }
     .pie a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
     .pie__sep { opacity: 0.5; }
+    .presenta {
+      display: inline-flex; align-items: center; gap: 10px; min-width: 0;
+      text-decoration: none; color: var(--ev-tinta, currentColor);
+    }
+    .presenta__rotulo {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+      opacity: 0.65; white-space: nowrap;
+    }
+    .presenta img { height: 26px; width: auto; max-width: 150px; object-fit: contain; display: block; }
+    .presenta b { font-size: 14px; font-weight: 800; white-space: nowrap; }
+    @media (max-width: 640px) { .presenta__rotulo { display: none; } }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MarcaSala {
-  readonly parte = input<'logo' | 'agua' | 'firma' | 'pie'>('pie');
+  readonly parte = input<'logo' | 'agua' | 'firma' | 'pie' | 'presenta'>('pie');
+  readonly patrocinadores = input<PatrocinadorSala[]>([]);
+  /** Un logo por URL que no carga no deja un icono roto en el directo: sale el nombre. */
+  readonly logoCaido = signal(false);
+  readonly principal = computed(() => {
+    const lista = this.patrocinadores();
+    return lista.find((p) => /principal|oficial/i.test(p.nivel ?? '')) ?? lista[0] ?? null;
+  });
   readonly anio = new Date().getFullYear();
 }

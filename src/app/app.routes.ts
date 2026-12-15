@@ -10,6 +10,7 @@ import { authGuard, permissionGuard } from './core/guards/auth.guard';
  *   `/e/:slug`     el portal público del evento. Sin sesión, sin guards. Es lo que se comparte.
  *   `/e/:slug/yo`  el espacio del capitán. Tampoco pasa por los guards del panel: su sesión es
  *                  otra cosa (otro secreto, otro middleware) y la comprueba el backend.
+ *   `/`         la portada pública: qué es EscalApp Eventos y la cartelera de torneos.
  *   el resto    el panel del organizador, detrás de `authGuard`, con `permissionGuard` por vista.
  *
  * Las rutas del panel se llaman **exactamente igual** que las `url` de `gener_nivel`
@@ -17,6 +18,15 @@ import { authGuard, permissionGuard } from './core/guards/auth.guard';
  * la sesión, así que un nombre distinto aquí sería una vista permanentemente denegada.
  */
 export const routes: Routes = [
+  {
+    // La portada pública de EscalApp Eventos (2026-12-15): qué es, por qué es gratis y la
+    // cartelera de torneos. Solo la raíz EXACTA: el panel sigue colgando de '' más abajo.
+    path: '',
+    pathMatch: 'full',
+    title: 'EscalApp Eventos · Torneos de eSports gratis',
+    loadComponent: () => import('./publico/portada/portada').then((m) => m.Portada),
+  },
+
   {
     path: 'e/:slug',
     loadComponent: () => import('./publico/evento/evento').then((m) => m.EventoPublico),

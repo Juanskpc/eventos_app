@@ -35,6 +35,7 @@ body[data-ev-claro='1'] { background: #ECEDED; color: #0F1113; }
  * rebote del scroll y por debajo del contenido cuando la página es corta.
  */
 body[data-ev-panel='1'] {
+  color-scheme: dark;
   background: var(--color-bg);
   color: var(--color-text-primary);
   font-family: var(--font-family);

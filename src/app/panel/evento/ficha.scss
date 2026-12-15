@@ -92,7 +92,7 @@
   background: var(--p-panel);
   border: 1px solid var(--p-borde);
   border-radius: var(--radius-lg);
-  box-shadow: 0 -6px 18px rgba(33, 33, 66, 0.07);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
 }
 .pie__estado { color: var(--p-tinta-2); font-size: 13px; }
 .pie__estado--ok { color: var(--color-success); font-weight: 600; }
@@ -169,13 +169,13 @@
 .mapas-pool__rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .mapa-op {
   position: relative; display: grid; gap: 4px; padding: 6px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--color-borde, #d9dce3); background: var(--color-superficie, #fff);
+  border: 1px solid var(--p-borde); background: var(--p-tenue);
   img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; }
   input { position: absolute; top: 10px; left: 10px; }
   span { font-size: 13px; font-weight: 600; }
 }
-.mapa-op--si { border-color: var(--color-primary, #312E81); box-shadow: 0 0 0 1px var(--color-primary, #312E81); }
+.mapa-op--si { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary); }
 .aviso-mapas {
   margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; font-size: 13px;
-  background: color-mix(in srgb, #F59E0B 12%, transparent); border: 1px solid color-mix(in srgb, #F59E0B 45%, transparent);
+  background: var(--color-warning-bg); border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
 }

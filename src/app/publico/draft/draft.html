@@ -53,6 +53,10 @@
   <header class="cab">
     <div class="cab__evento">
       <ev-marca-sala parte="logo" />
+      @if (patrocinadores().length) {
+        <span class="cab__barra" aria-hidden="true"></span>
+        <ev-marca-sala parte="presenta" [patrocinadores]="patrocinadores()" />
+      }
       <span class="cab__barra" aria-hidden="true"></span>
       <a class="cab__volver" [routerLink]="esCapitan() ? ['/e', slug, 'yo'] : ['/e', slug]">
         ← {{ esCapitan() ? 'Mi espacio' : v.evento.nombre }}

@@ -75,7 +75,7 @@
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: var(--spacing-md); flex-wrap: wrap;
 }
-.fase__nombre { margin: 0 0 10px; font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.01em; }
+.fase__nombre { margin: 0 0 10px; font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.025em; }
 .fase__acciones { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .fase__config {
   margin-top: var(--spacing-lg); padding-top: var(--spacing-lg);
@@ -188,16 +188,26 @@
   box-shadow: var(--shadow-sm);
 }
 .ronda__titulo {
-  margin: 0 0 12px; font-size: var(--font-size-xs); font-weight: 700;
-  letter-spacing: 0.06em; text-transform: uppercase; color: var(--p-tinta-2);
+  display: flex; align-items: center; gap: 10px;
+  margin: 0 0 12px; font-size: 11px; font-weight: 800;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--p-acento-texto);
+
+  &::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--p-borde), transparent); }
 }
 .ronda__partidos { display: grid; gap: 10px; }
 
 .partido {
-  padding: 10px 12px;
-  border: 1px solid var(--p-borde); border-radius: var(--radius-md); background: var(--p-tenue);
+  position: relative;
+  padding: 12px 14px;
+  border: 1px solid var(--p-borde); border-left: 3px solid var(--color-border-strong);
+  border-radius: var(--radius-md); background: var(--p-tenue);
+  transition: border-color var(--transition-fast);
+
+  &:hover { border-color: var(--color-border-strong); }
 }
-.partido--cerrado { background: var(--color-surface); }
+/* El borde izquierdo dice el estado sin leerlo: lima = se juega, gris = cerrado. */
+.partido:has(.estado[data-estado="en_juego"]) { border-left-color: var(--p-primario); }
+.partido--cerrado { background: var(--color-bg); border-left-color: var(--p-borde); }
 .partido--disputa {
   border-color: color-mix(in srgb, var(--color-error) 35%, transparent);
   background: var(--color-error-bg);
@@ -207,11 +217,14 @@
 .partido__lados { display: grid; gap: 4px; }
 .lado {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-sm); color: var(--p-tinta);
 }
+/* En un partido cerrado, quien pierde se apaga: el ganador se lee sin buscarlo. */
+.partido--cerrado .lado:not(.lado--gana) { color: var(--p-tinta-2); }
 .lado__nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lado__marcador {
-  font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 800;
   color: var(--p-tinta-2);
 }
 /* Quien pasa se ve de un golpe: es lo único que se busca al mirar un cuadro. */
@@ -229,8 +242,8 @@
   font-size: var(--font-size-xs); color: var(--p-tinta-2);
 }
 .estado {
-  padding: 2px 8px; border-radius: var(--radius-full);
-  background: var(--p-tenue-2); font-weight: 600;
+  padding: 2px 7px; border-radius: var(--radius-sm);
+  background: var(--p-tenue-2); font-weight: 800; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
 }
 .estado[data-estado="finalizado"] { background: var(--color-success-bg); color: var(--color-success); }
 .estado[data-estado="en_disputa"] { background: var(--color-error-bg); color: var(--color-error); }
@@ -433,5 +446,5 @@
 .bloque__titulo {
   margin: 22px 0 8px;
   font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--color-text-secondary, #555);
+  color: var(--color-text-secondary);
 }

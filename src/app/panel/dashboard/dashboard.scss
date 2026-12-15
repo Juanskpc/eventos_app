@@ -21,89 +21,192 @@
   .nota { margin: 0; }
 }
 
+/* ── Filtros ─────────────────────────────────────────────────────────── */
+
+.filtros {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md);
+  flex-wrap: wrap; margin-bottom: var(--spacing-lg);
+}
+.filtros__pestanas {
+  display: flex; gap: 4px; flex-wrap: wrap;
+  padding: 4px; border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+  background: var(--p-panel);
+}
+.pestana {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 34px; padding: 0 12px;
+  border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--p-tinta-2);
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+
+  &:hover { color: var(--p-tinta); background: var(--p-tenue-2); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+}
+.pestana__n {
+  min-width: 22px; padding: 1px 6px; border-radius: var(--radius-sm);
+  background: var(--p-tenue-2); color: var(--p-tinta-2);
+  font-size: 11px; font-variant-numeric: tabular-nums; text-align: center;
+}
+.pestana--activa {
+  background: var(--p-primario); color: var(--color-on-primary);
+  &:hover { background: var(--p-primario-hover); color: var(--color-on-primary); }
+  .pestana__n { background: rgba(0, 0, 0, 0.18); color: var(--color-on-primary); }
+}
+.pestana--vivo:not(.pestana--activa) .pestana__n { background: var(--p-primario-tenue); color: var(--p-acento-texto); }
+
+.buscar {
+  position: relative; display: flex; align-items: center;
+  flex: 0 1 300px; min-width: 220px;
+
+  lucide-icon { position: absolute; left: 12px; color: var(--p-tinta-2); pointer-events: none; }
+  input {
+    width: 100%; height: var(--alto-campo); padding: 0 12px 0 36px;
+    border: 1px solid var(--p-borde); border-radius: var(--radius-md);
+    background: var(--p-panel); color: var(--p-tinta); font: inherit; font-size: 14px;
+    &::placeholder { color: var(--p-tinta-2); }
+    &:hover { border-color: var(--color-border-strong); }
+    &:focus-visible { outline: none; border-color: var(--p-primario); box-shadow: var(--focus-ring); }
+  }
+}
+
 /* ── Las tarjetas ────────────────────────────────────────────────────── */
 
 .lista {
   list-style: none; margin: 0; padding: 0;
   display: grid; gap: var(--spacing-md);
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 }
 
-/* Flex y no grid: así la fila de acciones se empuja con `margin-top: auto` y las de toda una
-   fila de tarjetas quedan a la misma altura aunque una tenga dos líneas de fecha y otra una. */
 .tarjeta {
-  display: flex; flex-direction: column; gap: 10px;
+  --tono: var(--p-primario);
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 14px;
   padding: var(--spacing-lg);
-  background: var(--p-panel);
+  background:
+    radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--tono) 9%, transparent), transparent 60%),
+    var(--p-panel);
   border: 1px solid var(--p-borde);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+  transition: border-color var(--transition-fast), transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
 
-  &:hover { box-shadow: var(--shadow-md); border-color: var(--color-border-strong); }
-}
-
-/* Mientras llega la respuesta: el hueco que van a ocupar las tarjetas, no un «Cargando…» que
-   mueve la página entera cuando se sustituye. */
-.tarjeta--fantasma {
-  min-height: 196px;
-  background: color-mix(in srgb, var(--p-panel) 60%, var(--color-bg));
-  border-style: dashed; box-shadow: none;
-}
-
-.tarjeta__cabeza {
-  display: grid; justify-items: start; gap: 7px;
-
-  h2 { margin: 0; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.01em; }
-  h2 a {
-    color: var(--p-tinta); text-decoration: none;
-    &:hover { color: var(--p-primario); text-decoration: underline; text-underline-offset: 2px; }
-    &:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+  &:hover {
+    border-color: color-mix(in srgb, var(--tono) 45%, transparent);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
   }
 }
+.tarjeta[data-tono='lol'] { --tono: #c8aa6e; }
+.tarjeta[data-tono='val'] { --tono: #ff4655; }
 
-.tarjeta__meta { margin: 0; color: var(--p-tinta-2); font-size: 13px; line-height: 1.5; }
+/* En juego: un filo lima arriba, para que se encuentre sin leer. */
+.tarjeta--vivo::after {
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 2px;
+  background: linear-gradient(90deg, var(--p-primario), transparent 80%);
+}
+
+/* La placa del juego: la sigla grande y tenue en la esquina, como el sello de una portada. */
+.tarjeta__placa {
+  position: absolute; top: -6px; right: 10px; pointer-events: none;
+}
+.tarjeta__sigla {
+  font-family: var(--font-display); font-weight: 800; font-size: 72px; line-height: 1;
+  letter-spacing: -0.05em;
+  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--tono) 30%, transparent);
+}
+
+.tarjeta--fantasma {
+  min-height: 230px;
+  background: linear-gradient(100deg, var(--p-panel) 30%, var(--p-tenue-2) 50%, var(--p-panel) 70%);
+  background-size: 300% 100%; animation: brillo-carga 1.4s linear infinite;
+  border-style: dashed;
+}
+@keyframes brillo-carga { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+.tarjeta__cabeza { position: relative; display: grid; justify-items: start; gap: 9px; }
+.tarjeta__chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.tarjeta__cabeza h2 { margin: 0; padding-right: 70px; }
+.tarjeta__titulo {
+  font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; letter-spacing: -0.025em;
+  line-height: 1.1; color: var(--p-tinta); text-decoration: none;
+
+  /* Toda la tarjeta lleva a la ficha: el enlace del título se estira sobre ella. */
+  &::after { content: ''; position: absolute; inset: 0; z-index: 0; }
+  &:focus-visible { outline: none; }
+}
+.tarjeta:has(.tarjeta__titulo:focus-visible) { box-shadow: var(--focus-ring); }
+
+.tarjeta__meta {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 0; color: var(--p-tinta-2); font-size: 13px; line-height: 1.5;
+}
+.tarjeta__fecha {
+  margin: -4px 0 0; color: var(--p-tinta); font-size: 13px; font-weight: 600;
+  &::first-letter { text-transform: uppercase; }
+}
+.tarjeta__punto { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.6; }
 
 /* ── El cupo ─────────────────────────────────────────────────────────── */
 
-.cupo { display: grid; gap: 7px; }
+.cupo { display: grid; gap: 8px; }
 .cupo__cifra {
-  display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap;
+  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
   margin: 0; color: var(--p-tinta-2); font-size: 13px;
 
   strong {
-    color: var(--p-tinta); font-size: 1.375rem; font-weight: 700;
-    letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1;
+    font-family: var(--font-display);
+    color: var(--p-tinta); font-size: 1.75rem; font-weight: 800;
+    letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1;
   }
 }
+.cupo__de { font-weight: 700; color: var(--p-tinta-2); }
+.cupo__lleno-txt {
+  margin-left: auto; color: var(--color-success);
+  font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+}
 .cupo__barra {
-  height: 6px; border-radius: var(--radius-full);
-  background: var(--color-surface-hover); overflow: hidden;
+  height: 6px; border-radius: 2px;
+  background: var(--p-tenue-2); overflow: hidden;
 }
 .cupo__lleno {
   display: block; height: 100%; min-width: 2px;
   border-radius: inherit;
-  background: var(--p-primario);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--p-primario) 60%, transparent), var(--p-primario));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--p-primario) 55%, transparent);
   transition: width var(--transition-normal) var(--ease-out);
 }
-/* Lleno no es una alarma: es el objetivo cumplido. Verde, no ámbar — el marrón del ámbar sobre
-   una barra de 6 px se lee como suciedad, no como aviso. */
-.cupo__lleno--completo { background: var(--color-success); }
+.cupo__lleno--completo {
+  background: var(--color-success);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-success) 50%, transparent);
+}
 
 .cupo__extra { display: flex; gap: 6px; flex-wrap: wrap; margin: 1px 0 0; }
 
 /* ── Acciones ────────────────────────────────────────────────────────── */
 
+/* Por encima del enlace estirado del título: estas sí se pulsan por separado. */
 .tarjeta__acciones {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  margin-top: auto; padding-top: 12px;
+  position: relative; z-index: 1;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-top: auto; padding-top: 14px;
   border-top: 1px solid var(--p-borde);
 }
-.enlace--fuera { display: inline-flex; align-items: center; gap: 4px; }
-/* El paso siguiente del ciclo es la única ACCIÓN de la tarjeta: se va al final, separado de los
-   enlaces, para que no se lea como uno más. */
-.tarjeta__paso { margin-left: auto; }
+.cupo__extra, .tarjeta__chips { position: relative; z-index: 1; }
+
+.tarjeta__iconos { display: flex; gap: 4px; margin-left: auto; }
+.icono {
+  display: grid; place-items: center;
+  width: 34px; height: 34px;
+  border: 1px solid var(--p-borde); border-radius: var(--radius-sm);
+  color: var(--p-tinta-2); background: var(--p-tenue);
+  transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+
+  &:hover { color: var(--p-primario); border-color: var(--p-primario-borde); background: var(--p-primario-tenue); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+}
 
 @media (max-width: 560px) {
-  .tarjeta__paso { margin-left: 0; }
+  .tarjeta__iconos { margin-left: 0; }
+  .buscar { flex: 1 1 100%; }
 }

@@ -90,6 +90,7 @@ export class SalaDeVeto implements OnDestroy {
   // ── Derivados ──────────────────────────────────────────────────────────────
 
   private readonly porClave = computed(() => new Map((this.vista()?.catalogo ?? []).map((m) => [m.clave, m])));
+  readonly patrocinadores = computed(() => this.vista()?.patrocinadores ?? []);
   readonly turno = computed(() => this.vista()?.turno ?? null);
   readonly miLado = computed(() => this.vista()?.mi_lado ?? null);
   readonly esCapitan = computed(() => this.miLado() !== null);

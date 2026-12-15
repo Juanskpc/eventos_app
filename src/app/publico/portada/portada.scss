@@ -1,0 +1,324 @@
+/**
+ * La portada de EscalApp Eventos: el mismo idioma que los portales de los torneos (negro, lima,
+ * Bricolage, esquinas cortadas). Los tokens viven en el :host, como en el portal: esta hoja no
+ * depende del tema del panel.
+ */
+:host {
+  --f: #0a0a0a;
+  --f2: #121313;
+  --t: #f4f5f2;
+  --t2: #a7aaa2;
+  --a: #e9ff1f;
+  --linea: rgba(255, 255, 255, 0.09);
+  --display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+
+  display: block; min-height: 100svh;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.045) 1px, transparent 1.5px) 0 0 / 26px 26px,
+    radial-gradient(60% 50% at 85% 0%, rgba(233, 255, 31, 0.1), transparent 70%),
+    var(--f);
+  color: var(--t);
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.pt { max-width: 1240px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px); }
+
+.lima { color: var(--a); }
+
+/* ── Botones ─────────────────────────────────────────────────────────── */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 46px; padding: 0 22px;
+  background: var(--a); color: #000; border: 1px solid var(--a);
+  font-weight: 800; font-size: 15px; text-decoration: none; white-space: nowrap; cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  transition: filter 150ms ease, transform 120ms ease, background-color 150ms ease;
+
+  &:hover { filter: drop-shadow(0 0 14px rgba(233, 255, 31, 0.45)); background: #f3ff7a; }
+  &:active { transform: translateY(1px); }
+  &:focus-visible { outline: 2px solid var(--a); outline-offset: 3px; }
+}
+.boton--borde {
+  background: transparent; color: var(--t); border-color: rgba(255, 255, 255, 0.28); clip-path: none;
+  &:hover { background: rgba(233, 255, 31, 0.08); color: var(--a); border-color: var(--a); filter: none; }
+}
+.boton--negro {
+  background: #000; color: var(--a); border-color: #000;
+  &:hover { background: #111; filter: none; }
+}
+
+.sobre {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--a);
+}
+.sobre--oscuro { color: #000; }
+.punto {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--a);
+  box-shadow: 0 0 10px var(--a);
+}
+
+/* ── Barra ───────────────────────────────────────────────────────────── */
+.barra {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 24px;
+  height: 72px; margin: 0 calc(-1 * clamp(18px, 4vw, 40px)); padding: 0 clamp(18px, 4vw, 40px);
+  background: rgba(10, 10, 10, 0.78); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--linea);
+
+  .boton { height: 40px; padding: 0 16px; font-size: 14px; margin-left: auto; }
+}
+.marca { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.marca img { height: 26px; width: auto; display: block; }
+.marca__app {
+  padding: 2px 7px; border: 1px solid rgba(233, 255, 31, 0.5); border-radius: 3px;
+  color: var(--a); font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+}
+.barra__nav {
+  display: flex; gap: 22px; margin-left: 16px;
+  a { color: var(--t2); text-decoration: none; font-size: 14px; font-weight: 600; transition: color 150ms; }
+  a:hover { color: var(--t); }
+}
+
+/* ── Héroe ───────────────────────────────────────────────────────────── */
+.heroe {
+  display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(24px, 5vw, 64px); align-items: center;
+  padding: clamp(48px, 8vw, 96px) 0 clamp(36px, 5vw, 56px);
+}
+.heroe h1 {
+  margin: 18px 0 0;
+  font-family: var(--display); font-weight: 800;
+  font-size: clamp(3rem, 7.4vw, 6.4rem); line-height: 0.9; letter-spacing: -0.05em;
+}
+.heroe__lead {
+  margin: 26px 0 0; max-width: 56ch;
+  font-size: clamp(16px, 1.4vw, 19px); line-height: 1.6; color: #cfd2ca;
+  b { color: var(--t); }
+}
+.heroe__acciones { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+
+.heroe__arte {
+  position: relative; aspect-ratio: 4 / 5; max-height: 560px;
+  border: 1px solid var(--linea);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%);
+
+  img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(1.1) contrast(1.05); }
+  &::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 45%, rgba(10, 10, 10, 0.9)),
+      linear-gradient(90deg, rgba(233, 255, 31, 0.12), transparent 40%);
+  }
+}
+.heroe__placa {
+  position: absolute; left: 22px; bottom: 22px; z-index: 1;
+  display: grid; padding: 14px 18px;
+  background: var(--a); color: #000;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+
+  b { font-family: var(--display); font-size: 44px; line-height: 0.9; letter-spacing: -0.04em; }
+  span { font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+}
+
+/* ── Cifras ──────────────────────────────────────────────────────────── */
+.cifras {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--linea); background: rgba(255, 255, 255, 0.02);
+
+  li { padding: 26px 28px; border-right: 1px solid var(--linea); }
+  li:last-child { border-right: 0; }
+  b {
+    display: block; font-family: var(--display); font-weight: 800;
+    font-size: clamp(2rem, 3.4vw, 3rem); line-height: 1; letter-spacing: -0.04em; color: var(--a);
+  }
+  span { display: block; margin-top: 8px; color: var(--t2); font-size: 14px; }
+}
+
+/* ── Secciones ───────────────────────────────────────────────────────── */
+.seccion { padding: clamp(56px, 8vw, 96px) 0 0; scroll-margin-top: 80px; }
+.seccion__cabeza {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  margin-bottom: 28px;
+
+  h2 {
+    margin: 10px 0 0; font-family: var(--display); font-weight: 800;
+    font-size: clamp(2.2rem, 4.4vw, 3.6rem); line-height: 0.95; letter-spacing: -0.045em;
+  }
+}
+
+.filtros {
+  display: flex; gap: 4px; flex-wrap: wrap; padding: 4px;
+  border: 1px solid var(--linea); background: var(--f2);
+}
+.filtro {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 14px; border: 0;
+  background: transparent; color: var(--t2);
+  font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+
+  span { font-size: 12px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+  &:hover { color: var(--t); background: rgba(255, 255, 255, 0.05); }
+  &:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+}
+.filtro--activo { background: var(--a); color: #000; &:hover { background: #f3ff7a; color: #000; } }
+
+/* ── Tarjetas de torneo ──────────────────────────────────────────────── */
+.torneos {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+}
+.torneo {
+  --tono: var(--a);
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 12px;
+  min-height: 280px; padding: 24px;
+  background:
+    radial-gradient(110% 70% at 100% 0%, color-mix(in srgb, var(--tono) 12%, transparent), transparent 60%),
+    var(--f2);
+  border: 1px solid var(--linea);
+  transition: border-color 200ms, transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  &:hover { border-color: color-mix(in srgb, var(--tono) 55%, transparent); transform: translateY(-3px); }
+  &:has(.torneo__enlace:focus-visible) { outline: 2px solid var(--a); outline-offset: 3px; }
+}
+.torneo[data-tono='lol'] { --tono: #c8aa6e; }
+.torneo[data-tono='val'] { --tono: #ff4655; }
+.torneo[data-grupo='vivo'] { border-color: rgba(233, 255, 31, 0.45); box-shadow: 0 0 40px rgba(233, 255, 31, 0.08); }
+.torneo--fantasma {
+  background: linear-gradient(100deg, var(--f2) 30%, #1c1d1d 50%, var(--f2) 70%);
+  background-size: 300% 100%; animation: carga 1.4s linear infinite;
+}
+@keyframes carga { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+.torneo__sigla {
+  position: absolute; top: -10px; right: 12px; pointer-events: none;
+  font-family: var(--display); font-weight: 800; font-size: 96px; line-height: 1; letter-spacing: -0.05em;
+  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--tono) 35%, transparent);
+}
+.torneo__alto { position: relative; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.estado {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px;
+  font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.07); color: var(--t2);
+}
+.estado--vivo { background: var(--a); color: #000; }
+.estado--proximos { background: rgba(52, 211, 153, 0.14); color: #34d399; }
+.vivo {
+  width: 7px; height: 7px; border-radius: 50%; background: #000;
+  animation: latido 1.4s ease-out infinite;
+}
+@keyframes latido { 0% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.5); } 80%, 100% { box-shadow: 0 0 0 6px transparent; } }
+.torneo__juego { font-size: 13px; font-weight: 600; color: var(--t2); }
+
+.torneo h3 {
+  margin: 4px 0 0; padding-right: 60px;
+  font-family: var(--display); font-weight: 800; font-size: 1.6rem; line-height: 1.02; letter-spacing: -0.035em;
+}
+.torneo__enlace {
+  color: var(--t); text-decoration: none;
+  &::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+  &:focus-visible { outline: none; }
+}
+
+.torneo__meta { margin: 0; color: var(--t2); font-size: 14px; }
+.torneo__cupo { display: grid; gap: 8px; margin-top: auto; p { margin: 0; color: var(--t2); font-size: 14px; } b { font-family: var(--display); font-size: 26px; color: var(--t); letter-spacing: -0.03em; } }
+.barra-cupo {
+  height: 6px; background: rgba(255, 255, 255, 0.08);
+  span { display: block; height: 100%; background: var(--a); box-shadow: 0 0 10px rgba(233, 255, 31, 0.5); }
+}
+.torneo__campeon {
+  margin: auto 0 0; display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border: 1px solid rgba(233, 255, 31, 0.3); background: rgba(233, 255, 31, 0.06);
+  span { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--a); }
+  b { font-family: var(--display); font-size: 20px; letter-spacing: -0.02em; }
+}
+.torneo__org { margin: 0; font-size: 13px; color: var(--t2); b { color: var(--t); } }
+.torneo__ir {
+  padding-top: 12px; border-top: 1px solid var(--linea);
+  font-size: 13px; font-weight: 800; letter-spacing: 0.04em; color: var(--a);
+}
+
+.vacio {
+  display: grid; justify-items: start; gap: 14px; padding: 40px;
+  border: 1px dashed rgba(255, 255, 255, 0.2); background: var(--f2);
+  p { margin: 0; color: var(--t2); font-size: 16px; }
+}
+
+/* ── Qué incluye ─────────────────────────────────────────────────────── */
+.funciones {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--linea); border-left: 1px solid var(--linea);
+}
+.funcion {
+  padding: 30px 28px; border-right: 1px solid var(--linea); border-bottom: 1px solid var(--linea);
+  transition: background-color 200ms;
+
+  &:hover { background: rgba(233, 255, 31, 0.04); }
+  h3 { margin: 18px 0 8px; font-family: var(--display); font-weight: 800; font-size: 1.4rem; letter-spacing: -0.03em; }
+  p { margin: 0; color: var(--t2); line-height: 1.6; font-size: 15px; }
+}
+.funcion__n { font-family: var(--display); font-weight: 800; font-size: 14px; color: var(--a); letter-spacing: 0.06em; }
+
+/* ── Gratis (el único campo lima a sangre) ───────────────────────────── */
+.gratis {
+  margin-top: clamp(56px, 8vw, 96px); scroll-margin-top: 80px;
+  display: grid; grid-template-columns: 1fr 1.1fr; gap: 24px 56px; align-items: start;
+  padding: clamp(32px, 5vw, 64px);
+  background: var(--a); color: #000;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 32px), calc(100% - 32px) 100%, 0 100%);
+
+  h2 {
+    margin: 12px 0 18px; font-family: var(--display); font-weight: 800;
+    font-size: clamp(3rem, 6vw, 5.4rem); line-height: 0.88; letter-spacing: -0.055em;
+  }
+  p { margin: 0; font-size: 17px; line-height: 1.6; max-width: 46ch; }
+  .boton { grid-column: 2; justify-self: start; }
+}
+.gratis__puntos {
+  margin: 0; padding: 0; list-style: none; counter-reset: p;
+  display: grid; gap: 14px;
+
+  li {
+    counter-increment: p; position: relative;
+    padding: 18px 20px 18px 64px; background: rgba(0, 0, 0, 0.08); border: 1px solid rgba(0, 0, 0, 0.14);
+    font-size: 16px; line-height: 1.5;
+  }
+  li::before {
+    content: counter(p, decimal-leading-zero);
+    position: absolute; left: 20px; top: 16px;
+    font-family: var(--display); font-weight: 800; font-size: 22px;
+  }
+}
+
+/* ── Pie ─────────────────────────────────────────────────────────────── */
+.pie {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 18px 40px; align-items: start;
+  margin-top: 72px; padding: 36px 0 44px; border-top: 1px solid var(--linea);
+  color: var(--t2); font-size: 13px; line-height: 1.6;
+}
+.pie__marca { img { height: 24px; width: auto; } p { margin: 10px 0 0; } }
+.pie__legal { margin: 0; }
+.pie__enlaces {
+  grid-column: 1 / -1; display: flex; gap: 22px; margin: 0;
+  a { color: var(--t); text-decoration: none; font-weight: 600; &:hover { color: var(--a); } }
+}
+
+/* ── Estrecho ────────────────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .heroe { grid-template-columns: 1fr; }
+  .heroe__arte { aspect-ratio: 16 / 9; }
+  .cifras { grid-template-columns: repeat(2, 1fr); li:nth-child(2) { border-right: 0; } li:nth-child(-n + 2) { border-bottom: 1px solid var(--linea); } }
+  .funciones { grid-template-columns: repeat(2, 1fr); }
+  .gratis { grid-template-columns: 1fr; .boton { grid-column: auto; } }
+}
+@media (max-width: 640px) {
+  .barra__nav { display: none; }
+  .funciones { grid-template-columns: 1fr; }
+  .pie { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .torneo, .boton { transition: none; }
+  .vivo, .torneo--fantasma { animation: none; }
+}

@@ -188,6 +188,7 @@
     <ul class="lista">
       @for (p of visibles(); track p.id_participante) {
         <li class="fila" [class.fila--baja]="p.estado === 'rechazada' || p.estado === 'cancelada'">
+          <span class="fila__avatar" aria-hidden="true">{{ (p.nombre || '?').trim().charAt(0).toUpperCase() }}</span>
           <div class="fila__quien">
             <div class="fila__nombre">
               @if (p.siembra) { <span class="siembra">#{{ p.siembra }}</span> }
@@ -256,9 +257,9 @@
               @if (enCurso() && p.estado === 'confirmada') {
                 <!-- Con el torneo en juego, «cancelar» dejaría sus partidos colgados: la baja los
                      da por perdidos (2026-12-13). -->
-                <button class="boton boton--chico boton--peligro" type="button"
+                <button class="enlace enlace--peligro" type="button"
                         [disabled]="guardando()" (click)="prepararBaja(p)">
-                  Dar de baja del torneo
+                  Dar de baja
                 </button>
               }
               @for (accion of accionesDe(p); track accion) {
@@ -268,6 +269,7 @@
                   {{ textoAccion(accion) }}
                 </button>
               }
+              <span class="fila__sep" aria-hidden="true"></span>
               <button class="enlace" type="button" (click)="generarEnlace(p)">
                 {{ p.ultimo_acceso_en ? 'Nuevo enlace' : 'Enlace del capitán' }}
               </button>
