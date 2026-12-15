@@ -6,10 +6,10 @@ const CLAVE = 'eventos_sonido';
 /** La música de las salas de LoL (libre de derechos, 2026-12-14). Ver `arrancarMusica`. */
 const PISTA_LOL = '/audio/fondo_seleccion_lol.mp3';
 /**
- * La pista va nivelada a -16 LUFS (referencia web) y suena a 0,4 (-8 dB): ~-24 LUFS, un fondo que
- * se oye sin tapar los efectos ni la llamada del equipo. Se ajusta aquí, sin volver a codificar.
+ * La pista va nivelada a -16 LUFS (referencia web) y suena a 0,2 (-14 dB): ~-30 LUFS, ambiente que
+ * deja sentir los tambores sin tapar efectos ni la llamada (0,4 sonó alto en PROD). Se ajusta aquí.
  */
-const VOLUMEN_MUSICA = 0.4;
+const VOLUMEN_MUSICA = 0.2;
 /** Segundos del cruce entre una vuelta y la siguiente: la pista ya se apaga sola en sus últimos 8. */
 const FUNDIDO = 8;
 
