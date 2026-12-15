@@ -340,10 +340,24 @@ export class SalaDeDraft implements OnDestroy {
 
   // ── Jugar ──────────────────────────────────────────────────────────────────
 
+  /** Si el arte ancho no carga, el retrato (una sola vez: si también falla, se queda vacío). */
+  arteFallido(ev: Event, retrato: string | null | undefined): void {
+    const img = ev.target as HTMLImageElement;
+    if (retrato && !img.dataset['alterna']) { img.dataset['alterna'] = '1'; img.src = retrato; }
+  }
+
+  /** Buscar por nombre es buscar en TODOS: el filtro de rol se suelta en cuanto se escribe. */
+  buscar(texto: string): void {
+    this.busqueda.set(texto);
+    if (texto.trim()) this.rol.set('');
+  }
+
   elegir(c: CampeonPublico): void {
     if (!this.miTurno() || this.ocupados().has(c.clave)) return;
     const nuevo = this.elegido() === c.clave ? null : c.clave;
     this.elegido.set(nuevo);
+    // Encontrado lo que se buscaba, la rejilla vuelve a enseñarlos todos.
+    this.busqueda.set('');
     // Se avisa al servidor: si el turno vence sin pulsar «Bloquear»/«Elegir», se aplica este.
     // Si falla no pasa nada visible: el clic en el botón sigue funcionando igual.
     if (this.sesion) this.api.marcarDraft(this.slug, this.sesion, this.idDraft, nuevo).catch(() => undefined);

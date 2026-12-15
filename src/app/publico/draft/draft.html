@@ -18,9 +18,9 @@
   <div class="pick" [attr.data-lado]="h.lado" [class.pick--activo]="h.activo"
        [class.pick--nuevo]="h.nuevo" [class.pick--lleno]="!!h.campeon">
     @if (h.campeon?.splash) {
-      <img class="pick__arte" [src]="h.campeon.splash" alt="" loading="lazy">
+      <img class="pick__arte" [src]="h.campeon.splash" alt="" loading="lazy" (error)="arteFallido($event, h.campeon.retrato)">
     } @else if (h.activo && previa(); as p) {
-      <img class="pick__arte pick__arte--previa" [src]="p.splash" alt="">
+      <img class="pick__arte pick__arte--previa" [src]="p.splash" alt="" (error)="arteFallido($event, p.retrato)">
     }
     <div class="pick__texto">
       <span class="pick__jugador">
@@ -163,7 +163,7 @@
       @if (v.estado !== 'terminado') {
         <div class="filtros">
           <input class="filtros__buscar" type="search" placeholder="Buscar campeón" aria-label="Buscar campeón"
-                 [value]="busqueda()" (input)="busqueda.set($any($event.target).value)">
+                 [value]="busqueda()" (input)="buscar($any($event.target).value)">
           <div class="filtros__roles" role="group" aria-label="Filtrar por rol">
             @for (r of roles; track r.clave) {
               <button type="button" class="rol" [class.rol--activo]="rol() === r.clave"
