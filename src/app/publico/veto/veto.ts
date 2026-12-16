@@ -19,7 +19,7 @@ import {
   MapaPublico,
   VistaVeto,
 } from '../../core/services/evento-publico.service';
-import { tokensDe } from '../evento/plantillas';
+import { pintarIdentidad } from '../evento/plantillas';
 import { SonidoService } from '../sonido/sonido.service';
 import { MarcaSala } from '../marca/marca-sala';
 
@@ -211,7 +211,7 @@ export class SalaDeVeto implements OnDestroy {
   constructor() {
     if (!this.esNavegador) return;
     const host = this.host.nativeElement as HTMLElement;
-    for (const [n, val] of Object.entries(tokensDe('magma', null, null))) host.style.setProperty(n, val);
+    pintarIdentidad(host, this.slug, null, true);
     this.sesion = sessionStorage.getItem(`eventos_capitan_${this.slug}`);
     this.doc.addEventListener('visibilitychange', this.alCambiarVisibilidad);
     this.tic = setInterval(() => this.reloj.set(Date.now()), 200);
@@ -267,6 +267,7 @@ export class SalaDeVeto implements OnDestroy {
     if (anterior?.turno?.paso !== v.turno?.paso) this.elegido.set(null);
     if (!this.elegido() && v.mi_previa && v.turno?.lado === v.mi_lado) this.elegido.set(v.mi_previa);
     this.vista.set(v);
+    pintarIdentidad(this.host.nativeElement as HTMLElement, this.slug, v.evento, true);
   }
 
   private mostrar(v: VistaVeto, a: VistaVeto['acciones'][number]): void {

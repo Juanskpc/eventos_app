@@ -17,7 +17,7 @@ import {
   EventoPublicoService,
   VistaSorteo,
 } from '../../core/services/evento-publico.service';
-import { tokensDe } from '../evento/plantillas';
+import { pintarIdentidad } from '../evento/plantillas';
 import { SonidoService } from '../sonido/sonido.service';
 import { MarcaSala } from '../marca/marca-sala';
 import { leerRango, urlEmblema } from '../../core/rangos/rangos';
@@ -109,7 +109,7 @@ export class SalaDeSorteo implements OnDestroy {
   constructor() {
     if (!this.esNavegador) return;
     const host = this.host.nativeElement as HTMLElement;
-    for (const [n, v] of Object.entries(tokensDe('magma', null, null))) host.style.setProperty(n, v);
+    pintarIdentidad(host, this.slug, null, true);
     this.sesion = sessionStorage.getItem(`eventos_capitan_${this.slug}`);
     this.doc.addEventListener('visibilitychange', this.alVolver);
     this.tic = setInterval(() => this.reloj.set(Date.now()), 200);
@@ -157,6 +157,7 @@ export class SalaDeSorteo implements OnDestroy {
     if (anterior && anterior.version === v.version && anterior.mi_lado === v.mi_lado
         && anterior.espejo === v.espejo && anterior.rerolls === v.rerolls) return;
     this.vista.set(v);
+    pintarIdentidad(this.host.nativeElement as HTMLElement, this.slug, v.evento, true);
     // La pista es la de LoL; Valorant sigue con el fondo sintetizado.
     this.sonido.ambienteSi(v.estado !== 'cerrado', v.evento.juego === 'VALORANT' ? 'sintetico' : 'lol');
     for (const lado of ['a', 'b'] as const) {

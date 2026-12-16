@@ -155,3 +155,36 @@ export function tokensDe(
   if (acento) base['--ev-acento'] = acento;
   return base;
 }
+
+/**
+ * Pinta la identidad de un torneo en el `:host` de una pantalla que no es su página: el espacio
+ * del capitán y las salas de sorteo, draft y veto (2026-12-15). Antes esas pantallas llevaban
+ * Magma fijo y el torneo se veía de dos colores según por dónde se entrara.
+ *
+ * `soloOscura`: las salas se diseñaron para proyectarse en oscuro; con una plantilla clara
+ * («Arena») se quedan con el campo de «Nocturna» y toman solo el acento del torneo.
+ *
+ * Se recuerda por slug en `sessionStorage` para que la siguiente pantalla del mismo torneo
+ * arranque ya con sus colores, sin un destello de la plantilla por defecto.
+ */
+export function pintarIdentidad(
+  host: HTMLElement,
+  slug: string,
+  ev?: { plantilla?: string | null; color_primario?: string | null; color_acento?: string | null } | null,
+  soloOscura = false,
+): void {
+  let id = ev ?? null;
+  const clave = `eventos_identidad_${slug}`;
+  try {
+    if (id) sessionStorage.setItem(clave, JSON.stringify(id));
+    else id = JSON.parse(sessionStorage.getItem(clave) || 'null');
+  } catch {
+    /* Sin sessionStorage (modo privado estricto): se pinta lo que haya. */
+  }
+  const clara = !plantillaDe(id?.plantilla).oscura;
+  const tokens = soloOscura && clara
+    ? tokensDe('nocturna', null, id?.color_acento)
+    : tokensDe(id?.plantilla, id?.color_primario, id?.color_acento);
+  for (const [nombre, valor] of Object.entries(tokens)) host.style.setProperty(nombre, valor);
+  host.setAttribute('data-campo', soloOscura || !clara ? 'oscuro' : 'claro');
+}

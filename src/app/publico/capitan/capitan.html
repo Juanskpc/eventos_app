@@ -25,6 +25,16 @@
 
 } @else if (espacio(); as esp) {
 
+<!-- ══ LA MARCA — la misma barra que la página del torneo (2026-12-15) ═══════ -->
+<nav class="barra" aria-label="EscalApp Eventos">
+  <a class="barra__logo" href="https://escalapp.cloud" target="_blank" rel="noopener" aria-label="EscalApp">
+    <img class="logo--oscuro" src="img/logo-horizontal-magma-oscuro.svg" width="924" height="256" alt="EscalApp">
+    <img class="logo--claro" src="img/logo-horizontal-magma-claro.svg" width="924" height="256" alt="">
+  </a>
+  <span class="barra__producto">Eventos</span>
+  <a class="barra__torneo" [routerLink]="['/e', slug]">Ver el torneo</a>
+</nav>
+
 <!-- ══ CABECERA — quién eres y en qué torneo ═════════════════════════════ -->
 <header class="cabeza">
   <p class="cabeza__torneo">{{ esp.evento.nombre }}</p>
@@ -80,6 +90,18 @@
         @if (p.estacion) { <span>{{ p.estacion }}</span> }
         @if (p.mejor_de > 1) { <span>Al mejor de {{ p.mejor_de }}</span> }
       </p>
+
+      <!-- EL CHAT DEL ENFRENTAMIENTO: solo los dos. Para cuadrar la hora, la sala o avisar. -->
+      @if (tieneChat(p)) {
+        <button class="partido__chat" type="button" (click)="abrirChat(p)">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6A.5.5 0 0 1 5 19.2V16a2.5 2.5 0 0 1-1-2Z"
+                  fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          </svg>
+          Chat con {{ p.rival }}
+          @if (chatNuevo(p)) { <i class="partido__chat-punto">nuevo</i> }
+        </button>
+      }
 
       <!-- EL LOBBY. Es lo único que el capitán ve y la página pública no.
            `noreferrer` para que el servidor del lobby no reciba de dónde viene. -->
@@ -395,6 +417,10 @@
   </p>
 </footer>
 
+
+@if (conversaciones().length && sesionActual()) {
+  <ev-chat-capitan [slug]="slug" [sesion]="sesionActual()" [conversaciones]="conversaciones()" />
+}
 }
 
 

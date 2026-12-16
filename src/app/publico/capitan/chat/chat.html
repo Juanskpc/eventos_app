@@ -1,0 +1,86 @@
+<!-- El botón flotante del móvil: abre la hoja y avisa de lo que no ha leído. -->
+@if (!columna()) {
+  <button class="flota" type="button" (click)="abrir(conversacion()?.id ?? null)"
+          [attr.aria-label]="totalSinLeer() ? 'Chat, ' + totalSinLeer() + ' conversaciones con mensajes nuevos' : 'Abrir el chat'">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6A.5.5 0 0 1 5 19.2V16a2.5 2.5 0 0 1-1-2Z"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+    </svg>
+    <span>Chat</span>
+    @if (totalSinLeer()) { <b class="flota__cuenta">{{ totalSinLeer() }}</b> }
+  </button>
+}
+
+@if (visible()) {
+  <section class="panel" [attr.role]="columna() ? 'complementary' : 'dialog'"
+           [attr.aria-modal]="columna() ? null : 'true'" aria-labelledby="chat-h">
+    <header class="panel__cabeza">
+      <h2 id="chat-h" class="panel__titulo">Chat del torneo</h2>
+      @if (!columna()) {
+        <button class="panel__cerrar" type="button" (click)="cerrar()" aria-label="Cerrar el chat">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </button>
+      }
+    </header>
+
+    <!-- Las conversaciones: el general y una por enfrentamiento. Se desplazan en horizontal. -->
+    <nav class="pestanas" role="tablist" aria-label="Conversaciones">
+      @for (c of conversaciones(); track c.id) {
+        <button class="pestana" type="button" role="tab"
+                [class.pestana--activa]="conversacion()?.id === c.id"
+                [class.pestana--cerrada]="c.cerrada"
+                [attr.aria-selected]="conversacion()?.id === c.id"
+                (click)="elegir(c.id)">
+          <span class="pestana__titulo">{{ c.titulo }}</span>
+          @if (hayNuevo(c) && conversacion()?.id !== c.id) { <i class="pestana__punto" aria-label="mensajes nuevos"></i> }
+        </button>
+      }
+    </nav>
+    @if (conversacion(); as c) { <p class="panel__sub">{{ c.sub }}</p> }
+
+    <ol class="lista" #lista aria-live="polite" aria-relevant="additions">
+      @if (cargando() && !mensajes().length) {
+        <li class="lista__vacio">Cargando…</li>
+      } @else if (!mensajes().length) {
+        <li class="lista__vacio">
+          @if (conversacion()?.id === null) {
+            Nadie ha escrito todavía. Saluda al resto de jugadores o pregunta lo que necesites.
+          } @else {
+            Nadie ha escrito todavía. Cuadra aquí con tu rival la hora y la sala.
+          }
+        </li>
+      }
+      @for (f of filas(); track f.m.id) {
+        <li class="msj" [class.msj--mio]="f.m.mio" [class.msj--staff]="f.m.staff" [class.msj--junto]="f.junto">
+          @if (!f.junto && !f.m.mio) {
+            <span class="msj__autor">{{ f.m.autor }}@if (f.m.staff) { <em>Organización</em> }</span>
+          }
+          <p class="msj__texto">{{ f.m.texto }}</p>
+          <time class="msj__hora" [attr.datetime]="f.m.fecha">{{ f.hora }}</time>
+        </li>
+      }
+    </ol>
+
+    @if (error(); as e) { <p class="panel__error" role="alert">{{ e }}</p> }
+
+    @if (puedeEscribir()) {
+      <form class="escribir" (submit)="$event.preventDefault(); enviar()">
+        <label class="sr-only" for="chat-campo">Mensaje</label>
+        <textarea id="chat-campo" #campo class="escribir__campo" rows="1" maxlength="500"
+                  enterkeyhint="send" autocomplete="off"
+                  [placeholder]="conversacion()?.id === null ? 'Escribe a todos…' : 'Escribe a tu rival…'"
+                  [value]="texto()" (input)="alEscribir(campo.value, campo)"
+                  (keydown)="alTeclear($event)"></textarea>
+        <button class="escribir__enviar" type="submit" [disabled]="enviando() || !texto().trim()" aria-label="Enviar">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M4 12 20 4l-6 16-2.5-6.5Z" fill="currentColor" />
+          </svg>
+        </button>
+      </form>
+    } @else {
+      <p class="escribir escribir--cerrado">El torneo terminó: este chat ya es solo de lectura.</p>
+    }
+  </section>
+}

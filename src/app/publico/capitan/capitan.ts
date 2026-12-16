@@ -1,6 +1,6 @@
 import {
   ChangeDetectionStrategy, Component, DOCUMENT, ElementRef, OnDestroy, PLATFORM_ID,
-  computed, inject, signal,
+  computed, inject, signal, viewChild,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,7 +9,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   CampoFormulario, ErrorCapitan, EspacioCapitan, EventoPublicoService, PartidoDelCapitan,
 } from '../../core/services/evento-publico.service';
-import { plantillaDe, tokensDe } from '../evento/plantillas';
+import { pintarIdentidad, plantillaDe } from '../evento/plantillas';
+import { ChatCapitan, ConversacionChat } from './chat/chat';
 
 /**
  * El espacio del capitán: `/e/:slug/yo`.
@@ -39,10 +40,11 @@ const REFRESCO_MS = 15_000;
 
 @Component({
   selector: 'ev-capitan',
-  imports: [RouterLink, NgTemplateOutlet],
+  imports: [RouterLink, NgTemplateOutlet, ChatCapitan],
   templateUrl: './capitan.html',
   styleUrl: './capitan.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.con-chat]': 'conversaciones().length > 0' },
 })
 export class EspacioDelCapitan implements OnDestroy {
   private readonly ruta = inject(ActivatedRoute);
@@ -121,6 +123,49 @@ export class EspacioDelCapitan implements OnDestroy {
       .length);
 
   readonly cerrados = computed(() => this.partidos().filter((p) => p.cerrado));
+
+  // ── Chat (2026-12-15) ──────────────────────────────────────────────────────
+
+  private readonly chat = viewChild(ChatCapitan);
+  /** La sesión, para el chat (que la necesita en sus propias peticiones). */
+  readonly sesionActual = signal('');
+
+  /**
+   * Las conversaciones: el general (si está dentro del torneo) y una por enfrentamiento con rival
+   * definido, en el mismo orden que los partidos (lo que toca primero) y las cerradas al final.
+   */
+  readonly conversaciones = computed<ConversacionChat[]>(() => {
+    const e = this._espacio();
+    if (!e?.chat) return [];
+    const lista: ConversacionChat[] = [];
+    if (e.chat.general !== null) {
+      lista.push({ id: null, titulo: 'General', sub: 'Todos los jugadores del torneo y la organización', ultimo: e.chat.general, cerrada: false });
+    }
+    const con = this.partidos().filter((p) => p.rival_definido && e.chat!.partidos[p.id_partido] !== undefined);
+    for (const p of [...con.filter((x) => !x.cerrado), ...con.filter((x) => x.cerrado)]) {
+      lista.push({
+        id: p.id_partido,
+        titulo: `vs ${p.rival}`,
+        sub: `Solo tú y ${p.rival} · ${p.fase} · ${p.nombre_ronda}`,
+        ultimo: e.chat.partidos[p.id_partido] ?? 0,
+        cerrada: p.cerrado,
+      });
+    }
+    return lista;
+  });
+
+  tieneChat(p: PartidoDelCapitan): boolean {
+    return this.conversaciones().some((c) => c.id === p.id_partido);
+  }
+
+  abrirChat(p: PartidoDelCapitan): void {
+    this.chat()?.abrir(p.id_partido);
+  }
+
+  chatNuevo(p: PartidoDelCapitan): boolean {
+    const c = this.conversaciones().find((x) => x.id === p.id_partido);
+    return !!c && !!this.chat()?.hayNuevo(c);
+  }
 
   /** Lo que escribió en el formulario, con la etiqueta que vio y no la clave. */
   readonly misRespuestas = computed(() => {
@@ -468,6 +513,7 @@ export class EspacioDelCapitan implements OnDestroy {
       return;
     }
     this.sesion = guardada;
+    this.sesionActual.set(guardada);
     await this.cargar();
   }
 
@@ -485,6 +531,7 @@ export class EspacioDelCapitan implements OnDestroy {
     try {
       const r = await this.api.entrarComoCapitan(this.slug, token);
       this.sesion = r.sesion;
+      this.sesionActual.set(r.sesion);
       sessionStorage.setItem(this.clave(), r.sesion);
       this.aplicar(r.espacio);
     } catch (err: unknown) {
@@ -538,19 +585,15 @@ export class EspacioDelCapitan implements OnDestroy {
   }
 
   /**
-   * Los tokens de la plantilla, en el `:host`.
-   *
-   * El espacio del capitán no sabe qué plantilla eligió el organizador —no se publica en
-   * `/yo.json`, que es de la persona y no del cartel—, así que usa una fija: «EscalApp» (Magma),
-   * que es con la que se diseñó este espacio (2026-12-10). Desde el 2026-12-11 «Nocturna» volvió a
-   * ser la amarilla de Juan David y ya no sirve de respaldo aquí. Es el mismo sistema de tokens,
-   * así que el día que se publique la plantilla del evento, se pinta sola.
+   * La identidad del torneo, en el `:host`: la misma plantilla y los mismos colores que su página
+   * pública (2026-12-15). Antes este espacio llevaba Magma fijo porque `/yo.json` no traía la
+   * plantilla, y el capitán veía su torneo de otro color que el resto del mundo.
    */
   private pintarPlantilla(): void {
-    const tokens = tokensDe('magma', null, null);
-    const host = this.host.nativeElement as HTMLElement;
-    for (const [nombre, valor] of Object.entries(tokens)) host.style.setProperty(nombre, valor);
-    if (!plantillaDe('magma').oscura) this.doc.body.setAttribute('data-ev-claro', '1');
+    const ev = this._espacio()?.evento;
+    pintarIdentidad(this.host.nativeElement as HTMLElement, this.slug, ev);
+    if (!plantillaDe(ev?.plantilla).oscura) this.doc.body.setAttribute('data-ev-claro', '1');
+    else this.doc.body.removeAttribute('data-ev-claro');
   }
 }
 

@@ -388,7 +388,7 @@ export interface VistaVeto {
   id_veto: number;
   version: number;
   ahora: string;
-  evento: { slug: string; nombre: string; individual?: boolean };
+  evento: { slug: string; nombre: string; individual?: boolean } & IdentidadEvento;
   partido: { fase: string; ronda: number };
   equipos: Record<LadoVeto, { nombre: string; siembra: number | null }>;
   prioridad: 'siembra' | 'moneda' | 'staff';
@@ -434,7 +434,7 @@ export interface VistaSorteo {
   id_sorteo: number;
   version: number;
   ahora: string;
-  evento: { slug: string; nombre: string; juego?: string };
+  evento: { slug: string; nombre: string; juego?: string } & IdentidadEvento;
   partido: { fase: string; ronda: number; mejor_de: number; numero: number };
   jugadores: { a: { nombre: string; rango: string | null }; b: { nombre: string; rango: string | null } };
   mi_lado: 'a' | 'b' | null;
@@ -466,7 +466,7 @@ export interface VistaDraft {
   version: number;
   /** Hora del servidor: el reloj del navegador puede ir desfasado y la cuenta atrás no. */
   ahora: string;
-  evento: { slug: string; nombre: string };
+  evento: { slug: string; nombre: string } & IdentidadEvento;
   partido: { fase: string; ronda: number; mejor_de: number; numero: number };
   equipos: Record<LadoDraft, { nombre: string; jugadores: string[]; rangos?: (string | null)[] }>;
   /** El lado del capitán que mira, o null (público). */
@@ -508,7 +508,13 @@ export interface EspacioCapitan {
     jugadores_titulares: number | null;
     jugadores_suplentes: number | null;
     es_publico: boolean;
+    /** La identidad del torneo (la de su página pública). */
+    plantilla?: string | null;
+    color_primario?: string | null;
+    color_acento?: string | null;
   };
+  /** El último id de cada conversación del chat. `general` null = no está dentro del torneo. */
+  chat?: { general: number | null; partidos: Record<string, number> };
   yo: {
     nombre: string;
     estado: string;
@@ -523,6 +529,24 @@ export interface EspacioCapitan {
   formulario: CampoFormulario[];
   checkin: { pide: boolean; abre: string | null; abierta: boolean };
   partidos: PartidoDelCapitan[];
+}
+
+/** La identidad del torneo (plantilla + los dos colores del organizador), la de su página. */
+export interface IdentidadEvento {
+  plantilla?: string | null;
+  color_primario?: string | null;
+  color_acento?: string | null;
+}
+
+/** Un mensaje del chat del capitán, contado desde quien lo lee. */
+export interface MensajeChat {
+  id: number;
+  autor: string;
+  texto: string;
+  fecha: string;
+  mio: boolean;
+  /** Lo escribió el organizador o su staff. */
+  staff: boolean;
 }
 
 export class ErrorCapitan extends Error {
@@ -638,6 +662,36 @@ export class EventoPublicoService {
       return res.data;
     } catch (err: unknown) {
       throw aErrorCapitan(err, 'Ese enlace no sirve. Pídele al organizador que te mande uno nuevo.');
+    }
+  }
+
+  /** El chat: sin `idPartido`, el general; con él, el de ese enfrentamiento. */
+  async leerChat(
+    slug: string, sesion: string, idPartido: number | null, despues: number | null,
+  ): Promise<{ mensajes: MensajeChat[]; puede_escribir: boolean }> {
+    const params: Record<string, string> = {};
+    if (idPartido) params['partido'] = String(idPartido);
+    if (despues) params['despues'] = String(despues);
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/chat.json`;
+    try {
+      const res = await firstValueFrom(
+        this.http.get<Respuesta<{ mensajes: MensajeChat[]; puede_escribir: boolean }>>(url, { headers: cabecera(sesion), params }),
+      );
+      return res.data;
+    } catch (err) {
+      throw aErrorCapitan(err, 'No pudimos cargar el chat.');
+    }
+  }
+
+  async escribirChat(slug: string, sesion: string, idPartido: number | null, texto: string): Promise<MensajeChat> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/chat`;
+    try {
+      const res = await firstValueFrom(
+        this.http.post<Respuesta<{ mensaje: MensajeChat }>>(url, { id_partido: idPartido, texto }, { headers: cabecera(sesion) }),
+      );
+      return res.data.mensaje;
+    } catch (err) {
+      throw aErrorCapitan(err, 'No pudimos enviar el mensaje.');
     }
   }
 

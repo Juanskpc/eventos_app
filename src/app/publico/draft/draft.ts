@@ -19,7 +19,7 @@ import {
   LadoDraft,
   VistaDraft,
 } from '../../core/services/evento-publico.service';
-import { tokensDe } from '../evento/plantillas';
+import { pintarIdentidad } from '../evento/plantillas';
 import { SonidoService } from '../sonido/sonido.service';
 import { MarcaSala } from '../marca/marca-sala';
 import { leerRango, urlEmblema } from '../../core/rangos/rangos';
@@ -208,9 +208,7 @@ export class SalaDeDraft implements OnDestroy {
       this.cargando.set(true);
       return;
     }
-    const tokens = tokensDe('magma', null, null);
-    const host = this.host.nativeElement as HTMLElement;
-    for (const [nombre, valor] of Object.entries(tokens)) host.style.setProperty(nombre, valor);
+    pintarIdentidad(this.host.nativeElement as HTMLElement, this.slug, null, true);
 
     this.sesion = sessionStorage.getItem(`eventos_capitan_${this.slug}`);
     this.doc.addEventListener('visibilitychange', this.alCambiarVisibilidad);
@@ -288,6 +286,7 @@ export class SalaDeDraft implements OnDestroy {
     // Al recargar en mitad del turno, lo que ya había tocado sigue marcado.
     if (!this.elegido() && v.mi_previa && v.turno?.lado === v.mi_lado) this.elegido.set(v.mi_previa);
     this.vista.set(v);
+    pintarIdentidad(this.host.nativeElement as HTMLElement, this.slug, v.evento, true);
   }
 
   /** La última jugada nueva, en grande en medio, con su sonido. */
