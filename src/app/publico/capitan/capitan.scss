@@ -50,6 +50,7 @@
   --margen: clamp(18px, 5vw, 40px);
   /* Una sola columna, y estrecha: esto se lee en vertical con una mano. */
   --ancho: 620px;
+  @media (min-width: 1700px) { --ancho: 720px; }
 
   display: block;
   min-height: 100svh;
@@ -550,6 +551,46 @@ a { color: inherit; }
 
 /* En escritorio el chat es una columna fija a la derecha: el contenido se corre a su izquierda. */
 @media (min-width: 1100px) {
-  :host(.con-chat) { padding-right: 404px; }
+  /*
+   * Contenido + chat, centrados JUNTOS (2026-12-16). Antes el contenido se centraba en lo que
+   * dejaba el chat y en un monitor ancho quedaba un vacío enorme a la izquierda.
+   *   composición = contenido (--ancho + márgenes) + 32 px + chat
+   *   --chat-margen = lo que sobra a cada lado (mínimo 16 px)
+   * El host se rellena a la izquierda con ese margen y a la derecha con margen + chat + 32 px, así
+   * el contenido (que ya va con margin auto) cae exactamente a la izquierda del chat.
+   */
+  :host(.con-chat) {
+    --chat-ancho: clamp(380px, 30vw, 600px);
+    --chat-margen: max(16px, calc((100vw - var(--ancho) - 2 * var(--margen) - 32px - var(--chat-ancho)) / 2));
+    padding-left: var(--chat-margen);
+    padding-right: calc(var(--chat-margen) + var(--chat-ancho) + 32px);
+  }
   :host(.con-chat) .pie { padding-bottom: 7vh; }
 }
+
+/* ── El avatar / logo del participante (2026-12-16) ─────────────────────── */
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.identidad { display: flex; align-items: center; gap: 16px; }
+.identidad__avatar {
+  --tono: 270;
+  flex: 0 0 auto; width: 72px; height: 72px; border-radius: 18px; overflow: hidden;
+  display: grid; place-items: center;
+  background:
+    linear-gradient(150deg, transparent 40%, rgb(0 0 0 / 0.28)),
+    color-mix(in oklch, hsl(var(--tono) 70% 58%) 62%, var(--ev-acento-2, var(--ev-acento)));
+  color: var(--ev-tinta-fija, #fff); font-size: 24px; font-weight: 800;
+  box-shadow: 0 0 0 2px var(--ev-acento);
+  img { width: 100%; height: 100%; object-fit: cover; display: block; }
+}
+.identidad__dicho { min-width: 0; display: grid; gap: 4px; }
+.identidad__titulo { margin: 0; font-weight: 800; }
+.identidad__nota { margin: 0; font-size: var(--t-chico); color: var(--ev-tinta-2); }
+.identidad__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; }
+.identidad__subir { position: relative; min-height: 44px; padding-inline: 16px; cursor: pointer; }
+.identidad__subir:focus-within { outline: 2px solid var(--ev-acento); outline-offset: 2px; }
+.identidad__subir--ocupado { opacity: 0.6; cursor: progress; }
+.identidad__mal { margin: 0; font-size: var(--t-chico); color: var(--ev-acento-texto); }

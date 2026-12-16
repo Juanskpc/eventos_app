@@ -14,6 +14,7 @@
 @if (visible()) {
   <section class="panel" [attr.role]="columna() ? 'complementary' : 'dialog'"
            [attr.aria-modal]="columna() ? null : 'true'" aria-labelledby="chat-h">
+    <div class="panel__cuerpo">
     <header class="panel__cabeza">
       <h2 id="chat-h" class="panel__titulo">Chat del torneo</h2>
       @if (!columna()) {
@@ -25,15 +26,19 @@
       }
     </header>
 
-    <!-- Las conversaciones: el general y una por enfrentamiento. Se desplazan en horizontal. -->
-    <nav class="pestanas" role="tablist" aria-label="Conversaciones">
-      @for (c of conversaciones(); track c.id) {
-        <button class="pestana" type="button" role="tab"
+    <!-- Las conversaciones: el general y una por enfrentamiento. En angosto, una fila que se
+         desplaza (también con la rueda del ratón); con sitio, una columna a la izquierda. -->
+    <nav class="pestanas" #pestanas role="tablist" aria-label="Conversaciones" (wheel)="alRodar($event, pestanas)">
+      @for (c of conversaciones(); track c.id; let i = $index) {
+        @if (i === 1) { <span class="pestanas__grupo" aria-hidden="true">Enfrentamientos</span> }
+        <button class="pestana" type="button" role="tab" [attr.data-conv]="c.id ?? 'general'"
                 [class.pestana--activa]="conversacion()?.id === c.id"
                 [class.pestana--cerrada]="c.cerrada"
                 [attr.aria-selected]="conversacion()?.id === c.id"
                 (click)="elegir(c.id)">
-          <span class="pestana__titulo">{{ c.titulo }}</span>
+          <span class="pestana__marca" aria-hidden="true">{{ c.id === null ? '#' : 'vs' }}</span>
+          <span class="pestana__titulo">{{ tituloCorto(c) }}</span>
+          @if (c.cerrada) { <span class="pestana__cerrada">Jugado</span> }
           @if (hayNuevo(c) && conversacion()?.id !== c.id) { <i class="pestana__punto" aria-label="mensajes nuevos"></i> }
         </button>
       }
@@ -82,5 +87,6 @@
     } @else {
       <p class="escribir escribir--cerrado">El torneo terminó: este chat ya es solo de lectura.</p>
     }
+    </div>
   </section>
 }

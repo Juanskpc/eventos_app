@@ -195,7 +195,29 @@ export class ChatCapitan implements OnDestroy {
   elegir(id: number | null): void {
     this.actual.set(id);
     this.error.set(null);
-    setTimeout(() => this.alFinal(true), 30);
+    setTimeout(() => {
+      this.alFinal(true);
+      // En la fila horizontal, la pestaña elegida (la de «Chat con…» de una tarjeta) a la vista.
+      this.doc.querySelector(`.pestana[data-conv="${id ?? 'general'}"]`)
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    }, 30);
+  }
+
+  /** «vs RayoSur» → «RayoSur»: en la pestaña ya lo dice la marca «vs». */
+  tituloCorto(c: ConversacionChat): string {
+    return c.id === null ? c.titulo : c.titulo.replace(/^vs\s+/, '');
+  }
+
+  /**
+   * La rueda del ratón sobre la fila de pestañas la desplaza en horizontal. Sin esto, en un PC sin
+   * trackpad las conversaciones que no caben son inalcanzables (la barra va oculta). En columna
+   * (pestañas en vertical) el desplazamiento normal ya sirve y esto no hace nada.
+   */
+  alRodar(ev: WheelEvent, fila: HTMLElement): void {
+    const horizontal = fila.scrollWidth > fila.clientWidth + 1 && fila.scrollHeight <= fila.clientHeight + 1;
+    if (!horizontal || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+    ev.preventDefault();
+    fila.scrollLeft += ev.deltaY;
   }
 
   alTeclear(ev: KeyboardEvent): void {

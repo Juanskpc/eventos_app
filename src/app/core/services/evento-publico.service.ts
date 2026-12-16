@@ -61,6 +61,75 @@ export interface ParticipantePublico {
   nombre: string;
   siembra: number | null;
   con_checkin: boolean;
+  /** La imagen que subió, o su ícono de invocador de LoL. Null: se pintan sus iniciales. */
+  avatar_url?: string | null;
+  /** El rango (solo individuales): el de Riot si se pudo consultar, si no el que escribió. */
+  rango?: string | null;
+}
+
+/** Una cola clasificatoria de LoL (SoloQ o Flex), de la API de Riot. */
+export interface ColaRiot {
+  tier: string;
+  division: string | null;
+  texto: string | null;
+  lp: number;
+  victorias: number;
+  derrotas: number;
+}
+
+/** El perfil de LoL de un Riot ID («Comprobar» del formulario). */
+export interface PerfilRiot {
+  riot_id: string;
+  plataforma: string | null;
+  nivel: number | null;
+  icono_url: string | null;
+  solo: ColaRiot | null;
+  flex: ColaRiot | null;
+  /** «Diamante II»: SoloQ y, si no la juega, Flex. */
+  rango: string | null;
+}
+
+export interface ComprobacionRiot {
+  /** false: el servidor no tiene llave de Riot; el formulario sigue con el rango a mano. */
+  disponible: boolean;
+  encontrado: boolean;
+  perfil: PerfilRiot | null;
+}
+
+/** Un jugador en la ficha: el individual, o cada uno del roster de un equipo. */
+export interface JugadorFicha {
+  nombre: string;
+  es_capitan?: boolean;
+  es_suplente?: boolean;
+  riot_id: string | null;
+  nivel: number | null;
+  icono_url: string | null;
+  rango: string | null;
+  /** El rango salió de Riot (no es el que escribió al inscribirse). */
+  rango_de_riot: boolean;
+  solo: ColaRiot | null;
+  flex: ColaRiot | null;
+  plataforma: string | null;
+}
+
+/** Lo que se abre al pulsar un participante en el portal. */
+export interface FichaParticipante {
+  nombre: string;
+  es_equipo: boolean;
+  juego: string | null;
+  siembra: number | null;
+  con_checkin: boolean;
+  avatar_url: string | null;
+  avatar_propio: boolean;
+  jugador: JugadorFicha | null;
+  roster: JugadorFicha[];
+  record: { ganados: number; perdidos: number; jugados: number };
+  puesto_final: number | null;
+  historial: {
+    fase: string; ronda: number; llave: string | null; rival: string | null;
+    mio: number; suyo: number; cerrado: boolean; gane: boolean | null; estado: string;
+    programado_en: string | null;
+  }[];
 }
 
 export interface PatrocinadorPublico {
@@ -193,7 +262,7 @@ export interface CampoFormulario {
   clave: string;
   etiqueta: string;
   ayuda: string | null;
-  tipo: 'texto' | 'numero' | 'email' | 'telefono' | 'seleccion' | 'casilla' | 'rango' | 'contenido';
+  tipo: 'texto' | 'numero' | 'email' | 'telefono' | 'seleccion' | 'casilla' | 'rango' | 'contenido' | 'riot_id';
   /** Solo en `seleccion`; `null` en los demás. */
   opciones: string[] | null;
   obligatorio: boolean;
@@ -522,6 +591,8 @@ export interface EspacioCapitan {
     siembra: number | null;
     con_checkin: boolean;
     email: string | null;
+    /** La imagen que subió para la página del torneo. */
+    avatar_url?: string | null;
     datos: Record<string, unknown>;
     miembros: { nombre: string; es_capitan: boolean; es_suplente: boolean; datos: Record<string, unknown> }[];
     roster_completo: boolean;
@@ -895,6 +966,52 @@ export class EventoPublicoService {
       return res.data;
     } catch (err: unknown) {
       throw aErrorCapitan(err, 'No pudimos marcarte como listo.');
+    }
+  }
+
+  // ── Ficha del jugador, Riot ID y avatar (2026-12-16) ─────────────────────
+
+  /** La ficha de un participante confirmado, por su nombre. */
+  async ficha(slug: string, nombre: string): Promise<FichaParticipante> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/participante.json`;
+    try {
+      const res = await firstValueFrom(this.http.get<Respuesta<FichaParticipante>>(url, { params: { nombre } }));
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos cargar a ese participante.');
+    }
+  }
+
+  /** «Comprobar» del Riot ID: el perfil de LoL, si el servidor tiene llave de Riot. */
+  async comprobarRiot(slug: string, riotId: string): Promise<ComprobacionRiot> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/riot.json`;
+    try {
+      const res = await firstValueFrom(this.http.get<Respuesta<ComprobacionRiot>>(url, { params: { id: riotId } }));
+      return res.data;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos consultar ese Riot ID.');
+    }
+  }
+
+  /** Sube el avatar del participante (se recorta a 256×256 en el servidor). */
+  async subirAvatar(slug: string, sesion: string, archivo: File): Promise<string | null> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/avatar`;
+    const fd = new FormData();
+    fd.append('imagen', archivo);
+    try {
+      const res = await firstValueFrom(this.http.post<Respuesta<{ avatar_url: string }>>(url, fd, { headers: cabecera(sesion) }));
+      return res.data.avatar_url;
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos guardar la imagen.');
+    }
+  }
+
+  async quitarAvatar(slug: string, sesion: string): Promise<void> {
+    const url = `${environment.publicoUrl}/${encodeURIComponent(slug)}/yo/avatar`;
+    try {
+      await firstValueFrom(this.http.delete<Respuesta<unknown>>(url, { headers: cabecera(sesion) }));
+    } catch (err: unknown) {
+      throw aErrorCapitan(err, 'No pudimos quitar la imagen.');
     }
   }
 

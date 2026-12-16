@@ -287,6 +287,8 @@ export class PanelEventoFicha {
     { valor: 'casilla', etiqueta: 'Casilla de aceptación' },
     { valor: 'rango', etiqueta: `Rango de ${this.esValorant() ? 'Valorant' : 'LoL'} (con emblemas)` },
     { valor: 'contenido', etiqueta: 'Texto con imágenes (pegar capturas)' },
+    // Solo LoL: con él se consulta a Riot el nivel, el ícono y el rango (y llena el campo de rango).
+    ...(this.esValorant() ? [] : [{ valor: 'riot_id', etiqueta: 'Riot ID de LoL (consulta rango y nivel)' }]),
   ]);
 
   /** En un torneo individual no hay roster, así que «por jugador» no tiene dónde preguntarse. */

@@ -90,13 +90,13 @@
         <span class="ahora__rotulo"><span class="vivo">En vivo</span> {{ v.fase }} · {{ v.ronda }} · Bo{{ v.partido.mejor_de }}</span>
         <span class="ahora__duelo">
           <span class="ahora__lado">
-            <span class="avatar avatar--grande" [style.--tono]="avatar(v.partido.nombre_a).tono">{{ avatar(v.partido.nombre_a).iniciales }}</span>
+            <span class="avatar avatar--grande" [style.--tono]="avatar(v.partido.nombre_a).tono">@if (fotoDe(v.partido.nombre_a); as f) {<img class="avatar__foto" [src]="f" alt="" loading="lazy" decoding="async" (error)="fotoRota(v.partido.nombre_a)">} @else {{{ avatar(v.partido.nombre_a).iniciales }}}</span>
             <b>{{ v.partido.nombre_a }}</b>
           </span>
           <span class="ahora__vs">VS</span>
           <span class="ahora__lado ahora__lado--der">
             <b>{{ v.partido.nombre_b }}</b>
-            <span class="avatar avatar--grande" [style.--tono]="avatar(v.partido.nombre_b).tono">{{ avatar(v.partido.nombre_b).iniciales }}</span>
+            <span class="avatar avatar--grande" [style.--tono]="avatar(v.partido.nombre_b).tono">@if (fotoDe(v.partido.nombre_b); as f) {<img class="avatar__foto" [src]="f" alt="" loading="lazy" decoding="async" (error)="fotoRota(v.partido.nombre_b)">} @else {{{ avatar(v.partido.nombre_b).iniciales }}}</span>
           </span>
         </span>
       </a>
@@ -248,8 +248,8 @@
                   }
                 </ul>
                 @if (p.ganador; as g) {
-                  <p class="trofeo__ganador">
-                    <span class="avatar avatar--chico" [style.--tono]="avatar(g).tono">{{ avatar(g).iniciales }}</span>
+                  <p class="trofeo__ganador" [attr.data-ficha]="g" tabindex="0" role="button">
+                    <span class="avatar avatar--chico" [style.--tono]="avatar(g).tono">@if (fotoDe(g); as f) {<img class="avatar__foto" [src]="f" alt="" loading="lazy" decoding="async" (error)="fotoRota(g)">} @else {{{ avatar(g).iniciales }}}</span>
                     {{ g }}
                   </p>
                 }
@@ -346,9 +346,9 @@
           @if (fase.podio.length && ultimaFase) {
             <ol class="podio">
               @for (p of fase.podio; track p.puesto) {
-                <li class="podio__puesto podio__puesto--{{ p.puesto }}">
+                <li class="podio__puesto podio__puesto--{{ p.puesto }}" [attr.data-ficha]="p.nombre" tabindex="0" role="button">
                   <span class="podio__cifra">{{ p.puesto }}</span>
-                  <span class="avatar" [style.--tono]="avatar(p.nombre).tono">{{ avatar(p.nombre).iniciales }}</span>
+                  <span class="avatar" [style.--tono]="avatar(p.nombre).tono">@if (fotoDe(p.nombre); as f) {<img class="avatar__foto" [src]="f" alt="" loading="lazy" decoding="async" (error)="fotoRota(p.nombre)">} @else {{{ avatar(p.nombre).iniciales }}}</span>
                   <span class="podio__nombre">{{ p.nombre }}</span>
                   <span class="podio__rotulo">{{ p.puesto === 1 ? 'Campeón' : p.puesto === 2 ? 'Subcampeón' : p.puesto + '.º puesto' }}</span>
                 </li>
@@ -413,14 +413,14 @@
             @if (fase.clasificacion.length >= 3) {
               <ol class="lideres" aria-label="Los tres primeros">
                 @for (fila of fase.clasificacion.slice(0, 3); track fila.nombre; let i = $index) {
-                  <li class="lider lider--{{ i + 1 }}">
+                  <li class="lider lider--{{ i + 1 }}" [attr.data-ficha]="fila.nombre" tabindex="0" role="button">
                     <div class="lider__cabeza">
                       <span class="lider__puesto" aria-label="Puesto {{ i + 1 }}">
                         @if (i === 0 && ultimaFase) {
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7z" fill="currentColor"/></svg>
                         } @else { {{ i + 1 }} }
                       </span>
-                      <span class="avatar avatar--grande" [style.--tono]="avatar(fila.nombre).tono">{{ avatar(fila.nombre).iniciales }}</span>
+                      <span class="avatar avatar--grande" [style.--tono]="avatar(fila.nombre).tono">@if (fotoDe(fila.nombre); as f) {<img class="avatar__foto" [src]="f" alt="" loading="lazy" decoding="async" (error)="fotoRota(fila.nombre)">} @else {{{ avatar(fila.nombre).iniciales }}}</span>
                       <span class="lider__nombre">
                         {{ fila.nombre }}
                         @if (vivos().has(fila.nombre)) { <span class="vivo">En vivo</span> }
@@ -466,8 +466,8 @@
                     }
                     <tr [class.tabla__fila--clasifica]="fila.clasificado">
                       <td class="tabla__num tabla__pos">{{ fila.posicion_final ?? i + 1 }}</td>
-                      <td class="tabla__nombre"><span class="tabla__quien">
-                        <span class="avatar" [style.--tono]="avatar(fila.nombre).tono">{{ avatar(fila.nombre).iniciales }}</span>
+                      <td class="tabla__nombre"><span class="tabla__quien" [attr.data-ficha]="fila.nombre" tabindex="0" role="button">
+                        <span class="avatar" [style.--tono]="avatar(fila.nombre).tono">@if (fotoDe(fila.nombre); as f) {<img class="avatar__foto" [src]="f" alt="" loading="lazy" decoding="async" (error)="fotoRota(fila.nombre)">} @else {{{ avatar(fila.nombre).iniciales }}}</span>
                         <span class="tabla__nick">{{ fila.nombre }}</span>
                         @if (vivos().has(fila.nombre)) { <span class="vivo">En vivo</span> }
                       </span></td>
@@ -537,7 +537,7 @@
           <p class="emision__que"><span class="vivo">En vivo</span> {{ v.fase }} · {{ v.ronda }} · Bo{{ v.partido.mejor_de }}</p>
           <div class="emision__marcador">
             <p class="emision__lado">
-              <span class="avatar avatar--grande" [style.--tono]="avatar(v.partido.nombre_a).tono">{{ avatar(v.partido.nombre_a).iniciales }}</span>
+              <span class="avatar avatar--grande" [style.--tono]="avatar(v.partido.nombre_a).tono">@if (fotoDe(v.partido.nombre_a); as f) {<img class="avatar__foto" [src]="f" alt="" loading="lazy" decoding="async" (error)="fotoRota(v.partido.nombre_a)">} @else {{{ avatar(v.partido.nombre_a).iniciales }}}</span>
               <b>{{ v.partido.nombre_a }}</b>
             </p>
             <p class="emision__cifras" [attr.aria-label]="'Marcador ' + v.partido.marcador_a + ' a ' + v.partido.marcador_b">
@@ -545,7 +545,7 @@
             </p>
             <p class="emision__lado emision__lado--b">
               <b>{{ v.partido.nombre_b }}</b>
-              <span class="avatar avatar--grande" [style.--tono]="avatar(v.partido.nombre_b).tono">{{ avatar(v.partido.nombre_b).iniciales }}</span>
+              <span class="avatar avatar--grande" [style.--tono]="avatar(v.partido.nombre_b).tono">@if (fotoDe(v.partido.nombre_b); as f) {<img class="avatar__foto" [src]="f" alt="" loading="lazy" decoding="async" (error)="fotoRota(v.partido.nombre_b)">} @else {{{ avatar(v.partido.nombre_b).iniciales }}}</span>
             </p>
           </div>
           @if (v.partido.estacion) { <p class="emision__pie">{{ v.partido.estacion }}</p> }
@@ -581,10 +581,10 @@
           <div class="cruce__fila">
             @for (lado of ['a', 'b']; track lado) {
               @let nombre = lado === 'a' ? s.partido.nombre_a : s.partido.nombre_b;
-              <p class="cruce__lado cruce__lado--{{ lado }}"
+              <p class="cruce__lado cruce__lado--{{ lado }}" [attr.data-ficha]="nombre || null" [attr.tabindex]="nombre ? 0 : null"
                  [class.cruce__lado--gana]="s.partido.ganador === lado"
                  [class.cruce__lado--pierde]="s.partido.cerrado && s.partido.ganador && s.partido.ganador !== lado">
-                <span class="avatar avatar--chico" [style.--tono]="avatar(nombre).tono">{{ avatar(nombre).iniciales }}</span>
+                <span class="avatar avatar--chico" [style.--tono]="avatar(nombre).tono">@if (fotoDe(nombre); as f) {<img class="avatar__foto" [src]="f" alt="" loading="lazy" decoding="async" (error)="fotoRota(nombre)">} @else {{{ avatar(nombre).iniciales }}}</span>
                 <span class="cruce__nick">{{ nombre || 'Por definir' }}</span>
               </p>
               @if (lado === 'a') {
@@ -666,11 +666,11 @@
       </header>
       @for (lado of (esBye(p) ? ['a'] : ['a', 'b']); track lado) {
         @let nombre = lado === 'a' ? p.nombre_a : p.nombre_b;
-        <div class="lado"
+        <div class="lado" [attr.data-ficha]="nombre || null" [attr.tabindex]="nombre ? 0 : null"
              [class.lado--gana]="esGanador(p, $any(lado)) && !esBye(p)"
              [class.lado--pierde]="p.cerrado && p.ganador && p.ganador !== lado">
           @if (nombre) {
-            <span class="avatar" [style.--tono]="avatar(nombre).tono">{{ avatar(nombre).iniciales }}</span>
+            <span class="avatar" [style.--tono]="avatar(nombre).tono">@if (fotoDe(nombre); as f) {<img class="avatar__foto" [src]="f" alt="" loading="lazy" decoding="async" (error)="fotoRota(nombre)">} @else {{{ avatar(nombre).iniciales }}}</span>
             <span class="lado__nombre">{{ nombre }}</span>
           } @else if (hueco(fi, p, $any(lado)); as h) {
             <span class="lado__hueco"><i>{{ h.que }}</i> {{ h.letra }}</span>
@@ -761,11 +761,18 @@
       <ul class="jugadores">
         @for (p of participantes(); track p.nombre; let i = $index) {
           @let est = estadoInscrito(p.nombre, p.con_checkin);
-          <li class="carta-j carta-j--{{ est.clase }}">
-            <span class="avatar avatar--grande" [style.--tono]="avatar(p.nombre).tono">{{ avatar(p.nombre).iniciales }}</span>
+          <li class="carta-j carta-j--{{ est.clase }}" [attr.data-ficha]="p.nombre" tabindex="0" role="button"
+              [attr.aria-label]="'Ver la ficha de ' + p.nombre">
+            <span class="avatar avatar--grande" [style.--tono]="avatar(p.nombre).tono">@if (fotoDe(p.nombre); as f) {<img class="avatar__foto" [src]="f" alt="" loading="lazy" decoding="async" (error)="fotoRota(p.nombre)">} @else {{{ avatar(p.nombre).iniciales }}}</span>
             <span class="carta-j__dicho">
               <span class="carta-j__nick">{{ p.nombre.split('#')[0] }}@if (p.nombre.includes('#')) {<span class="carta-j__tag">#{{ p.nombre.split('#')[1] }}</span>}</span>
               <span class="carta-j__estado">{{ est.texto }}</span>
+              @if (p.rango; as r) {
+                <span class="carta-j__rango">
+                  @if (emblemaRango(r); as em) { <img [src]="em" alt="" width="18" height="18" loading="lazy"> }
+                  {{ r }}
+                </span>
+              }
             </span>
             <span class="carta-j__semilla" [attr.aria-label]="(p.siembra ? 'Semilla ' : 'Número ') + (p.siembra ?? i + 1)">{{ p.siembra ?? i + 1 }}</span>
           </li>
@@ -977,7 +984,11 @@
                 <label class="campo__et" [for]="'f-' + c.clave">
                   {{ c.etiqueta }}@if (c.obligatorio) {<span class="campo__req" aria-hidden="true">*</span>}
                 </label>
-                @if (c.tipo === 'rango') {
+                @if (c.tipo === 'riot_id') {
+                  <ev-campo-riot [valor]="valorCampo(c.clave)" [slug]="slugActual()" [etiqueta]="c.etiqueta"
+                                 [idCampo]="'f-' + c.clave" [mal]="!!errorDe(c.clave, null)"
+                                 (cambio)="escribir(c.clave, $event)" (rango)="alPerfilRiot($event, null)" />
+                } @else if (c.tipo === 'rango') {
                   <ev-selector-rango [valor]="valorCampo(c.clave)" [etiqueta]="c.etiqueta" [juego]="pagina()?.evento?.juego_clave"
                                      (cambio)="escribir(c.clave, $event)" />
                 } @else if (c.tipo === 'contenido') {
@@ -1028,7 +1039,12 @@
                            [placeholder]="i === 0 ? 'Tu nick' : 'Nick del jugador'"
                            [value]="j.nombre" (input)="escribirJugador(i, $any($event.target).value)">
                     @for (c of camposJugador(); track c.clave) {
-                      @if (c.tipo === 'rango') {
+                      @if (c.tipo === 'riot_id') {
+                        <ev-campo-riot class="jugador__riot" [valor]="valorJugador(i, c.clave)" [slug]="slugActual()"
+                                       [etiqueta]="puestoJugador(i) + ': ' + c.etiqueta" [compacto]="true"
+                                       [placeholder]="'Riot ID (Nick#TAG)' + (c.obligatorio ? ' *' : '')"
+                                       (cambio)="escribirDatoJugador(i, c.clave, $event)" (rango)="alPerfilRiot($event, i)" />
+                      } @else if (c.tipo === 'rango') {
                         <ev-selector-rango class="jugador__rango" [valor]="valorJugador(i, c.clave)" [juego]="pagina()?.evento?.juego_clave"
                                            [etiqueta]="puestoJugador(i) + ': ' + c.etiqueta"
                                            [placeholder]="c.etiqueta + (c.obligatorio ? ' *' : '')"
@@ -1340,6 +1356,11 @@
     <a class="pie__arriba" href="#arriba">Volver arriba <span aria-hidden="true">↑</span></a>
   </div>
 </footer>
+
+<!-- La ficha del participante: se abre al pulsar su nombre (lista, llave, tabla, podio). -->
+@if (fichaAbierta(); as n) {
+  <ev-ficha-jugador [slug]="slugActual()" [nombre]="n" (cerrar)="fichaAbierta.set(null)" />
+}
 
 } @else {
   <section class="vacio"><p>Cargando el evento…</p></section>

@@ -12,6 +12,10 @@ import {
 import { PLANTILLAS, plantillaDe, tokensDe } from './plantillas';
 import { ICONOS_PREMIO } from './iconos-premio';
 import { SelectorRango } from '../../core/rangos/selector-rango';
+import { CampoRiot } from '../../core/riot/campo-riot';
+import { leerRango, urlEmblema } from '../../core/rangos/rangos';
+import { srcDe } from '../../core/contenido/contenido';
+import { FichaJugador } from '../ficha/ficha-jugador';
 import { CajaContenido } from '../../core/contenido/caja-contenido';
 import { environment } from '../../../environments/environment';
 import {
@@ -38,8 +42,8 @@ const REFRESCO_EN_VIVO_MS = 15_000;
  */
 @Component({
   selector: 'ev-evento-publico',
-  host: { '(click)': 'alClic($event)' },
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, SelectorRango, CajaContenido],
+  host: { '(click)': 'alClic($event)', '(keydown.enter)': 'alTeclaFicha($event)', '(keydown.space)': 'alTeclaFicha($event)' },
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, SelectorRango, CajaContenido, CampoRiot, FichaJugador],
   templateUrl: './evento.html',
   styleUrls: ['./competicion.scss', './evento.scss', './pie.scss', './marcador.scss', './magma.scss', './arena.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -878,6 +882,62 @@ export class EventoPublico implements OnDestroy {
 
   avatar(nombre: string | null | undefined) { return avatarDe(nombre); }
 
+  // ── Avatares con imagen y ficha del jugador (2026-12-16) ────────────────
+
+  /** La imagen de cada participante (la subida o su ícono de LoL), por nombre en minúsculas. */
+  private readonly fotos = computed(() => {
+    const m = new Map<string, string>();
+    for (const p of this.participantes()) if (p.avatar_url) m.set(p.nombre.toLowerCase(), srcDe(p.avatar_url));
+    return m;
+  });
+  /** Las que no cargaron (CommunityDragon caído, imagen borrada): vuelven a ser iniciales. */
+  private readonly fotosRotas = signal<ReadonlySet<string>>(new Set());
+
+  fotoDe(nombre: string | null | undefined): string | null {
+    if (!nombre) return null;
+    const k = nombre.toLowerCase();
+    return this.fotosRotas().has(k) ? null : this.fotos().get(k) ?? null;
+  }
+
+  fotoRota(nombre: string | null | undefined): void {
+    if (!nombre) return;
+    this.fotosRotas.update((s) => new Set(s).add(nombre.toLowerCase()));
+  }
+
+  /** El emblema de un rango («Oro II») en el juego del torneo. */
+  emblemaRango(rango: string | null | undefined): string | null {
+    const r = leerRango(rango, this.evento()?.juego_clave);
+    return r ? urlEmblema(r.nivel.icono) : null;
+  }
+
+  /** El participante cuya ficha está abierta. */
+  readonly fichaAbierta = signal<string | null>(null);
+
+  /** Lo que tiene `data-ficha` abre la ficha (lista, llave, tabla, podio, cruces). */
+  private nombreFicha(ev: Event): string | null {
+    const el = (ev.target as HTMLElement | null)?.closest?.('[data-ficha]');
+    // Un enlace o un botón dentro de la fila hacen lo suyo.
+    if (!el || (ev.target as HTMLElement).closest('a, button, input, select, textarea') ) return null;
+    return el.getAttribute('data-ficha') || null;
+  }
+
+  alTeclaFicha(ev: Event): void {
+    const nombre = this.nombreFicha(ev);
+    if (!nombre) return;
+    ev.preventDefault();
+    this.fichaAbierta.set(nombre);
+  }
+
+  /** «Comprobar» encontró la cuenta: su rango llena los campos de rango del mismo ámbito. */
+  alPerfilRiot(rango: string | null, jugador: number | null): void {
+    if (!rango) return;
+    if (jugador === null) {
+      for (const c of this.camposInscripcion()) if (c.tipo === 'rango') this.escribir(c.clave, rango);
+    } else {
+      for (const c of this.camposJugador()) if (c.tipo === 'rango') this.escribirDatoJugador(jugador, c.clave, rango);
+    }
+  }
+
   racha(fase: FasePublica, nombre: string): Resultado[] { return rachaDe(fase, nombre); }
 
   /** Las rondas de la llave principal, sin el tercer puesto (que va dentro de la zona final). */
@@ -1487,6 +1547,11 @@ export class EventoPublico implements OnDestroy {
    */
   alClic(ev: MouseEvent): void {
     if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+    const ficha = this.nombreFicha(ev);
+    if (ficha) {
+      this.fichaAbierta.set(ficha);
+      return;
+    }
     const a = (ev.target as HTMLElement | null)?.closest?.('a[href^="#"]');
     if (!a) return;
     ev.preventDefault();

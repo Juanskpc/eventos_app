@@ -11,6 +11,8 @@ import {
 } from '../../core/services/evento-publico.service';
 import { pintarIdentidad, plantillaDe } from '../evento/plantillas';
 import { ChatCapitan, ConversacionChat } from './chat/chat';
+import { avatarDe } from '../evento/cuadro';
+import { srcDe } from '../../core/contenido/contenido';
 
 /**
  * El espacio del capitán: `/e/:slug/yo`.
@@ -574,6 +576,49 @@ export class EspacioDelCapitan implements OnDestroy {
       if (this._trabajando() === null && this._reportando() === null) this.aplicar(espacio);
     } catch {
       // Lo que hay en pantalla sigue valiendo; la próxima vuelta lo intenta otra vez.
+    }
+  }
+
+  // ── El avatar (2026-12-16) ───────────────────────────────────────────────
+
+  readonly subiendoAvatar = signal(false);
+  readonly errorAvatar = signal<string | null>(null);
+  readonly iniciales = computed(() => avatarDe(this._espacio()?.yo.nombre));
+  readonly fotoAvatar = computed(() => {
+    const u = this._espacio()?.yo.avatar_url;
+    return u ? srcDe(u) : null;
+  });
+
+  async elegirAvatar(entrada: HTMLInputElement): Promise<void> {
+    const archivo = entrada.files?.[0];
+    entrada.value = '';
+    if (!archivo) return;
+    if (archivo.size > 5 * 1024 * 1024) {
+      this.errorAvatar.set('La imagen puede pesar hasta 5 MB.');
+      return;
+    }
+    this.subiendoAvatar.set(true);
+    this.errorAvatar.set(null);
+    try {
+      const url = await this.api.subirAvatar(this.slug, this.sesion, archivo);
+      this._espacio.update((e) => (e ? { ...e, yo: { ...e.yo, avatar_url: url } } : e));
+    } catch (e) {
+      this.errorAvatar.set((e as Error).message);
+    } finally {
+      this.subiendoAvatar.set(false);
+    }
+  }
+
+  async quitarAvatar(): Promise<void> {
+    this.subiendoAvatar.set(true);
+    this.errorAvatar.set(null);
+    try {
+      await this.api.quitarAvatar(this.slug, this.sesion);
+      this._espacio.update((e) => (e ? { ...e, yo: { ...e.yo, avatar_url: null } } : e));
+    } catch (e) {
+      this.errorAvatar.set((e as Error).message);
+    } finally {
+      this.subiendoAvatar.set(false);
     }
   }
 

@@ -334,6 +334,32 @@
   <h2 class="titulo" id="ficha-h">Tu inscripción</h2>
 
   <div class="ficha__caja">
+    <!-- La imagen con la que sale en la página del torneo (lista, llave, su ficha). -->
+    <div class="identidad">
+      <span class="identidad__avatar" [style.--tono]="iniciales().tono">
+        @if (fotoAvatar(); as src) { <img [src]="src" alt="" width="72" height="72"> }
+        @else { {{ iniciales().iniciales }} }
+      </span>
+      <div class="identidad__dicho">
+        <p class="identidad__titulo">{{ esp.evento.tipo_participante === 'equipo' ? 'Logo del equipo' : 'Tu avatar' }}</p>
+        <p class="identidad__nota">
+          Sale en la página del torneo.
+          @if (!esp.yo.avatar_url && esp.evento.juego === 'LOL') { Sin imagen se usa el ícono de invocador de LoL. }
+        </p>
+        <div class="identidad__acciones">
+          <label class="boton boton--hueco identidad__subir" [class.identidad__subir--ocupado]="subiendoAvatar()">
+            <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" #archivo
+                   [disabled]="subiendoAvatar()" (change)="elegirAvatar(archivo)">
+            {{ subiendoAvatar() ? 'Subiendo…' : (esp.yo.avatar_url ? 'Cambiar imagen' : 'Subir imagen') }}
+          </label>
+          @if (esp.yo.avatar_url) {
+            <button class="enlace" type="button" (click)="quitarAvatar()" [disabled]="subiendoAvatar()">Quitar</button>
+          }
+        </div>
+        @if (errorAvatar(); as e) { <p class="identidad__mal" role="alert">{{ e }}</p> }
+      </div>
+    </div>
+
     @if (misRespuestas().length) {
       <dl class="datos">
         @for (r of misRespuestas(); track r.etiqueta) {

@@ -567,3 +567,25 @@
   margin-left: auto; padding-right: 10px;
   font-size: 12px; font-weight: 600; font-style: normal; color: var(--ev-tinta-2);
 }
+
+/* La imagen del avatar (2026-12-16): la que subió el participante o su ícono de LoL. Ocupa el
+   cuadrito entero; si no carga, el componente vuelve a las iniciales. */
+.avatar { overflow: hidden; }
+.avatar__foto { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Lo que abre la ficha del participante. */
+[data-ficha] { cursor: pointer; }
+[data-ficha]:focus-visible { outline: 2px solid var(--ev-acento); outline-offset: 2px; border-radius: 8px; }
+@media (hover: hover) and (pointer: fine) {
+  .carta-j[data-ficha]:hover, .tabla__quien[data-ficha]:hover .tabla__nick,
+  .lado[data-ficha]:hover .lado__nombre, .cruce__lado[data-ficha]:hover .cruce__nick {
+    text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px;
+  }
+}
+
+/* El rango del inscrito (individuales): emblema + texto, discreto bajo el estado. */
+.carta-j__rango {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 700; color: var(--ev-tinta);
+  img { width: 18px; height: 18px; object-fit: contain; }
+}
